@@ -21,7 +21,8 @@ app.get('/api/db-health', async (req, res) => {
     const result = await query('SELECT 1 AS ok');
     res.json({ db: 'ok', result: result.rows });
   } catch (err) {
-    res.status(503).json({ db: 'unavailable', error: err.message });
+    console.error('DB health check failed:', err.message);
+    res.status(503).json({ db: 'unavailable' });
   }
 });
 

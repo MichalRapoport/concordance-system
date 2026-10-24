@@ -13,6 +13,7 @@
     "multer": "^2.0.0",
     "oracledb": "^6.5.1",
     "fast-xml-parser": "^4.4.1",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5"
   }
 }

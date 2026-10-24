@@ -1,0 +1,20 @@
+services:
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: concordance-oracle
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: ConcordanceDev1
+      APP_USER: concordance
+      APP_USER_PASSWORD: concordance
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  oracle-data:

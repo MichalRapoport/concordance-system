@@ -1,5 +1,8 @@
 const express = require('express');
 const cors = require('cors');
+require('dotenv').config();
+
+const { initPool, query, closePool } = require('./config/db');
 
 const app = express();
 app.use(cors());
@@ -7,11 +10,47 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
 
-// Health check — minimal starting point.
+// Basic health check.
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'concordance-system' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Concordance server listening on http://localhost:${PORT}`);
+// DB health check — verifies the PostgreSQL connection pool works.
+app.get('/api/db-health', async (req, res) => {
+  try {
+    const result = await query('SELECT 1 AS ok');
+    res.json({ db: 'ok', result: result.rows });
+  } catch (err) {
+    console.error('DB health check failed:', err.message);
+    res.status(503).json({ db: 'unavailable' });
+  }
 });
+
+async function start() {
+  // Create the pool up front. node-postgres connects lazily, so this
+  // does not fail even if the database is not reachable yet — the first
+  // query will surface any connection error.
+  initPool();
+  app.listen(PORT, () => {
+    console.log(`Concordance server listening on http://localhost:${PORT}`);
+  });
+}
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, closing DB pool...`);
+  try {
+    await closePool();
+  } catch (err) {
+    console.error('Error while closing DB pool:', err.message);
+  } finally {
+    process.exit(0);
+  }
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+start();

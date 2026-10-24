@@ -1,11 +1,17 @@
 const { Pool } = require('pg');
 require('dotenv').config();
 
+// Password must be provided explicitly (via .env). Failing loud here
+// avoids silently connecting with a guessed/weak default.
+if (!process.env.DB_PASSWORD) {
+  throw new Error('DB_PASSWORD is not set. Copy server/.env.example to server/.env and set it.');
+}
+
 const dbConfig = {
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT) || 5432,
   user: process.env.DB_USER || 'concordance',
-  password: process.env.DB_PASSWORD || 'concordance',
+  password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'concordance',
 };
 

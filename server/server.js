@@ -36,10 +36,18 @@ async function start() {
   });
 }
 
+let shuttingDown = false;
 async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`Received ${signal}, closing DB pool...`);
-  await closePool();
-  process.exit(0);
+  try {
+    await closePool();
+  } catch (err) {
+    console.error('Error while closing DB pool:', err.message);
+  } finally {
+    process.exit(0);
+  }
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));

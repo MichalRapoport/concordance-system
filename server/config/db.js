@@ -1,38 +1,47 @@
-const oracledb = require('oracledb');
+const { Pool } = require('pg');
 require('dotenv').config();
 
-oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
-
 const dbConfig = {
+  host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT) || 5432,
   user: process.env.DB_USER || 'concordance',
   password: process.env.DB_PASSWORD || 'concordance',
-  connectString: process.env.DB_CONNECT_STRING || 'localhost:1521/XEPDB1',
+  database: process.env.DB_NAME || 'concordance',
 };
 
 let pool;
 
-async function initPool() {
+function initPool() {
   if (pool) return pool;
-  pool = await oracledb.createPool({
+  pool = new Pool({
     ...dbConfig,
-    poolMin: 1,
-    poolMax: 10,
-    poolIncrement: 1,
+    max: 10,
+    idleTimeoutMillis: 30000,
   });
-  console.log('Oracle connection pool created');
+  pool.on('error', (err) => {
+    console.error('Unexpected idle client error', err.message);
+  });
+  console.log('PostgreSQL connection pool created');
   return pool;
 }
 
+// Returns a pooled client. Caller must call client.release().
 async function getConnection() {
-  if (!pool) await initPool();
-  return pool.getConnection();
+  if (!pool) initPool();
+  return pool.connect();
+}
+
+// Convenience: run a one-off query without manual client handling.
+async function query(text, params) {
+  if (!pool) initPool();
+  return pool.query(text, params);
 }
 
 async function closePool() {
   if (pool) {
-    await pool.close(5);
+    await pool.end();
     pool = undefined;
   }
 }
 
-module.exports = { initPool, getConnection, closePool, dbConfig };
+module.exports = { initPool, getConnection, query, closePool, dbConfig };

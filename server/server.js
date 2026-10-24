@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
-const { initPool, getConnection, closePool } = require('./config/db');
+const { initPool, query, closePool } = require('./config/db');
 
 const app = express();
 app.use(cors());
@@ -15,24 +15,20 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'concordance-system' });
 });
 
-// DB health check — verifies the Oracle connection pool works.
+// DB health check — verifies the PostgreSQL connection pool works.
 app.get('/api/db-health', async (req, res) => {
-  let conn;
   try {
-    conn = await getConnection();
-    const result = await conn.execute('SELECT 1 AS ok FROM dual');
+    const result = await query('SELECT 1 AS ok');
     res.json({ db: 'ok', result: result.rows });
   } catch (err) {
     res.status(503).json({ db: 'unavailable', error: err.message });
-  } finally {
-    if (conn) await conn.close();
   }
 });
 
 async function start() {
-  // Try to warm the pool, but don't crash if the DB isn't up yet.
+  // Warm the pool, but don't crash if the DB isn't up yet.
   try {
-    await initPool();
+    initPool();
   } catch (err) {
     console.warn(`DB pool not initialized (will retry on first request): ${err.message}`);
   }

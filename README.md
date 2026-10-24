@@ -16,7 +16,7 @@ A full-stack web application for indexing, analyzing, and querying large text co
 
 - **Frontend:** React.js (Vite), Axios, Lucide Icons
 - **Backend:** Node.js, Express.js, Multer, Fast-XML-Parser
-- **Database:** Oracle DB (normalized 3NF schema, B-Tree & Bitmap indexes)
+- **Database:** PostgreSQL (normalized 3NF schema, B-Tree indexes). Chosen over Oracle as an instructor-approved alternative — the only Oracle XE Docker image is amd64-only and fails under emulation on Apple Silicon (arm64).
 
 ## Project Management
 

@@ -27,20 +27,22 @@ app.get('/api/db-health', async (req, res) => {
 });
 
 async function start() {
-  // Warm the pool, but don't crash if the DB isn't up yet.
-  try {
-    initPool();
-  } catch (err) {
-    console.warn(`DB pool not initialized (will retry on first request): ${err.message}`);
-  }
+  // Create the pool up front. node-postgres connects lazily, so this
+  // does not fail even if the database is not reachable yet — the first
+  // query will surface any connection error.
+  initPool();
   app.listen(PORT, () => {
     console.log(`Concordance server listening on http://localhost:${PORT}`);
   });
 }
 
-process.on('SIGINT', async () => {
+async function shutdown(signal) {
+  console.log(`Received ${signal}, closing DB pool...`);
   await closePool();
   process.exit(0);
-});
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 start();

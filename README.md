@@ -1,0 +1,27 @@
+# Concordance & Text Retrieval System
+
+A full-stack web application for indexing, analyzing, and querying large text corpora, built for the Open University Database Workshop course (20563).
+
+## Main Goals
+
+- Load `.txt` documents with structured metadata (full text is **not** stored — only word positions and metadata).
+- Tokenize text and track word occurrences with dual positioning: **Page/Line** and **Paragraph/Sentence**.
+- Provide search and retrieval by metadata and by words appearing in the text.
+- Display a full word index with frequencies and Key-Word-In-Context (KWIC) viewing.
+- Let users define named word groups and multi-word linguistic expressions.
+- Generate exportable group sub-indexes and corpus statistics.
+- Advanced topic: **XML export/import** for full database backup and restore.
+
+## Tech Stack
+
+- **Frontend:** React.js (Vite), Axios, Lucide Icons
+- **Backend:** Node.js, Express.js, Multer, Fast-XML-Parser
+- **Database:** Oracle DB (normalized 3NF schema, B-Tree & Bitmap indexes)
+
+## Project Management
+
+Development is tracked on the project board as prioritized mission issues.
+
+## Authors
+
+Omer Simhi & Michal Rapaport

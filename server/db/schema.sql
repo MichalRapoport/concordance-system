@@ -104,6 +104,8 @@ CREATE TABLE occurrences (
     CONSTRAINT ck_occ_stanza CHECK (
         (stanza_num IS NULL OR stanza_num > 0)
         AND (line_in_stanza IS NULL OR line_in_stanza > 0)
+        -- line_in_stanza is meaningless without a stanza
+        AND (line_in_stanza IS NULL OR stanza_num IS NOT NULL)
     )
 );
 

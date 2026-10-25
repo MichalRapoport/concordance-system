@@ -4,6 +4,10 @@
   "description": "Backend API for the Concordance & Text Retrieval System",
   "main": "server.js",
   "type": "commonjs",
+  "imports": {
+    "#config/*": "./config/*.js",
+    "#db/*": "./db/*.js"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",

@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { getConnection, closePool } = require('../config/db');
+const { getConnection, closePool } = require('#config/db');
 
 async function main() {
   const schemaPath = path.join(__dirname, 'schema.sql');

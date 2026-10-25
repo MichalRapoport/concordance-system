@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
-const { initPool, query, closePool } = require('./config/db');
+const { initPool, query, closePool } = require('#config/db');
 
 const app = express();
 app.use(cors());

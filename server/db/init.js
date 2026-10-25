@@ -1,5 +1,3 @@
-// Applies server/db/schema.sql to the configured PostgreSQL database.
-// Usage: node db/init.js   (from the server/ directory)
 const fs = require('fs');
 const path = require('path');
 const { getConnection, closePool } = require('../config/db');
@@ -9,8 +7,6 @@ async function main() {
   const sql = fs.readFileSync(schemaPath, 'utf8');
   console.log(`Applying schema from ${schemaPath} ...`);
 
-  // Apply the whole schema atomically: if any statement fails, roll back so we
-  // never leave a half-built schema behind.
   const client = await getConnection();
   try {
     await client.query('BEGIN');

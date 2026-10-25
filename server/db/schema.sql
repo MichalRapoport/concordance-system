@@ -100,6 +100,10 @@ CREATE TABLE occurrences (
     CONSTRAINT ck_occ_positions CHECK (
         token_order  > 0 AND page_num > 0 AND line_num > 0
         AND paragraph_num > 0 AND sentence_num > 0
+    ),
+    CONSTRAINT ck_occ_stanza CHECK (
+        (stanza_num IS NULL OR stanza_num > 0)
+        AND (line_in_stanza IS NULL OR line_in_stanza > 0)
     )
 );
 

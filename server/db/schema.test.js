@@ -40,8 +40,8 @@ async function run() {
        VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
       ['d1.txt', path, over.title ?? 'T', over.author ?? 'A', over.year ?? 2000, over.genre ?? 'pop']
     )).rows[0].id;
-    const mkWord = async (t, len = null) => (await q(
-      `INSERT INTO words(word_text,char_length) VALUES($1,$2) RETURNING id`, [t, len ?? t.length]
+    const mkWord = async (t) => (await q(
+      `INSERT INTO words(word_text) VALUES($1) RETURNING id`, [t]
     )).rows[0].id;
 
     // ====================================================================
@@ -65,16 +65,30 @@ async function run() {
     await expectRejectTx(() => q(`INSERT INTO documents(file_name,file_path,publication_year) VALUES('y','/t/y2.txt',-5)`),
       'documents.publication_year CHECK (>=0) enforced');
 
-    // words char_length CHECK
-    await expectRejectTx(() => q(`INSERT INTO words(word_text,char_length) VALUES('neg',-1)`),
-      'words.char_length CHECK (>=0) enforced');
+    // words char_length is GENERATED: can't be inserted explicitly
+    await expectRejectTx(() => q(`INSERT INTO words(word_text,char_length) VALUES('gen',3)`),
+      'words.char_length is GENERATED (cannot insert explicitly)');
+    // char_length is derived correctly from word_text
+    const wLen = await q(`INSERT INTO words(word_text) VALUES('hello') RETURNING char_length`);
+    ok(wLen.rows[0].char_length === 5, 'words.char_length auto-derives length(word_text)');
     // frequency negative CHECK
-    await expectRejectTx(() => q(`INSERT INTO words(word_text,char_length,frequency_count) VALUES('nf',2,-1)`),
+    await expectRejectTx(() => q(`INSERT INTO words(word_text,frequency_count) VALUES('nf',-1)`),
       'words.frequency_count CHECK (>=0) enforced');
+    // empty / whitespace word_text rejected
+    await expectRejectTx(() => q(`INSERT INTO words(word_text) VALUES('')`),
+      'words.word_text non-empty CHECK enforced (empty)');
+    await expectRejectTx(() => q(`INSERT INTO words(word_text) VALUES('   ')`),
+      'words.word_text non-empty CHECK enforced (whitespace-only)');
 
     // words.word_text NOT NULL
-    await expectRejectTx(() => q(`INSERT INTO words(char_length) VALUES(1)`),
+    await expectRejectTx(() => q(`INSERT INTO words(frequency_count) VALUES(1)`),
       'words.word_text NOT NULL enforced');
+
+    // empty group_name / expression_text rejected
+    await expectRejectTx(() => q(`INSERT INTO word_groups(group_name) VALUES('')`),
+      'word_groups.group_name non-empty CHECK enforced');
+    await expectRejectTx(() => q(`INSERT INTO expressions(expression_text) VALUES('   ')`),
+      'expressions.expression_text non-empty CHECK enforced');
 
     // ====================================================================
     // B. Referential integrity / cascade

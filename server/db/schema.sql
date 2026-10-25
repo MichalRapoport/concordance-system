@@ -60,12 +60,14 @@ CREATE TABLE documents (
 CREATE TABLE words (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     word_text       VARCHAR(255) NOT NULL,
-    char_length     INTEGER      NOT NULL,   -- for character-count statistics
+    -- Always equals the length of word_text (derived, cannot drift).
+    -- Kept as a stored column so character-count statistics read directly.
+    char_length     INTEGER GENERATED ALWAYS AS (length(word_text)) STORED,
     stem_text       VARCHAR(255),            -- = word_text for now (no stemming)
     frequency_count INTEGER      NOT NULL DEFAULT 0,
 
     CONSTRAINT uq_words_word_text UNIQUE (word_text),
-    CONSTRAINT ck_words_char_length CHECK (char_length >= 0),
+    CONSTRAINT ck_words_word_text_nonempty CHECK (btrim(word_text) <> ''),
     CONSTRAINT ck_words_frequency CHECK (frequency_count >= 0)
 );
 
@@ -118,7 +120,8 @@ CREATE TABLE word_groups (
     description TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-    CONSTRAINT uq_word_groups_name UNIQUE (group_name)
+    CONSTRAINT uq_word_groups_name UNIQUE (group_name),
+    CONSTRAINT ck_word_groups_name_nonempty CHECK (btrim(group_name) <> '')
 );
 
 -- ----------------------------------------------------------------------------
@@ -144,7 +147,8 @@ CREATE TABLE expressions (
     expression_text VARCHAR(1000) NOT NULL,  -- the phrase as the user typed it
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-    CONSTRAINT uq_expressions_text UNIQUE (expression_text)
+    CONSTRAINT uq_expressions_text UNIQUE (expression_text),
+    CONSTRAINT ck_expressions_text_nonempty CHECK (btrim(expression_text) <> '')
 );
 
 -- ----------------------------------------------------------------------------

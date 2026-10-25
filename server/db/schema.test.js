@@ -36,7 +36,6 @@ async function run() {
       `INSERT INTO words(word_text) VALUES($1) RETURNING id`, [text]
     )).rows[0].id;
 
-    console.log('\nConstraints');
 
     await expectRejected(() => q(`INSERT INTO documents(file_path) VALUES('/t/x.txt')`),
       'documents.file_name NOT NULL enforced');
@@ -69,7 +68,6 @@ async function run() {
     await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES('   ')`),
       'expressions.expression_text non-empty CHECK enforced');
 
-    console.log('\nCascade deletes and foreign keys');
     const docToDelete = await makeDocument('/t/cascade.txt');
     const sharedWord = await makeWord('cascword');
     await q(`INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,paragraph_num,sentence_num)
@@ -100,7 +98,6 @@ async function run() {
     const expressionWordsAfterDelete = await q(`SELECT count(*)::int n FROM expression_words WHERE expression_id=$1`, [expression]);
     check(expressionWordsAfterDelete.rows[0].n === 0, 'deleting expression cascades to expression_words');
 
-    console.log('\nComposite keys');
     const dedupGroup = (await q(`INSERT INTO word_groups(group_name) VALUES('G2') RETURNING id`)).rows[0].id;
     const dedupWord = await makeWord('dupword');
     await q(`INSERT INTO group_members(group_id,word_id) VALUES($1,$2)`, [dedupGroup, dedupWord]);
@@ -112,7 +109,6 @@ async function run() {
     await expectRejected(() => q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2)`, [dedupExpression, dedupWord]),
       'expression_words composite PK prevents duplicate position');
 
-    console.log('\nToken order uniqueness');
     const tokenDoc = await makeDocument('/t/token.txt');
     const tokenWord = await makeWord('tokenword');
     await q(`INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,paragraph_num,sentence_num)
@@ -134,7 +130,6 @@ async function run() {
        VALUES($1,$2,7,1,1,1,1,0)`, [tokenDoc, tokenWord]),
       'stanza_num=0 rejected');
 
-    console.log('\nIndexes');
     const indexNames = (await q(
       `SELECT indexname FROM pg_indexes WHERE schemaname='public'`)).rows.map(r => r.indexname);
     const expectedIndexes = [
@@ -145,7 +140,6 @@ async function run() {
     ];
     for (const indexName of expectedIndexes) check(indexNames.includes(indexName), `index present: ${indexName}`);
 
-    console.log('\nWord normalization expectations');
     await makeWord('casetest');
     let caseSensitive = false;
     try { await makeWord('CaseTest'); caseSensitive = true; } catch { caseSensitive = false; }

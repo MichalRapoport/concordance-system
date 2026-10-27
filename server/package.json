@@ -12,6 +12,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "db:init": "node db/init.js",
+    "db:reset": "node db/init.js --reset",
     "db:test": "node db/schema.test.js"
   },
   "dependencies": {

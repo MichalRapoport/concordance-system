@@ -1,0 +1,9 @@
+DROP VIEW  IF EXISTS word_frequencies CASCADE;
+DROP TABLE IF EXISTS expression_words CASCADE;
+DROP TABLE IF EXISTS expressions      CASCADE;
+DROP TABLE IF EXISTS group_members    CASCADE;
+DROP TABLE IF EXISTS word_groups      CASCADE;
+DROP TABLE IF EXISTS occurrences      CASCADE;
+DROP TABLE IF EXISTS document_lines   CASCADE;
+DROP TABLE IF EXISTS words            CASCADE;
+DROP TABLE IF EXISTS documents        CASCADE;

@@ -15,10 +15,10 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'concordance-system' });
 });
 
-// DB health check — verifies the PostgreSQL connection pool works.
+// DB health check — verifies the pool works and the M1 schema is in place.
 app.get('/api/db-health', async (req, res) => {
   try {
-    const result = await query('SELECT 1 AS ok');
+    const result = await query('SELECT count(*)::int AS documents FROM documents');
     res.json({ db: 'ok', result: result.rows });
   } catch (err) {
     console.error('DB health check failed:', err.message);

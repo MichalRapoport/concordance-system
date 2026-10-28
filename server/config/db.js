@@ -1,7 +1,7 @@
 const path = require('path');
 const { Pool } = require('pg');
-const { logger } = require('#utils/logger');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const { logger } = require('#utils/logger');
 
 // Password must be provided explicitly (via .env). Failing loud here
 // avoids silently connecting with a guessed/weak default.

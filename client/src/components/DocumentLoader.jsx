@@ -24,11 +24,16 @@ export default function DocumentLoader({ onLoaded }) {
 
   function handleFileChange(event) {
     const selectedFile = event.target.files?.[0];
+    setFileName('');
+    setFileContent('');
     if (!selectedFile) return;
-    setFileName(selectedFile.name);
 
     const reader = new FileReader();
-    reader.onload = () => setFileContent(String(reader.result ?? ''));
+    reader.onload = () => {
+      if (event.target.files?.[0] !== selectedFile) return;
+      setFileName(selectedFile.name);
+      setFileContent(String(reader.result ?? ''));
+    };
     reader.onerror = () => setStatus({ type: 'error', message: 'Could not read the file.' });
     reader.readAsText(selectedFile);
   }

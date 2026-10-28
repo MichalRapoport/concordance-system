@@ -83,7 +83,8 @@ async function bulkInsert(
 // Core transactional load. The caller owns BEGIN/COMMIT/ROLLBACK on `client`.
 // Never writes frequency_count — that is the word_frequencies VIEW, derived
 // from occurrences.
-async function loadDocument(client, { fileName, filePath, content, metadata = {} }) {
+async function loadDocument(client, { fileName, filePath, content, metadata }) {
+  metadata = metadata ?? {};
   if (!fileName || !filePath) {
     throw new ValidationError('fileName and filePath are required');
   }
@@ -134,7 +135,9 @@ async function loadDocument(client, { fileName, filePath, content, metadata = {}
 
   // Dedupe against the corpus-wide lexicon: insert distinct words, ignore any
   // already present from an earlier document, then read back their ids.
-  const distinctWordTexts = distinctWords(tokens);
+  // Sorted so concurrent uploads lock overlapping words in the same order
+  // (first-appearance order can deadlock two transactions).
+  const distinctWordTexts = distinctWords(tokens).sort();
   await bulkInsert(
     client,
     'words',
@@ -179,7 +182,15 @@ async function uploadDocument(req, res) {
   const { fileName, content, metadata } = req.body || {};
   const filePath = req.body?.filePath || fileName;
 
-  const client = await getConnection();
+  let client;
+  try {
+    client = await getConnection();
+  } catch (error) {
+    logger.error('Document load failed (no DB connection):', error.message);
+    return res.status(503).json({ ok: false, error: 'database unavailable' });
+  }
+
+  let releaseError;
   try {
     await client.query('BEGIN');
     const summary = await loadDocument(client, { fileName, filePath, content, metadata });
@@ -188,8 +199,8 @@ async function uploadDocument(req, res) {
   } catch (error) {
     try {
       await client.query('ROLLBACK');
-    } catch {
-      /* already failed; ignore */
+    } catch (rollbackError) {
+      releaseError = rollbackError;
     }
 
     if (error instanceof ValidationError) {
@@ -200,10 +211,15 @@ async function uploadDocument(req, res) {
         .status(409)
         .json({ ok: false, error: 'document already loaded (duplicate file_path)' });
     }
+    // 22001 string_data_right_truncation (value too long for column),
+    // 23514 check_violation: both are bad client input, not server faults.
+    if (error.code === '22001' || error.code === '23514') {
+      return res.status(400).json({ ok: false, error: error.message });
+    }
     logger.error('Document load failed:', error.message);
     return res.status(500).json({ ok: false, error: 'document load failed' });
   } finally {
-    client.release();
+    client.release(releaseError);
   }
 }
 

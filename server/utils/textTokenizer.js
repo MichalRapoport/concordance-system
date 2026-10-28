@@ -61,9 +61,8 @@ function tokenize(rawText) {
       line_in_stanza: lineInStanza,
     });
 
-    const parts = rawLine.split(/(\s+)/);
-    for (const part of parts) {
-      if (part === '' || /^\s+$/.test(part)) continue;
+    for (const part of rawLine.split(/\s+/)) {
+      if (part === '') continue;
       const word = normalizeWord(part);
       if (word.length > 0) {
         tokenOrder += 1;

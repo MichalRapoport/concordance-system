@@ -33,13 +33,14 @@ CREATE TABLE IF NOT EXISTS words (
 CREATE TABLE IF NOT EXISTS document_lines (
     doc_id         INTEGER NOT NULL,
     line_num       INTEGER NOT NULL,
+    page_num       INTEGER NOT NULL,
     paragraph_num  INTEGER NOT NULL,
     stanza_num     INTEGER,
     line_in_stanza INTEGER,
 
     CONSTRAINT pk_document_lines PRIMARY KEY (doc_id, line_num),
     CONSTRAINT fk_document_lines_document FOREIGN KEY (doc_id) REFERENCES documents (id) ON DELETE CASCADE,
-    CONSTRAINT chk_document_lines_positive_numbers CHECK (line_num > 0 AND paragraph_num > 0),
+    CONSTRAINT chk_document_lines_positive_numbers CHECK (line_num > 0 AND page_num > 0 AND paragraph_num > 0),
     CONSTRAINT chk_document_lines_stanza CHECK (
         (stanza_num IS NULL OR stanza_num > 0)
         AND (line_in_stanza IS NULL OR line_in_stanza > 0)
@@ -53,14 +54,13 @@ CREATE TABLE IF NOT EXISTS occurrences (
     word_id      INTEGER NOT NULL,
     token_order  INTEGER NOT NULL,
 
-    page_num     INTEGER NOT NULL,
     line_num     INTEGER NOT NULL,
     sentence_num INTEGER NOT NULL,
 
     CONSTRAINT fk_occurrences_line FOREIGN KEY (doc_id, line_num) REFERENCES document_lines (doc_id, line_num) ON DELETE CASCADE,
     CONSTRAINT fk_occurrences_word FOREIGN KEY (word_id) REFERENCES words (id) ON DELETE RESTRICT,
     CONSTRAINT uq_occurrences_doc_token_order UNIQUE (doc_id, token_order),
-    CONSTRAINT chk_occurrences_positive_numbers CHECK (token_order > 0 AND page_num > 0 AND sentence_num > 0)
+    CONSTRAINT chk_occurrences_positive_numbers CHECK (token_order > 0 AND line_num > 0 AND sentence_num > 0)
 );
 
 CREATE TABLE IF NOT EXISTS word_groups (
@@ -106,7 +106,9 @@ CREATE TABLE IF NOT EXISTS expression_words (
 CREATE INDEX IF NOT EXISTS idx_words_word_text ON words (word_text varchar_pattern_ops);
 CREATE INDEX IF NOT EXISTS idx_words_stem_text ON words (stem_text);
 
-CREATE INDEX IF NOT EXISTS idx_occurrences_doc_page_line ON occurrences (doc_id, page_num, line_num);
+CREATE INDEX IF NOT EXISTS idx_document_lines_page ON document_lines (doc_id, page_num, line_num);
+
+CREATE INDEX IF NOT EXISTS idx_occurrences_doc_line ON occurrences (doc_id, line_num);
 CREATE INDEX IF NOT EXISTS idx_occurrences_word ON occurrences (word_id);
 
 CREATE INDEX IF NOT EXISTS idx_documents_genre  ON documents (genre);
@@ -121,3 +123,30 @@ SELECT w.id AS word_id, w.word_text, count(o.id)::int AS frequency_count
   FROM words w
   LEFT JOIN occurrences o ON o.word_id = w.id
  GROUP BY w.id, w.word_text;
+
+CREATE OR REPLACE FUNCTION sync_expression_text() RETURNS trigger AS $$
+DECLARE
+    target_id INTEGER := COALESCE(NEW.expression_id, OLD.expression_id);
+    rebuilt   TEXT;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM expressions WHERE id = target_id) THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT string_agg(w.word_text, ' ' ORDER BY ew.position)
+      INTO rebuilt
+      FROM expression_words ew
+      JOIN words w ON w.id = ew.word_id
+     WHERE ew.expression_id = target_id;
+
+    UPDATE expressions
+       SET expression_text = COALESCE(rebuilt, expression_text)
+     WHERE id = target_id;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_sync_expression_text
+AFTER INSERT OR UPDATE OR DELETE ON expression_words
+FOR EACH ROW EXECUTE FUNCTION sync_expression_text();

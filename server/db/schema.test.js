@@ -41,14 +41,14 @@ async function run() {
     const makeWord = async (text) => (await q(
       `INSERT INTO words(word_text) VALUES($1) RETURNING id`, [fixtureWord(text)]
     )).rows[0].id;
-    const makeLine = (docId, lineNum) => q(
-      `INSERT INTO document_lines(doc_id,line_num,paragraph_num) VALUES($1,$2,1)
-       ON CONFLICT DO NOTHING`, [docId, lineNum]);
+    const makeLine = (docId, lineNum, pageNum = 1) => q(
+      `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,$2,$3,1)
+       ON CONFLICT DO NOTHING`, [docId, lineNum, pageNum]);
     const addOccurrence = async (docId, wordId, tokenOrder, lineNum = 1, pageNum = 1) => {
-      await makeLine(docId, lineNum);
+      await makeLine(docId, lineNum, pageNum);
       return q(
-        `INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
-         VALUES($1,$2,$3,$4,$5,1) RETURNING page_num`, [docId, wordId, tokenOrder, pageNum, lineNum]);
+        `INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
+         VALUES($1,$2,$3,$4,1) RETURNING id`, [docId, wordId, tokenOrder, lineNum]);
     };
     let exprCounter = 0;
     const makeExpression = async (text) => (await q(
@@ -128,62 +128,74 @@ async function run() {
     await expectRejected(() => q(`INSERT INTO group_members(group_id,word_id) VALUES($1,$2)`, [dedupGroup, dedupWord]),
       UNIQUE, 'group_members composite PK prevents duplicate membership');
 
-    const dedupExpression = await makeExpression(`${fixtureTag} dup expr`);
+    const dedupExpression = await makeExpression(`${fixtureTag} dedup anchor`);
     await q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2)`, [dedupExpression, dedupWord]);
     await expectRejected(() => q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2)`, [dedupExpression, dedupWord]),
       UNIQUE, 'expression_words composite PK prevents duplicate position');
 
-    await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES($1)`, [`${fixtureTag} dup expr`]),
+    const uniqExprA = await makeExpression(`${fixtureTag} unique phrase`);
+    await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES($1)`, [`${fixtureTag} unique phrase`]),
       UNIQUE, 'expressions.expression_text UNIQUE enforced');
     await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES('   ')`),
       CHECK, 'expressions.expression_text non-empty CHECK enforced');
     await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES('MixedCase Phrase')`),
       CHECK, 'expressions.expression_text must be lowercase (CHECK enforced)');
 
+    const syncExpr = await makeExpression(`${fixtureTag} placeholder text`);
+    const syncW1 = await makeWord('alpha');
+    const syncW2 = await makeWord('beta');
+    await q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2),($1,2,$3)`, [syncExpr, syncW1, syncW2]);
+    const syncedText = (await q(`SELECT expression_text FROM expressions WHERE id=$1`, [syncExpr])).rows[0].expression_text;
+    check(syncedText === `${fixtureWord('alpha')} ${fixtureWord('beta')}`,
+      'expressions.expression_text auto-syncs from ordered expression_words (trigger)');
+    await q(`DELETE FROM expression_words WHERE expression_id=$1 AND position=2`, [syncExpr]);
+    const resyncedText = (await q(`SELECT expression_text FROM expressions WHERE id=$1`, [syncExpr])).rows[0].expression_text;
+    check(resyncedText === fixtureWord('alpha'),
+      'expression_text re-syncs after a member word is removed (trigger)');
+
     const tokenDoc = await makeDocument(fixturePath('token.txt'));
     const tokenWord = await makeWord('tokenword');
     await addOccurrence(tokenDoc, tokenWord, 5);
-    await expectRejected(() => q(`INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
-             VALUES($1,$2,5,1,1,1)`, [tokenDoc, tokenWord]),
+    await expectRejected(() => q(`INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
+             VALUES($1,$2,5,1,1)`, [tokenDoc, tokenWord]),
       UNIQUE, 'occurrences UNIQUE(doc_id,token_order) enforced');
     const otherTokenDoc = await makeDocument(fixturePath('token2.txt'));
     await addOccurrence(otherTokenDoc, tokenWord, 5);
     check(true, 'same token_order allowed across different documents');
 
     await expectRejected(() => q(
-      `INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
-       VALUES($1,$2,6,1,99,1)`, [tokenDoc, tokenWord]),
+      `INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
+       VALUES($1,$2,6,99,1)`, [tokenDoc, tokenWord]),
       FOREIGN_KEY, 'occurrence on a line missing from document_lines rejected');
 
     await expectRejected(() => q(
-      `INSERT INTO document_lines(doc_id,line_num,paragraph_num,line_in_stanza) VALUES($1,2,1,2)`, [tokenDoc]),
+      `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num,line_in_stanza) VALUES($1,2,1,1,2)`, [tokenDoc]),
       CHECK, 'line_in_stanza without stanza_num rejected');
     await expectRejected(() => q(
-      `INSERT INTO document_lines(doc_id,line_num,paragraph_num,stanza_num) VALUES($1,3,1,0)`, [tokenDoc]),
+      `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num,stanza_num) VALUES($1,3,1,1,0)`, [tokenDoc]),
       CHECK, 'stanza_num=0 rejected');
     await expectRejected(() => q(
-      `INSERT INTO document_lines(doc_id,line_num,paragraph_num) VALUES($1,1,1)`, [tokenDoc]),
+      `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,1,1,1)`, [tokenDoc]),
       UNIQUE, 'document_lines PK(doc_id,line_num) prevents duplicate line');
 
-    const pageAtLine = async (tokenOrder, lineNum, pageNum) =>
-      (await addOccurrence(tokenDoc, tokenWord, tokenOrder, lineNum, pageNum)).rows[0].page_num;
-    check(await pageAtLine(8, 40, 1) === 1, 'occurrences.page_num stores loader-supplied page (1)');
-    check(await pageAtLine(9, 41, 2) === 2, 'occurrences.page_num stores loader-supplied page (2)');
-    await makeLine(tokenDoc, 42);
+    await q(`INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,40,1,1)`, [tokenDoc]);
+    await q(`INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,41,2,1)`, [tokenDoc]);
+    const pageOfLine = async (lineNum) =>
+      (await q(`SELECT page_num FROM document_lines WHERE doc_id=$1 AND line_num=$2`, [tokenDoc, lineNum])).rows[0].page_num;
+    check(await pageOfLine(40) === 1, 'document_lines.page_num stores loader-supplied page (1)');
+    check(await pageOfLine(41) === 2, 'document_lines.page_num stores loader-supplied page (2)');
     await expectRejected(() => q(
-      `INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
-       VALUES($1,$2,11,0,42,1)`, [tokenDoc, tokenWord]),
-      CHECK, 'occurrences.page_num must be positive (CHECK enforced)');
+      `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,50,0,1)`, [tokenDoc]),
+      CHECK, 'document_lines.page_num must be positive (CHECK enforced)');
     await expectRejected(() => q(
-      `INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
-       VALUES($1,$2,12,42,1)`, [tokenDoc, tokenWord]),
-      NOT_NULL, 'occurrences.page_num is NOT NULL (loader must supply it)');
+      `INSERT INTO document_lines(doc_id,line_num,paragraph_num) VALUES($1,51,1)`, [tokenDoc]),
+      NOT_NULL, 'document_lines.page_num is NOT NULL (loader must supply it)');
 
     const indexNames = (await q(
       `SELECT indexname FROM pg_indexes WHERE schemaname='public'`)).rows.map(r => r.indexname);
     const expectedIndexes = [
       'idx_words_word_text', 'idx_words_stem_text',
-      'idx_occurrences_doc_page_line', 'idx_occurrences_word',
+      'idx_document_lines_page', 'idx_occurrences_doc_line', 'idx_occurrences_word',
       'idx_documents_genre', 'idx_documents_author',
       'idx_group_members_word', 'idx_expression_words_word',
     ];

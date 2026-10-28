@@ -1,6 +1,3 @@
-// Centralized color palette and shared UI tokens for the client.
-// Keep raw hex values here only; components reference these names.
-
 export const colors = {
   primary: '#2563eb',
   textOnPrimary: '#ffffff',
@@ -18,7 +15,7 @@ export const colors = {
   errorText: '#991b1b',
 };
 
-export const radii = {
+export const borderRadius = {
   card: 8,
   control: 4,
 };

@@ -1,9 +1,9 @@
-import { colors, radii, spacing } from '../theme/colors';
+import { colors, borderRadius, spacing } from '../theme/colors';
 
 export const documentLoaderStyles = {
   card: {
     border: `1px solid ${colors.border}`,
-    borderRadius: radii.card,
+    borderRadius: borderRadius.card,
     padding: spacing.cardPadding,
     maxWidth: spacing.cardMaxWidth,
     marginTop: '1.5rem',
@@ -21,18 +21,18 @@ export const documentLoaderStyles = {
   fieldInput: {
     padding: '0.4rem',
     border: `1px solid ${colors.inputBorder}`,
-    borderRadius: radii.control,
+    borderRadius: borderRadius.control,
   },
   fileHint: { fontSize: '0.8rem', color: colors.hintText },
   submitButton: {
     padding: '0.5rem 1rem',
     border: 'none',
-    borderRadius: radii.control,
+    borderRadius: borderRadius.control,
     background: colors.primary,
     color: colors.textOnPrimary,
     cursor: 'pointer',
   },
-  statusBox: { marginTop: '1rem', padding: '0.75rem', borderRadius: radii.control },
+  statusBox: { marginTop: '1rem', padding: '0.75rem', borderRadius: borderRadius.control },
   statusSuccess: { background: colors.successBackground, color: colors.successText },
   statusError: { background: colors.errorBackground, color: colors.errorText },
   summaryList: { margin: '0.5rem 0 0', paddingLeft: '1.2rem' },

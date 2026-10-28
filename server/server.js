@@ -4,6 +4,7 @@ require('dotenv').config();
 
 const { initPool, query, closePool } = require('#config/db');
 const documentRoutes = require('#routes/documentRoutes');
+const { logger } = require('#utils/logger');
 
 const app = express();
 app.use(cors());
@@ -22,7 +23,7 @@ app.get('/api/db-health', async (req, res) => {
     const result = await query('SELECT count(*)::int AS documents FROM documents');
     res.json({ db: 'ok', result: result.rows });
   } catch (err) {
-    console.error('DB health check failed:', err.message);
+    logger.error('DB health check failed:', err.message);
     res.status(503).json({ db: 'unavailable' });
   }
 });
@@ -36,7 +37,7 @@ async function start() {
   // query will surface any connection error.
   initPool();
   app.listen(PORT, () => {
-    console.log(`Concordance server listening on http://localhost:${PORT}`);
+    logger.info(`Concordance server listening on http://localhost:${PORT}`);
   });
 }
 
@@ -44,11 +45,11 @@ let shuttingDown = false;
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`Received ${signal}, closing DB pool...`);
+  logger.info(`Received ${signal}, closing DB pool...`);
   try {
     await closePool();
   } catch (err) {
-    console.error('Error while closing DB pool:', err.message);
+    logger.error('Error while closing DB pool:', err.message);
   } finally {
     process.exit(0);
   }

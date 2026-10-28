@@ -146,6 +146,8 @@ async function run() {
     }
     await expectYearRejected('abcd', 'nonnumeric');
     await expectYearRejected(9999, 'outofrange');
+    await expectYearRejected(new Date().getFullYear() + 1, 'future');
+    await expectYearRejected(1859, 'tooold');
 
     // Empty-string year is treated as "absent" and coerces to NULL (not a 500).
     const summaryEmptyYear = await loadDocument(client, {

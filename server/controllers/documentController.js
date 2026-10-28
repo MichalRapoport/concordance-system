@@ -2,6 +2,11 @@
 
 const { getConnection } = require('#config/db');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
+const { logger } = require('#utils/logger');
+
+// Earliest plausible publication year we accept. Commercial sound recording
+// did not exist before the late 19th century; 1860 is a safe lower bound.
+const MIN_PUBLICATION_YEAR = 1860;
 
 // Typed error so the route layer can map validation failures to HTTP 400.
 class ValidationError extends Error {
@@ -11,9 +16,10 @@ class ValidationError extends Error {
   }
 }
 
-// Coerce an optional publication_year into an integer within the schema's
-// allowed range (0..2100), or null when absent. Throws ValidationError on a
-// non-integer or out-of-range value so the route returns 400 rather than a 500.
+// Coerce an optional publication_year into an integer within the accepted
+// range (MIN_PUBLICATION_YEAR..current year), or null when absent. A future
+// year is impossible, so the upper bound is the current year rather than a
+// fixed far-future value. Throws ValidationError so the route returns 400.
 function coercePublicationYear(raw) {
   if (raw === undefined || raw === null || raw === '') {
     return null;
@@ -22,8 +28,11 @@ function coercePublicationYear(raw) {
   if (!Number.isInteger(year)) {
     throw new ValidationError('publication_year must be an integer');
   }
-  if (year < 0 || year > 2100) {
-    throw new ValidationError('publication_year must be between 0 and 2100');
+  const currentYear = new Date().getFullYear();
+  if (year < MIN_PUBLICATION_YEAR || year > currentYear) {
+    throw new ValidationError(
+      `publication_year must be between ${MIN_PUBLICATION_YEAR} and ${currentYear}`
+    );
   }
   return year;
 }
@@ -191,7 +200,7 @@ async function uploadDocument(req, res) {
         .status(409)
         .json({ ok: false, error: 'document already loaded (duplicate file_path)' });
     }
-    console.error('Document load failed:', error.message);
+    logger.error('Document load failed:', error.message);
     return res.status(500).json({ ok: false, error: 'document load failed' });
   } finally {
     client.release();

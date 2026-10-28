@@ -1,10 +1,12 @@
 const { getConnection, closePool } = require('#config/db');
 
-const NOT_NULL = '23502',
-  UNIQUE = '23505',
-  CHECK = '23514',
-  FOREIGN_KEY = '23503',
-  GENERATED = '428C9';
+// PostgreSQL SQLSTATE error codes (see postgresql.org/docs/current/errcodes-appendix.html),
+// named so assertions read clearly: these let a test check WHICH constraint rejected a row.
+const NOT_NULL = '23502', // not_null_violation
+  UNIQUE = '23505', // unique_violation
+  CHECK = '23514', // check_violation
+  FOREIGN_KEY = '23503', // foreign_key_violation
+  GENERATED = '428C9'; // cannot insert into a GENERATED ALWAYS column
 const fixtureTag = `zt${Date.now().toString(36)}`;
 
 let passed = 0,

@@ -1,18 +1,7 @@
 'use strict';
 
-// Pure tokenizer for M2: given the raw text of a .txt song-lyric document it
-// returns the positional structure the loader writes into document_lines and
-// occurrences. No DB access, no side effects.
-//
-// line=\n, page=every 40 content lines, paragraph/stanza=blank-line block,
-// sentence=running counter advanced on . ? !, token_order=running 1-based
-// index, word_text=lowercased + outer punctuation stripped, stem_text=word_text.
-// Blank lines only advance the paragraph/stanza counters; they emit no row.
-
 const LINES_PER_PAGE = 40;
 
-// Strip leading/trailing non-alphanumeric characters, then lowercase.
-// Returns '' when nothing meaningful remains.
 function normalizeWord(raw) {
   const trimmed = raw.replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}]+$/u, '');
   return trimmed.toLowerCase();
@@ -22,7 +11,6 @@ function isBlank(line) {
   return line.trim() === '';
 }
 
-// Count sentence terminators; consecutive ones ("?!", "...") count as one.
 function countSentenceEnds(text) {
   const matches = text.match(/[.?!]+/g);
   return matches ? matches.length : 0;
@@ -73,8 +61,6 @@ function tokenize(rawText) {
       line_in_stanza: lineInStanza,
     });
 
-    // A terminator advances the counter for subsequent words, so the word that
-    // carries the terminator still belongs to the sentence it closes.
     const parts = rawLine.split(/(\s+)/);
     for (const part of parts) {
       if (part === '' || /^\s+$/.test(part)) continue;
@@ -96,7 +82,6 @@ function tokenize(rawText) {
   return { lines, tokens };
 }
 
-// Distinct normalized words in a token list (used by the loader's dedupe).
 function distinctWords(tokens) {
   return [...new Set(tokens.map((token) => token.word_text))];
 }

@@ -8,7 +8,7 @@ const { logger } = require('#utils/logger');
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
 
@@ -28,7 +28,6 @@ app.get('/api/db-health', async (req, res) => {
   }
 });
 
-// M2 — document load (tokenize + persist positions/metadata).
 app.use('/api/documents', documentRoutes);
 
 async function start() {

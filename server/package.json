@@ -4,9 +4,16 @@
   "description": "Backend API for the Concordance & Text Retrieval System",
   "main": "server.js",
   "type": "commonjs",
+  "imports": {
+    "#config/*": "./config/*.js",
+    "#db/*": "./db/*.js"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "db:init": "node db/init.js",
+    "db:reset": "node db/init.js --reset",
+    "db:test": "node db/schema.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

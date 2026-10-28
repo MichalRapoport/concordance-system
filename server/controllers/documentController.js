@@ -195,6 +195,9 @@ async function uploadDocument(req, res) {
     await client.query('BEGIN');
     const summary = await loadDocument(client, { fileName, filePath, content, metadata });
     await client.query('COMMIT');
+    logger.info(
+      `Loaded "${summary.file_name}" (doc_id ${summary.doc_id}): ${summary.lines} lines, ${summary.tokens} tokens`
+    );
     res.status(201).json({ ok: true, document: summary });
   } catch (error) {
     try {

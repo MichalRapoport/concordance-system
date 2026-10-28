@@ -1,4 +1,5 @@
-import { colors, borderRadius, spacing } from '../theme/colors';
+import { colors } from '../theme/colors';
+import { borderRadius, spacing } from '../theme/tokens';
 
 export const documentLoaderStyles = {
   card: {

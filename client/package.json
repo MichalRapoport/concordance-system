@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "React frontend for the Concordance & Text Retrieval System",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

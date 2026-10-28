@@ -55,8 +55,16 @@ export default function DocumentLoader({ onLoaded }) {
 
     setIsSubmitting(true);
     try {
-      const response = await axios.post('/api/documents', { fileName, content: fileContent, metadata });
-      setStatus({ type: 'success', message: `Loaded "${fileName}".`, summary: response.data.document });
+      const response = await axios.post('/api/documents', {
+        fileName,
+        content: fileContent,
+        metadata,
+      });
+      setStatus({
+        type: 'success',
+        message: `Loaded "${fileName}".`,
+        summary: response.data.document,
+      });
       onLoaded?.(response.data.document);
     } catch (error) {
       const message = error.response?.data?.error || error.message || 'Upload failed.';

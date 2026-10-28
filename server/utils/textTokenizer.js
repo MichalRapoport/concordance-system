@@ -14,9 +14,7 @@ const LINES_PER_PAGE = 40;
 // Strip leading/trailing non-alphanumeric characters, then lowercase.
 // Returns '' when nothing meaningful remains.
 function normalizeWord(raw) {
-  const trimmed = raw
-    .replace(/^[^\p{L}\p{N}]+/u, '')
-    .replace(/[^\p{L}\p{N}]+$/u, '');
+  const trimmed = raw.replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}]+$/u, '');
   return trimmed.toLowerCase();
 }
 

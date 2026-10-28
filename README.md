@@ -15,8 +15,9 @@ A full-stack web application for indexing, analyzing, and querying large text co
 ## Tech Stack
 
 - **Frontend:** React.js (Vite), Axios, Lucide Icons
-- **Backend:** Node.js, Express.js (Multer added in M2 for uploads, Fast-XML-Parser in M11 for XML export/import)
+- **Backend:** Node.js, Express.js. M2 uploads send the file text as JSON (no Multer); Fast-XML-Parser is planned for M11 XML export/import.
 - **Database:** PostgreSQL (normalized 3NF schema, B-Tree indexes). Chosen over Oracle as an instructor-approved alternative — the only Oracle XE Docker image is amd64-only and fails under emulation on Apple Silicon (arm64).
+- **Tooling:** ESLint (flat config) + Prettier at the repo root; `.editorconfig` and `.nvmrc` (Node 24) for consistency. Run `npm run lint` and `npm run format:check` from the root.
 
 ## Project Management
 

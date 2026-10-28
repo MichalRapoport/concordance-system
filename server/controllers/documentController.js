@@ -30,8 +30,14 @@ function coercePublicationYear(raw) {
 
 // Optional document metadata columns (song-lyrics type).
 const METADATA_COLUMNS = [
-  'title', 'author', 'composer', 'performer', 'album',
-  'publication_year', 'genre', 'source',
+  'title',
+  'author',
+  'composer',
+  'performer',
+  'album',
+  'publication_year',
+  'genre',
+  'source',
 ];
 
 // Build a single parameterized multi-row INSERT. Every value becomes a $n
@@ -45,12 +51,19 @@ function buildBulkInsert(table, columns, rows, conflictClause = '') {
     });
     return `(${columnPlaceholders.join(',')})`;
   });
-  const text = `INSERT INTO ${table} (${columns.join(',')}) VALUES ${rowPlaceholders.join(',')} ${conflictClause}`.trim();
+  const text =
+    `INSERT INTO ${table} (${columns.join(',')}) VALUES ${rowPlaceholders.join(',')} ${conflictClause}`.trim();
   return { text, values };
 }
 
 // Insert rows in batches to stay well under Postgres' 65535-parameter limit.
-async function bulkInsert(client, table, columns, rows, { batchSize = 1000, conflictClause = '' } = {}) {
+async function bulkInsert(
+  client,
+  table,
+  columns,
+  rows,
+  { batchSize = 1000, conflictClause = '' } = {}
+) {
   for (let offset = 0; offset < rows.length; offset += batchSize) {
     const batch = rows.slice(offset, offset + batchSize);
     const { text, values } = buildBulkInsert(table, columns, batch, conflictClause);
@@ -101,7 +114,12 @@ async function loadDocument(client, { fileName, filePath, content, metadata = {}
     'document_lines',
     ['doc_id', 'line_num', 'page_num', 'paragraph_num', 'stanza_num', 'line_in_stanza'],
     lines.map((line) => [
-      documentId, line.line_num, line.page_num, line.paragraph_num, line.stanza_num, line.line_in_stanza,
+      documentId,
+      line.line_num,
+      line.page_num,
+      line.paragraph_num,
+      line.stanza_num,
+      line.line_in_stanza,
     ])
   );
 
@@ -127,7 +145,11 @@ async function loadDocument(client, { fileName, filePath, content, metadata = {}
     'occurrences',
     ['doc_id', 'word_id', 'token_order', 'line_num', 'sentence_num'],
     tokens.map((token) => [
-      documentId, wordIdByText.get(token.word_text), token.token_order, token.line_num, token.sentence_num,
+      documentId,
+      wordIdByText.get(token.word_text),
+      token.token_order,
+      token.line_num,
+      token.sentence_num,
     ])
   );
 
@@ -155,13 +177,19 @@ async function uploadDocument(req, res) {
     await client.query('COMMIT');
     res.status(201).json({ ok: true, document: summary });
   } catch (error) {
-    try { await client.query('ROLLBACK'); } catch { /* already failed; ignore */ }
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      /* already failed; ignore */
+    }
 
     if (error instanceof ValidationError) {
       return res.status(400).json({ ok: false, error: error.message });
     }
     if (error.code === '23505') {
-      return res.status(409).json({ ok: false, error: 'document already loaded (duplicate file_path)' });
+      return res
+        .status(409)
+        .json({ ok: false, error: 'document already loaded (duplicate file_path)' });
     }
     console.error('Document load failed:', error.message);
     return res.status(500).json({ ok: false, error: 'document load failed' });

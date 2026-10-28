@@ -53,14 +53,16 @@ CREATE TABLE IF NOT EXISTS occurrences (
     word_id      INTEGER NOT NULL,
     token_order  INTEGER NOT NULL,
 
-    page_num     INTEGER GENERATED ALWAYS AS ((line_num - 1) / 40 + 1) STORED,
+    -- page_num is supplied by the loader (parser), mirroring sentence_num,
+    -- so pagination reflects the actual source rather than a fixed divisor.
+    page_num     INTEGER NOT NULL,
     line_num     INTEGER NOT NULL,
     sentence_num INTEGER NOT NULL,
 
     CONSTRAINT fk_occurrences_line FOREIGN KEY (doc_id, line_num) REFERENCES document_lines (doc_id, line_num) ON DELETE CASCADE,
     CONSTRAINT fk_occurrences_word FOREIGN KEY (word_id) REFERENCES words (id) ON DELETE RESTRICT,
     CONSTRAINT uq_occurrences_doc_token_order UNIQUE (doc_id, token_order),
-    CONSTRAINT chk_occurrences_positive_numbers CHECK (token_order > 0 AND sentence_num > 0)
+    CONSTRAINT chk_occurrences_positive_numbers CHECK (token_order > 0 AND page_num > 0 AND sentence_num > 0)
 );
 
 CREATE TABLE IF NOT EXISTS word_groups (
@@ -83,8 +85,16 @@ CREATE TABLE IF NOT EXISTS group_members (
 );
 
 CREATE TABLE IF NOT EXISTS expressions (
-    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- Canonical normalized form of the phrase (lowercased, single-spaced).
+    -- Lets "does this expression already exist?" be a cheap UNIQUE lookup
+    -- (feature 8) instead of reconstructing word sequences.
+    expression_text VARCHAR(1000) NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    CONSTRAINT uq_expressions_text UNIQUE (expression_text),
+    CONSTRAINT chk_expressions_text_not_empty CHECK (btrim(expression_text) <> ''),
+    CONSTRAINT chk_expressions_text_lowercase CHECK (expression_text = lower(expression_text))
 );
 
 CREATE TABLE IF NOT EXISTS expression_words (

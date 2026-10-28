@@ -44,12 +44,17 @@ async function run() {
     const makeLine = (docId, lineNum) => q(
       `INSERT INTO document_lines(doc_id,line_num,paragraph_num) VALUES($1,$2,1)
        ON CONFLICT DO NOTHING`, [docId, lineNum]);
-    const addOccurrence = async (docId, wordId, tokenOrder, lineNum = 1) => {
+    const addOccurrence = async (docId, wordId, tokenOrder, lineNum = 1, pageNum = 1) => {
       await makeLine(docId, lineNum);
       return q(
-        `INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
-         VALUES($1,$2,$3,$4,1) RETURNING page_num`, [docId, wordId, tokenOrder, lineNum]);
+        `INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
+         VALUES($1,$2,$3,$4,$5,1) RETURNING page_num`, [docId, wordId, tokenOrder, pageNum, lineNum]);
     };
+    let exprCounter = 0;
+    const makeExpression = async (text) => (await q(
+      `INSERT INTO expressions(expression_text) VALUES($1) RETURNING id`,
+      [text ?? `${fixtureTag} expr ${exprCounter++}`]
+    )).rows[0].id;
 
 
     await expectRejected(() => q(`INSERT INTO documents(file_path) VALUES($1)`, [fixturePath('x.txt')]),
@@ -109,7 +114,7 @@ async function run() {
     const membersAfterGroupDelete = await q(`SELECT count(*)::int n FROM group_members WHERE group_id=$1`, [group]);
     check(membersAfterGroupDelete.rows[0].n === 0, 'deleting group cascades to group_members');
 
-    const expression = (await q(`INSERT INTO expressions DEFAULT VALUES RETURNING id`)).rows[0].id;
+    const expression = await makeExpression();
     await q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2)`, [expression, groupWord]);
     await expectRejected(() => q(`DELETE FROM words WHERE id=$1`, [groupWord]),
       FOREIGN_KEY, 'deleting a word used by an expression is RESTRICTed');
@@ -123,24 +128,31 @@ async function run() {
     await expectRejected(() => q(`INSERT INTO group_members(group_id,word_id) VALUES($1,$2)`, [dedupGroup, dedupWord]),
       UNIQUE, 'group_members composite PK prevents duplicate membership');
 
-    const dedupExpression = (await q(`INSERT INTO expressions DEFAULT VALUES RETURNING id`)).rows[0].id;
+    const dedupExpression = await makeExpression(`${fixtureTag} dup expr`);
     await q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2)`, [dedupExpression, dedupWord]);
     await expectRejected(() => q(`INSERT INTO expression_words(expression_id,position,word_id) VALUES($1,1,$2)`, [dedupExpression, dedupWord]),
       UNIQUE, 'expression_words composite PK prevents duplicate position');
 
+    await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES($1)`, [`${fixtureTag} dup expr`]),
+      UNIQUE, 'expressions.expression_text UNIQUE enforced');
+    await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES('   ')`),
+      CHECK, 'expressions.expression_text non-empty CHECK enforced');
+    await expectRejected(() => q(`INSERT INTO expressions(expression_text) VALUES('MixedCase Phrase')`),
+      CHECK, 'expressions.expression_text must be lowercase (CHECK enforced)');
+
     const tokenDoc = await makeDocument(fixturePath('token.txt'));
     const tokenWord = await makeWord('tokenword');
     await addOccurrence(tokenDoc, tokenWord, 5);
-    await expectRejected(() => q(`INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
-             VALUES($1,$2,5,1,1)`, [tokenDoc, tokenWord]),
+    await expectRejected(() => q(`INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
+             VALUES($1,$2,5,1,1,1)`, [tokenDoc, tokenWord]),
       UNIQUE, 'occurrences UNIQUE(doc_id,token_order) enforced');
     const otherTokenDoc = await makeDocument(fixturePath('token2.txt'));
     await addOccurrence(otherTokenDoc, tokenWord, 5);
     check(true, 'same token_order allowed across different documents');
 
     await expectRejected(() => q(
-      `INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
-       VALUES($1,$2,6,99,1)`, [tokenDoc, tokenWord]),
+      `INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
+       VALUES($1,$2,6,1,99,1)`, [tokenDoc, tokenWord]),
       FOREIGN_KEY, 'occurrence on a line missing from document_lines rejected');
 
     await expectRejected(() => q(
@@ -153,14 +165,19 @@ async function run() {
       `INSERT INTO document_lines(doc_id,line_num,paragraph_num) VALUES($1,1,1)`, [tokenDoc]),
       UNIQUE, 'document_lines PK(doc_id,line_num) prevents duplicate line');
 
-    const pageAtLine = async (tokenOrder, lineNum) =>
-      (await addOccurrence(tokenDoc, tokenWord, tokenOrder, lineNum)).rows[0].page_num;
-    check(await pageAtLine(8, 40) === 1, 'occurrences.page_num derives page 1 for line 40');
-    check(await pageAtLine(9, 41) === 2, 'occurrences.page_num derives page 2 for line 41');
+    const pageAtLine = async (tokenOrder, lineNum, pageNum) =>
+      (await addOccurrence(tokenDoc, tokenWord, tokenOrder, lineNum, pageNum)).rows[0].page_num;
+    check(await pageAtLine(8, 40, 1) === 1, 'occurrences.page_num stores loader-supplied page (1)');
+    check(await pageAtLine(9, 41, 2) === 2, 'occurrences.page_num stores loader-supplied page (2)');
+    await makeLine(tokenDoc, 42);
     await expectRejected(() => q(
       `INSERT INTO occurrences(doc_id,word_id,token_order,page_num,line_num,sentence_num)
-       VALUES($1,$2,10,1,1,1)`, [tokenDoc, tokenWord]),
-      GENERATED, 'occurrences.page_num is GENERATED (cannot insert explicitly)');
+       VALUES($1,$2,11,0,42,1)`, [tokenDoc, tokenWord]),
+      CHECK, 'occurrences.page_num must be positive (CHECK enforced)');
+    await expectRejected(() => q(
+      `INSERT INTO occurrences(doc_id,word_id,token_order,line_num,sentence_num)
+       VALUES($1,$2,12,42,1)`, [tokenDoc, tokenWord]),
+      NOT_NULL, 'occurrences.page_num is NOT NULL (loader must supply it)');
 
     const indexNames = (await q(
       `SELECT indexname FROM pg_indexes WHERE schemaname='public'`)).rows.map(r => r.indexname);

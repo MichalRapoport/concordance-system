@@ -17,7 +17,7 @@ A full-stack web application for indexing, analyzing, and querying large text co
 - **Frontend:** React.js (Vite), Axios, Lucide Icons
 - **Backend:** Node.js, Express.js. Document uploads send the file text as JSON.
 - **Database:** PostgreSQL (normalized 3NF schema, B-Tree indexes). Chosen over Oracle as an instructor-approved alternative — the only Oracle XE Docker image is amd64-only and fails under emulation on Apple Silicon (arm64).
-- **Tooling:** ESLint (flat config) + Prettier at the repo root; `.editorconfig` and `.nvmrc` (Node 24) for consistency. Run `npm run lint` and `npm run format:check` from the root.
+- **Tooling:** ESLint (flat config) + Prettier at the repo root; `.editorconfig` for consistency and `engines` pinned to Node 24. Run `npm run lint` and `npm run format:check` from the root.
 
 ## Project Management
 

@@ -53,8 +53,6 @@ CREATE TABLE IF NOT EXISTS occurrences (
     word_id      INTEGER NOT NULL,
     token_order  INTEGER NOT NULL,
 
-    -- page_num is supplied by the loader (parser), mirroring sentence_num,
-    -- so pagination reflects the actual source rather than a fixed divisor.
     page_num     INTEGER NOT NULL,
     line_num     INTEGER NOT NULL,
     sentence_num INTEGER NOT NULL,
@@ -86,9 +84,6 @@ CREATE TABLE IF NOT EXISTS group_members (
 
 CREATE TABLE IF NOT EXISTS expressions (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- Canonical normalized form of the phrase (lowercased, single-spaced).
-    -- Lets "does this expression already exist?" be a cheap UNIQUE lookup
-    -- (feature 8) instead of reconstructing word sequences.
     expression_text VARCHAR(1000) NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
 

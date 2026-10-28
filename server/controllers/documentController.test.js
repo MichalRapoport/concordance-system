@@ -91,6 +91,43 @@ async function run() {
     } catch (e) { threw = e; }
     check(threw instanceof ValidationError, 'empty content raises ValidationError');
 
+    // Validation: bad publication_year is a client input error (-> 400), so it
+    // must raise ValidationError rather than hit the DB and surface as a 500.
+    async function expectYearRejected(year, label) {
+      let e = null;
+      try {
+        await loadDocument(client, {
+          fileName: `y-${label}.txt`,
+          filePath: `/corpus/y-${label}.txt`,
+          content: 'hello world',
+          metadata: { publication_year: year },
+        });
+      } catch (err) { e = err; }
+      check(e instanceof ValidationError, `publication_year ${JSON.stringify(year)} raises ValidationError`);
+    }
+    await expectYearRejected('abcd', 'nonnumeric');
+    await expectYearRejected(9999, 'outofrange');
+
+    // Empty-string year is treated as "absent" and coerces to NULL (not a 500).
+    const summaryEmptyYear = await loadDocument(client, {
+      fileName: `${tag}-yr0.txt`,
+      filePath: `/corpus/${tag}-yr0.txt`,
+      content: 'hello world',
+      metadata: { publication_year: '' },
+    });
+    const yr0Row = await client.query('SELECT publication_year FROM documents WHERE id=$1', [summaryEmptyYear.doc_id]);
+    check(yr0Row.rows[0].publication_year === null, "empty-string publication_year coerces to NULL");
+
+    // A valid year still loads, and numeric strings coerce to integers.
+    const summaryYear = await loadDocument(client, {
+      fileName: `${tag}-yr.txt`,
+      filePath: `/corpus/${tag}-yr.txt`,
+      content: 'hello world',
+      metadata: { publication_year: '1999' },
+    });
+    const yrRow = await client.query('SELECT publication_year FROM documents WHERE id=$1', [summaryYear.doc_id]);
+    check(yrRow.rows[0].publication_year === 1999, 'numeric-string publication_year coerces to integer');
+
     console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
     if (failures.length) { console.log('\nFAILURES:'); failures.forEach((f) => console.log('  -', f)); }
   } finally {

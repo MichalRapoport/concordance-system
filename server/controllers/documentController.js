@@ -11,7 +11,26 @@ class ValidationError extends Error {
   }
 }
 
-// Metadata fields accepted for a document (song-lyrics type). file_name and
+// Coerce an optional publication_year into an integer within the schema's
+// allowed range (0..2100), or null when absent. Throws ValidationError on any
+// non-integer or out-of-range value so the route can return HTTP 400 rather
+// than leaking a raw Postgres error (22P02 invalid_text_representation /
+// 23514 check_violation) as a 500.
+function coercePublicationYear(raw) {
+  if (raw === undefined || raw === null || raw === '') {
+    return null;
+  }
+  const year = Number(raw);
+  if (!Number.isInteger(year)) {
+    throw new ValidationError('publication_year must be an integer');
+  }
+  if (year < 0 || year > 2100) {
+    throw new ValidationError('publication_year must be between 0 and 2100');
+  }
+  return year;
+}
+
+
 // file_path are required; the rest are optional.
 const METADATA_FIELDS = [
   'title', 'author', 'composer', 'performer', 'album',
@@ -59,6 +78,12 @@ async function loadDocument(client, { fileName, filePath, content, metadata = {}
     throw new ValidationError('document has no content lines to tokenize');
   }
 
+  // Validate optional publication_year up front so bad client input maps to a
+  // 400 (via ValidationError) instead of surfacing as a raw Postgres data/
+  // constraint error (22P02 / 23514) that the route would treat as a 500.
+  // The schema enforces CHECK (publication_year BETWEEN 0 AND 2100).
+  const pubYear = coercePublicationYear(metadata.publication_year);
+
   // 1. documents
   const docCols = ['file_name', 'file_path', ...METADATA_FIELDS];
   const docVals = [
@@ -69,7 +94,7 @@ async function loadDocument(client, { fileName, filePath, content, metadata = {}
     metadata.composer ?? null,
     metadata.performer ?? null,
     metadata.album ?? null,
-    metadata.publication_year ?? null,
+    pubYear,
     metadata.genre ?? null,
     metadata.source ?? null,
   ];

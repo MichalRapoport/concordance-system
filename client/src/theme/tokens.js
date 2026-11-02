@@ -5,5 +5,5 @@ export const borderRadius = {
 
 export const spacing = {
   cardPadding: '1.25rem',
-  cardMaxWidth: 640,
+  cardMaxWidth: 960,
 };

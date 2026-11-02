@@ -4,6 +4,7 @@ require('dotenv').config();
 
 const { initPool, query, closePool } = require('#config/db');
 const documentRoutes = require('#routes/documentRoutes');
+const wordRoutes = require('#routes/wordRoutes');
 const { logger } = require('#utils/logger');
 
 const app = express();
@@ -29,6 +30,7 @@ app.get('/api/db-health', async (req, res) => {
 });
 
 app.use('/api/documents', documentRoutes);
+app.use('/api/words', wordRoutes);
 
 async function start() {
   // Create the pool up front. node-postgres connects lazily, so this

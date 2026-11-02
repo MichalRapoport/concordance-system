@@ -3,6 +3,7 @@ import { Container } from '@mantine/core';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
+import WordIndex from './components/WordIndex';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
@@ -10,8 +11,9 @@ import { EMPTY_FILTERS } from './search/searchFilters';
 const BACKEND_LABELS = { checking: 'Connecting…', ok: 'Index online', offline: 'Index offline' };
 
 const SECTIONS = [
-  { id: 'search', numeral: 'I', label: 'Search the index' },
-  { id: 'load', numeral: 'II', label: 'Add a text' },
+  { id: 'search',    numeral: 'I',   label: 'Search the index' },
+  { id: 'load',      numeral: 'II',  label: 'Add a text' },
+  { id: 'wordindex', numeral: 'III', label: 'Word list & index' },
 ];
 
 function Masthead({ backendStatus }) {
@@ -57,7 +59,6 @@ export default function App() {
   const [backendStatus, setBackendStatus] = useState('checking');
   const [section, setSection] = useState('search');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  // Bumped after each upload so results and facets include the new document.
   const [reloadKey, setReloadKey] = useState(0);
 
   const facets = useSearchFacets(reloadKey);
@@ -75,9 +76,8 @@ export default function App() {
       <Masthead backendStatus={backendStatus} />
       <SectionNav section={section} onChange={setSection} />
 
-      {/* Keyed by section so its entrance animation replays on every switch. */}
       <main key={section} style={{ paddingTop: 28 }}>
-        {section === 'search' ? (
+        {section === 'search' && (
           <>
             <SearchFilters filters={filters} facets={facets} onChange={setFilters} />
             <SearchResults
@@ -86,7 +86,9 @@ export default function App() {
               onAddDocument={() => setSection('load')}
             />
           </>
-        ) : (
+        )}
+
+        {section === 'load' && (
           <DocumentLoader
             facets={facets}
             onLoaded={() => setReloadKey((key) => key + 1)}
@@ -95,6 +97,10 @@ export default function App() {
               setSection('search');
             }}
           />
+        )}
+
+        {section === 'wordindex' && (
+          <WordIndex reloadKey={reloadKey} />
         )}
       </main>
     </Container>

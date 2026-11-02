@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import DocumentLoader from './components/DocumentLoader';
+import WordIndex from './components/WordIndex';
 import { colors } from './theme/colors';
 
 export default function App() {
   const [backendStatus, setBackendStatus] = useState('checking...');
-  const [lastLoadedDocument, setLastLoadedDocument] = useState(null);
+  const [loadedDocuments, setLoadedDocuments] = useState([]);
 
   useEffect(() => {
     fetch('/api/health')
@@ -13,18 +14,18 @@ export default function App() {
       .catch(() => setBackendStatus('offline'));
   }, []);
 
+  function handleDocumentLoaded(doc) {
+    setLoadedDocuments((prev) => [...prev, doc]);
+  }
+
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem' }}>
+    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 900 }}>
       <h1>Concordance &amp; Text Retrieval System</h1>
-      <p>Backend status: {backendStatus}</p>
+      <p style={{ color: colors.hintText }}>Backend: {backendStatus}</p>
 
-      <DocumentLoader onLoaded={setLastLoadedDocument} />
+      <DocumentLoader onLoaded={handleDocumentLoaded} />
 
-      {lastLoadedDocument && (
-        <p style={{ marginTop: '1rem', color: colors.successText }}>
-          Last loaded document #{lastLoadedDocument.doc_id}: {lastLoadedDocument.file_name}
-        </p>
-      )}
+      <WordIndex documents={loadedDocuments} />
     </main>
   );
 }

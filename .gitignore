@@ -29,6 +29,3 @@ wallet/
 *.ora
 Concordance System Project Proposal (8).pdf
 MISSION_BRIEF.md
-
-# Local test corpus files
-corpus/*.txt

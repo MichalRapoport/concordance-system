@@ -16,7 +16,7 @@ export default function App() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const facets = useSearchFacets(reloadKey);
-  const { documents, isLoading, error } = useDocumentSearch(filters, reloadKey);
+  const { documents, searchedFilters, isLoading, error } = useDocumentSearch(filters, reloadKey);
 
   useEffect(() => {
     fetch('/api/health')
@@ -64,9 +64,10 @@ export default function App() {
           <Tabs.Panel value="search">
             <SearchResults
               documents={documents}
+              searchedFilters={searchedFilters}
               isLoading={isLoading}
               error={error}
-              searchedWord={filters.word}
+              onFiltersChange={setFilters}
             />
           </Tabs.Panel>
 

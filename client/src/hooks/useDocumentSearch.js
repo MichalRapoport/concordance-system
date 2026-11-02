@@ -8,11 +8,12 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 // Runs a search whenever the filters settle (or reloadKey changes after an
 // upload). A newer search aborts the one in flight, so stale responses never
-// overwrite fresh results.
+// overwrite fresh results. searchedFilters are the filters the current
+// documents were found with, which can lag behind what the user is typing.
 export function useDocumentSearch(filters, reloadKey) {
   const [debouncedFilters] = useDebouncedValue(filters, SEARCH_DEBOUNCE_MS);
-  const [documents, setDocuments] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState({ documents: [], searchedFilters: filters });
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -21,10 +22,10 @@ export function useDocumentSearch(filters, reloadKey) {
     setError(null);
 
     searchDocuments(toSearchParams(debouncedFilters), { signal: controller.signal })
-      .then(setDocuments)
+      .then((documents) => setResult({ documents, searchedFilters: debouncedFilters }))
       .catch((requestError) => {
         if (axios.isCancel(requestError)) return;
-        setDocuments([]);
+        setResult({ documents: [], searchedFilters: debouncedFilters });
         setError(getErrorMessage(requestError, 'Search failed.'));
       })
       .finally(() => {
@@ -34,5 +35,5 @@ export function useDocumentSearch(filters, reloadKey) {
     return () => controller.abort();
   }, [debouncedFilters, reloadKey]);
 
-  return { documents, isLoading, error };
+  return { ...result, isLoading, error };
 }

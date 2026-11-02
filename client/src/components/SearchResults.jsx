@@ -1,9 +1,24 @@
 import { Alert, Badge, Group, Loader, Table, Text, Title } from '@mantine/core';
+import NoResults from './NoResults';
+import { hasActiveFilters } from '../search/searchFilters';
 
 const EMPTY_CELL = '—';
 
-export default function SearchResults({ documents, isLoading, error, searchedWord }) {
-  const showMatches = Boolean(searchedWord.trim());
+function EmptyState({ searchedFilters, onFiltersChange }) {
+  if (!hasActiveFilters(searchedFilters)) {
+    return <Text c="dimmed">No documents loaded yet.</Text>;
+  }
+  return <NoResults filters={searchedFilters} onApplyFilters={onFiltersChange} />;
+}
+
+export default function SearchResults({
+  documents,
+  searchedFilters,
+  isLoading,
+  error,
+  onFiltersChange,
+}) {
+  const showMatches = Boolean(searchedFilters.word.trim());
 
   return (
     <section>
@@ -26,7 +41,7 @@ export default function SearchResults({ documents, isLoading, error, searchedWor
       )}
 
       {!error && !isLoading && documents.length === 0 ? (
-        <Text c="dimmed">No documents match these filters.</Text>
+        <EmptyState searchedFilters={searchedFilters} onFiltersChange={onFiltersChange} />
       ) : (
         <Table.ScrollContainer minWidth={600}>
           <Table striped highlightOnHover>

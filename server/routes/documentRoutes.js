@@ -15,8 +15,8 @@ router.post('/', uploadDocument);
 //        yearFrom, yearTo (inclusive), word (single word, normalized like the tokenizer).
 router.get('/search', searchDocuments);
 
-// GET /api/documents/facets — distinct genres and the publication-year range,
-// used to populate the search sidebar.
+// GET /api/documents/facets — distinct title/author/composer/performer/album/genre
+// values and the publication-year range, used to populate the search filters.
 router.get('/facets', listSearchFacets);
 
 module.exports = router;

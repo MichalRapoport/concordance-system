@@ -4,7 +4,8 @@
 // Runs inside a single transaction that is always rolled back, so it leaves
 // no rows behind (mirrors db/schema.test.js).
 const { getConnection, closePool } = require('#config/db');
-const { loadDocument, ValidationError } = require('#controllers/documentController');
+const { loadDocument } = require('#controllers/documentController');
+const { ValidationError } = require('#utils/errors');
 
 let passed = 0,
   failed = 0;

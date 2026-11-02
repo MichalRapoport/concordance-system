@@ -2,8 +2,7 @@ import { Badge, Button, Group, Loader, Paper, Stack, Text, ThemeIcon, Title } fr
 import { ArrowRight, SearchX } from 'lucide-react';
 import { useFilterSuggestions } from '../hooks/useFilterSuggestions';
 import { EMPTY_FILTERS } from '../search/searchFilters';
-
-const pluralizeSongs = (count) => `${count} ${count === 1 ? 'song' : 'songs'}`;
+import { pluralize } from '../utils/format';
 
 function describeOutlook(isLoading, hasSuggestions) {
   if (isLoading) return 'Looking for close matches…';
@@ -40,12 +39,12 @@ export default function NoResults({ filters, onApplyFilters }) {
               <Group justify="space-between" wrap="nowrap">
                 <Group gap="xs" wrap="nowrap" miw={0}>
                   <Text size="sm">Remove</Text>
-                  <Badge variant="light" maw={240} style={{ textTransform: 'none' }}>
+                  <Badge variant="light" maw={240}>
                     {suggestion.label}
                   </Badge>
                   <ArrowRight size={14} />
                   <Text size="sm" fw={600}>
-                    {pluralizeSongs(suggestion.count)}
+                    {pluralize(suggestion.count, 'song')}
                   </Text>
                 </Group>
                 <Button

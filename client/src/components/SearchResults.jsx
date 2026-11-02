@@ -2,12 +2,12 @@ import { Alert, Button, Loader } from '@mantine/core';
 import { AlertCircle, FileUp } from 'lucide-react';
 import NoResults from './NoResults';
 import { hasActiveFilters } from '../search/searchFilters';
+import { pluralize } from '../utils/format';
 
 const SKELETON_ROWS = 6;
 // Rows past this index appear together, so long lists don't trickle in.
 const MAX_STAGGER = 12;
 
-const pluralize = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
 const entryNumber = (index) => `№ ${String(index + 1).padStart(2, '0')}`;
 
 function Empty() {

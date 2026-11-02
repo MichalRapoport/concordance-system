@@ -219,4 +219,4 @@ async function uploadDocument(req, res) {
   }
 }
 
-module.exports = { uploadDocument, loadDocument, ValidationError };
+module.exports = { uploadDocument, loadDocument };

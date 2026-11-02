@@ -1,31 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import {
+  Box, Container, Heading, HStack, Badge, VStack, Text,
+} from '@chakra-ui/react';
 import DocumentLoader from './components/DocumentLoader';
 import WordIndex from './components/WordIndex';
-import { colors } from './theme/colors';
 
 export default function App() {
-  const [backendStatus, setBackendStatus] = useState('checking...');
   const [loadedDocuments, setLoadedDocuments] = useState([]);
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((response) => response.json())
-      .then((data) => setBackendStatus(data.status))
-      .catch(() => setBackendStatus('offline'));
-  }, []);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   function handleDocumentLoaded(doc) {
     setLoadedDocuments((prev) => [...prev, doc]);
+    setRefreshKey((k) => k + 1);
   }
 
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '2rem', maxWidth: 900 }}>
-      <h1>Concordance &amp; Text Retrieval System</h1>
-      <p style={{ color: colors.hintText }}>Backend: {backendStatus}</p>
+    <Box minH="100vh" bg="gray.50">
+      {/* Header */}
+      <Box bg="white" borderBottomWidth="1px" borderColor="gray.200" px={{ base: 4, md: 6 }} py={4}>
+        <Container maxW="1040px" px={0}>
+          <HStack justify="space-between" align="center" flexWrap="wrap" gap={3}>
+            <VStack align="flex-start" gap={0}>
+              <Heading size="md" color="gray.900" fontWeight="bold" letterSpacing="tight">
+                Concordance System
+              </Heading>
+              <Text fontSize="xs" color="gray.400" mt={0.5}>
+                Song Lyrics · Text Retrieval &amp; Positional Index
+              </Text>
+            </VStack>
 
-      <DocumentLoader onLoaded={handleDocumentLoaded} />
+            <HStack gap={2} flexWrap="wrap">
+              {loadedDocuments.length > 0 && (
+                <Badge
+                  colorPalette="blue"
+                  variant="subtle"
+                  px={2.5}
+                  py={1}
+                  borderRadius="full"
+                  fontSize="xs"
+                >
+                  {loadedDocuments.length} document{loadedDocuments.length !== 1 ? 's' : ''} in corpus
+                </Badge>
+              )}
+            </HStack>
+          </HStack>
+        </Container>
+      </Box>
 
-      <WordIndex documents={loadedDocuments} />
-    </main>
+      {/* Main content */}
+      <Container maxW="1040px" py={{ base: 5, md: 8 }} px={{ base: 4, md: 6 }}>
+        <VStack gap={5} align="stretch">
+          <DocumentLoader onLoaded={handleDocumentLoaded} />
+          <WordIndex documents={loadedDocuments} refreshKey={refreshKey} />
+        </VStack>
+      </Container>
+    </Box>
   );
 }

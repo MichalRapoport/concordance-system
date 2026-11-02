@@ -1,85 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { colors } from '../theme/colors';
-import { borderRadius, spacing } from '../theme/tokens';
+import {
+  Badge, Box, Button, Card, Heading, HStack, Input, NativeSelect, Spinner,
+  Table, Text, VStack,
+} from '@chakra-ui/react';
 
-const sx = {
-  card: {
-    border: `1px solid ${colors.border}`,
-    borderRadius: borderRadius.card,
-    padding: spacing.cardPadding,
-    marginTop: '1.5rem',
-  },
-  cardHeading: { marginTop: 0 },
-  toolbar: { display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap' },
-  select: {
-    padding: '0.4rem',
-    border: `1px solid ${colors.inputBorder}`,
-    borderRadius: borderRadius.control,
-  },
-  searchInput: {
-    padding: '0.4rem',
-    border: `1px solid ${colors.inputBorder}`,
-    borderRadius: borderRadius.control,
-    width: 180,
-  },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' },
-  th: {
-    textAlign: 'left',
-    padding: '0.4rem 0.6rem',
-    borderBottom: `2px solid ${colors.border}`,
-    fontSize: '0.8rem',
-    color: colors.labelText,
-    whiteSpace: 'nowrap',
-  },
-  td: { padding: '0.35rem 0.6rem', borderBottom: `1px solid ${colors.border}` },
-  wordBtn: {
-    background: 'none',
-    border: 'none',
-    color: colors.primary,
-    cursor: 'pointer',
-    textDecoration: 'underline',
-    padding: 0,
-    fontSize: '0.9rem',
-  },
-  backBtn: {
-    background: 'none',
-    border: `1px solid ${colors.border}`,
-    borderRadius: borderRadius.control,
-    padding: '0.3rem 0.75rem',
-    cursor: 'pointer',
-    fontSize: '0.85rem',
-    marginBottom: '1rem',
-  },
-  occurrenceTable: { width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' },
-  occTh: {
-    textAlign: 'left',
-    padding: '0.35rem 0.5rem',
-    borderBottom: `2px solid ${colors.border}`,
-    fontSize: '0.75rem',
-    color: colors.labelText,
-    whiteSpace: 'nowrap',
-  },
-  occTd: { padding: '0.3rem 0.5rem', borderBottom: `1px solid ${colors.border}` },
-  hint: { fontSize: '0.8rem', color: colors.hintText, marginTop: '0.5rem' },
-  badge: {
-    display: 'inline-block',
-    background: '#eff6ff',
-    color: '#1d4ed8',
-    borderRadius: 3,
-    padding: '1px 6px',
-    fontSize: '0.75rem',
-    fontFamily: 'monospace',
-  },
-};
+function EmptyState({ icon, title, description }) {
+  return (
+    <Box textAlign="center" py={14} px={4}>
+      <Text fontSize="3xl" lineHeight="1" mb={3}>{icon}</Text>
+      <Text fontWeight="semibold" color="gray.600" mb={1}>{title}</Text>
+      <Text fontSize="sm" color="gray.400">{description}</Text>
+    </Box>
+  );
+}
 
-// ---------- Lexicon table ----------
-
-function LexiconTable({ docId, onSelectWord }) {
-  const [words, setWords] = useState([]);
+function LexiconTable({ docId, refreshKey, onSelectWord }) {
+  const [words, setWords]     = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [filter, setFilter] = useState('');
+  const [error, setError]     = useState(null);
+  const [filter, setFilter]   = useState('');
 
   const fetchWords = useCallback(async () => {
     setLoading(true);
@@ -93,7 +33,7 @@ function LexiconTable({ docId, onSelectWord }) {
     } finally {
       setLoading(false);
     }
-  }, [docId]);
+  }, [docId, refreshKey]); // refreshKey triggers re-fetch when a new doc is loaded
 
   useEffect(() => { fetchWords(); }, [fetchWords]);
 
@@ -101,59 +41,132 @@ function LexiconTable({ docId, onSelectWord }) {
     ? words.filter((w) => w.word_text.startsWith(filter.toLowerCase()))
     : words;
 
-  if (loading) return <p style={sx.hint}>Loading word list…</p>;
-  if (error) return <p style={{ color: colors.errorText }}>Error: {error}</p>;
+  // Loading
+  if (loading) {
+    return (
+      <Box textAlign="center" py={14}>
+        <Spinner size="lg" color="blue.500" />
+        <Text fontSize="sm" color="gray.400" mt={3}>Loading word list…</Text>
+      </Box>
+    );
+  }
+
+  // Error
+  if (error) {
+    return (
+      <Box p={4} bg="red.50" borderRadius="xl" borderWidth="1px" borderColor="red.200">
+        <Text color="red.700" fontSize="sm" mb={2}>Failed to load words: {error}</Text>
+        <Button size="xs" variant="outline" colorPalette="red" onClick={fetchWords}>
+          Retry
+        </Button>
+      </Box>
+    );
+  }
+
+  // Empty corpus
+  if (words.length === 0) {
+    return (
+      <EmptyState
+        icon="📚"
+        title="No words in corpus yet"
+        description="Upload a lyric document above to start exploring its vocabulary"
+      />
+    );
+  }
 
   return (
-    <>
-      <div style={sx.toolbar}>
-        <input
-          style={sx.searchInput}
-          placeholder="Filter words…"
+    <VStack gap={3} align="stretch">
+      {/* Filter bar */}
+      <HStack gap={2} flexWrap="wrap">
+        <Input
+          placeholder="Filter by prefix…"
+          size="sm"
+          maxW="220px"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
-        <span style={sx.hint}>{visible.length} word{visible.length !== 1 ? 's' : ''}</span>
-      </div>
+        {filter && (
+          <Button
+            size="xs"
+            variant="ghost"
+            color="gray.400"
+            onClick={() => setFilter('')}
+            _hover={{ color: 'gray.600' }}
+          >
+            ✕ Clear
+          </Button>
+        )}
+        <Text fontSize="xs" color="gray.400" ml="auto">
+          {visible.length.toLocaleString()} {visible.length !== 1 ? 'words' : 'word'}
+          {filter ? ` starting with "${filter}"` : ' total'}
+        </Text>
+      </HStack>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={sx.table}>
-          <thead>
-            <tr>
-              <th style={sx.th}>Word</th>
-              <th style={{ ...sx.th, textAlign: 'right' }}>Length</th>
-              <th style={{ ...sx.th, textAlign: 'right' }}>Frequency</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((w) => (
-              <tr key={w.word_id}>
-                <td style={sx.td}>
-                  <button style={sx.wordBtn} onClick={() => onSelectWord(w.word_text)}>
-                    {w.word_text}
-                  </button>
-                </td>
-                <td style={{ ...sx.td, textAlign: 'right', fontFamily: 'monospace' }}>
-                  {w.char_length}
-                </td>
-                <td style={{ ...sx.td, textAlign: 'right', fontFamily: 'monospace' }}>
-                  {w.frequency_count}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+      {/* No filter matches */}
+      {visible.length === 0 && (
+        <EmptyState
+          icon="🔍"
+          title={`No words starting with "${filter}"`}
+          description="Try a shorter prefix or clear the filter"
+        />
+      )}
+
+      {/* Word table — whole row is clickable */}
+      {visible.length > 0 && (
+        <Box overflowX="auto">
+          <Table.Root size="sm" variant="outline">
+            <Table.Header>
+              <Table.Row bg="gray.50">
+                <Table.ColumnHeader color="gray.500" fontWeight="semibold">Word</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="right" color="gray.500" fontWeight="semibold">Length</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="right" color="gray.500" fontWeight="semibold">Frequency</Table.ColumnHeader>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {visible.map((w) => (
+                <Table.Row
+                  key={w.word_id}
+                  cursor="pointer"
+                  _hover={{ bg: 'blue.50' }}
+                  onClick={() => onSelectWord(w.word_text)}
+                >
+                  <Table.Cell>
+                    <Text fontSize="sm" color="blue.600" fontWeight="medium">
+                      {w.word_text}
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="gray.400">
+                    {w.char_length}
+                  </Table.Cell>
+                  <Table.Cell textAlign="right">
+                    <Badge
+                      colorPalette="gray"
+                      variant="subtle"
+                      fontSize="xs"
+                      fontFamily="mono"
+                      px={1.5}
+                    >
+                      {w.frequency_count}
+                    </Badge>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        </Box>
+      )}
+
+      <Text fontSize="xs" color="gray.300" textAlign="right">
+        Click any word to view its positional index
+      </Text>
+    </VStack>
   );
 }
 
-// ---------- Occurrence / positional index table ----------
-
 function OccurrenceIndex({ word, docId, onBack }) {
   const [occurrences, setOccurrences] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [loading, setLoading]         = useState(false);
+  const [error, setError]             = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -167,59 +180,152 @@ function OccurrenceIndex({ word, docId, onBack }) {
   }, [word, docId]);
 
   return (
-    <>
-      <button style={sx.backBtn} onClick={onBack}>← Back to word list</button>
-      <h3 style={{ marginTop: 0 }}>
-        Index for <span style={sx.badge}>{word}</span>
-        {' '}— {loading ? '…' : `${occurrences.length} occurrence${occurrences.length !== 1 ? 's' : ''}`}
-      </h3>
+    <VStack gap={4} align="stretch">
+      {/* Header */}
+      <HStack gap={3} flexWrap="wrap" align="flex-start">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onBack}
+          colorPalette="gray"
+          flexShrink={0}
+        >
+          ← Word list
+        </Button>
+        <VStack align="flex-start" gap={0.5} flex={1} minW="0">
+          <HStack gap={2} flexWrap="wrap">
+            <Heading size="sm" color="gray.700">Positional index for</Heading>
+            <Badge colorPalette="blue" fontFamily="mono" fontSize="sm" px={2} py={0.5}>
+              {word}
+            </Badge>
+          </HStack>
+          {!loading && (
+            <Text fontSize="xs" color="gray.400">
+              {occurrences.length} occurrence{occurrences.length !== 1 ? 's' : ''} found
+              {docId ? ' in selected document' : ' across all documents'}
+            </Text>
+          )}
+        </VStack>
+        {loading && <Spinner size="sm" color="blue.500" />}
+      </HStack>
 
-      {error && <p style={{ color: colors.errorText }}>Error: {error}</p>}
-
-      {!loading && !error && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={sx.occurrenceTable}>
-            <thead>
-              <tr>
-                <th style={sx.occTh}>Document</th>
-                <th style={sx.occTh} title="Position type 1">Page</th>
-                <th style={sx.occTh} title="Position type 1">Line</th>
-                <th style={sx.occTh} title="Position type 2">Paragraph</th>
-                <th style={sx.occTh} title="Position type 2">Sentence</th>
-                <th style={sx.occTh}>Stanza</th>
-                <th style={sx.occTh}>Line in stanza</th>
-                <th style={sx.occTh}>Token #</th>
-              </tr>
-            </thead>
-            <tbody>
-              {occurrences.map((o, i) => (
-                <tr key={i}>
-                  <td style={sx.occTd}>{o.title || o.file_name}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.page_num}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.line_num}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.paragraph_num}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.sentence_num}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.stanza_num ?? '—'}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.line_in_stanza ?? '—'}</td>
-                  <td style={{ ...sx.occTd, fontFamily: 'monospace' }}>{o.token_order}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {/* Error */}
+      {error && (
+        <Box p={3} bg="red.50" borderRadius="xl" borderWidth="1px" borderColor="red.200">
+          <Text color="red.700" fontSize="sm">Error: {error}</Text>
+        </Box>
       )}
-      <p style={sx.hint}>
-        Position type 1: Page + Line &nbsp;·&nbsp; Position type 2: Paragraph + Sentence
-      </p>
-    </>
+
+      {/* Loading */}
+      {loading && (
+        <Box textAlign="center" py={8}>
+          <Spinner size="md" color="blue.500" />
+          <Text fontSize="sm" color="gray.400" mt={2}>Loading index…</Text>
+        </Box>
+      )}
+
+      {/* No occurrences */}
+      {!loading && !error && occurrences.length === 0 && (
+        <EmptyState
+          icon="🔍"
+          title={`No occurrences of "${word}"`}
+          description="This word was not found in the selected scope"
+        />
+      )}
+
+      {/* Occurrence table */}
+      {!loading && !error && occurrences.length > 0 && (
+        <>
+          <Box overflowX="auto">
+            <Table.Root size="sm" variant="outline">
+              <Table.Header>
+                <Table.Row bg="gray.50">
+                  <Table.ColumnHeader color="gray.500" fontWeight="semibold">Document</Table.ColumnHeader>
+                  {/* Page+Line group */}
+                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold" title="Position type 1">
+                    Page
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold" title="Position type 1">
+                    Line
+                  </Table.ColumnHeader>
+                  {/* Paragraph+Sentence group */}
+                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold" title="Position type 2">
+                    Paragraph
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold" title="Position type 2">
+                    Sentence
+                  </Table.ColumnHeader>
+                  {/* Stanza group */}
+                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">
+                    Stanza
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">
+                    Line in stanza
+                  </Table.ColumnHeader>
+                  {/* Token */}
+                  <Table.ColumnHeader textAlign="right" color="gray.400" fontWeight="semibold">
+                    Token #
+                  </Table.ColumnHeader>
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {occurrences.map((occ, i) => (
+                  <Table.Row key={i} _hover={{ bg: 'gray.50' }}>
+                    <Table.Cell fontSize="sm" fontWeight="medium" color="gray.700">
+                      {occ.title || occ.file_name}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">
+                      {occ.page_num}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">
+                      {occ.line_num}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">
+                      {occ.paragraph_num}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">
+                      {occ.sentence_num}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">
+                      {occ.stanza_num ?? '—'}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">
+                      {occ.line_in_stanza ?? '—'}
+                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="gray.400">
+                      {occ.token_order}
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          </Box>
+
+          {/* Color-coded legend */}
+          <HStack gap={4} flexWrap="wrap" pt={1}>
+            <Text fontSize="xs" color="gray.400">Column groups:</Text>
+            <HStack gap={1.5}>
+              <Box w={2.5} h={2.5} borderRadius="full" bg="blue.400" flexShrink={0} />
+              <Text fontSize="xs" color="gray.500">Page / Line</Text>
+            </HStack>
+            <HStack gap={1.5}>
+              <Box w={2.5} h={2.5} borderRadius="full" bg="purple.400" flexShrink={0} />
+              <Text fontSize="xs" color="gray.500">Paragraph / Sentence</Text>
+            </HStack>
+            <HStack gap={1.5}>
+              <Box w={2.5} h={2.5} borderRadius="full" bg="teal.400" flexShrink={0} />
+              <Text fontSize="xs" color="gray.500">Stanza (lyric-specific)</Text>
+            </HStack>
+          </HStack>
+        </>
+      )}
+    </VStack>
   );
 }
 
-// ---------- Top-level component ----------
-
-export default function WordIndex({ documents = [] }) {
+export default function WordIndex({ documents = [], refreshKey }) {
   const [selectedDocId, setSelectedDocId] = useState('');
-  const [selectedWord, setSelectedWord] = useState(null);
+  const [selectedWord, setSelectedWord]   = useState(null);
 
   function handleDocChange(e) {
     setSelectedDocId(e.target.value);
@@ -227,33 +333,50 @@ export default function WordIndex({ documents = [] }) {
   }
 
   return (
-    <section style={sx.card}>
-      <h2 style={sx.cardHeading}>Word list &amp; index</h2>
+    <Card.Root>
+      <Card.Header pb={3}>
+        <HStack justify="space-between" flexWrap="wrap" gap={3}>
+          <VStack align="flex-start" gap={0.5}>
+            <Heading size="sm" color="gray.800">Word List &amp; Index</Heading>
+            <Text fontSize="xs" color="gray.400">
+              Browse vocabulary · click a word to see its full positional index
+            </Text>
+          </VStack>
 
-      <div style={sx.toolbar}>
-        <label style={{ fontSize: '0.85rem', color: colors.labelText }}>Filter by document:</label>
-        <select style={sx.select} value={selectedDocId} onChange={handleDocChange}>
-          <option value="">All documents</option>
-          {documents.map((doc) => (
-            <option key={doc.doc_id} value={doc.doc_id}>
-              {doc.file_name}
-            </option>
-          ))}
-        </select>
-      </div>
+          {documents.length > 0 && !selectedWord && (
+            <HStack gap={2} flexShrink={0}>
+              <Text fontSize="xs" color="gray.400" whiteSpace="nowrap">Scope:</Text>
+              <NativeSelect.Root size="sm" width="200px">
+                <NativeSelect.Field value={selectedDocId} onChange={handleDocChange}>
+                  <option value="">All documents</option>
+                  {documents.map((doc) => (
+                    <option key={doc.doc_id} value={doc.doc_id}>
+                      {doc.title || doc.file_name}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </HStack>
+          )}
+        </HStack>
+      </Card.Header>
 
-      {selectedWord ? (
-        <OccurrenceIndex
-          word={selectedWord}
-          docId={selectedDocId || undefined}
-          onBack={() => setSelectedWord(null)}
-        />
-      ) : (
-        <LexiconTable
-          docId={selectedDocId || undefined}
-          onSelectWord={setSelectedWord}
-        />
-      )}
-    </section>
+      <Card.Body pt={0}>
+        {selectedWord ? (
+          <OccurrenceIndex
+            word={selectedWord}
+            docId={selectedDocId || undefined}
+            onBack={() => setSelectedWord(null)}
+          />
+        ) : (
+          <LexiconTable
+            docId={selectedDocId || undefined}
+            refreshKey={refreshKey}
+            onSelectWord={setSelectedWord}
+          />
+        )}
+      </Card.Body>
+    </Card.Root>
   );
 }

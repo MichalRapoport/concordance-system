@@ -149,18 +149,22 @@ async function findDocuments(filters, db = pool) {
   return result.rows;
 }
 
-// Values the UI needs to render the filter sidebar.
+// Distinct values of a column, sorted, for a filter dropdown.
+const distinctValues = (column) =>
+  `(SELECT coalesce(array_agg(DISTINCT ${column} ORDER BY ${column}), '{}')
+      FROM documents
+     WHERE ${column} IS NOT NULL AND btrim(${column}) <> '') AS ${column}`;
+
+// Values the UI needs to render the filter bar: the options of every
+// pick-from-list filter, plus the year range.
 async function getSearchFacets(db = pool) {
   const result = await db.query(
-    `SELECT (SELECT coalesce(array_agg(DISTINCT genre ORDER BY genre), '{}')
-               FROM documents
-              WHERE genre IS NOT NULL) AS genres,
-            min(publication_year) AS min_year,
-            max(publication_year) AS max_year
-       FROM documents`
+    `SELECT ${[...TEXT_FILTER_COLUMNS, 'genre'].map(distinctValues).join(',\n            ')},
+            (SELECT min(publication_year) FROM documents) AS min_year,
+            (SELECT max(publication_year) FROM documents) AS max_year`
   );
-  const { genres, min_year: minYear, max_year: maxYear } = result.rows[0];
-  return { genres, years: { min: minYear, max: maxYear } };
+  const { genre, min_year: minYear, max_year: maxYear, ...textValues } = result.rows[0];
+  return { ...textValues, genres: genre, years: { min: minYear, max: maxYear } };
 }
 
 // GET /api/documents/search

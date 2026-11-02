@@ -1,7 +1,9 @@
-// Free-text metadata filters; keys match the /api/documents/search query params.
+// Pick-from-list metadata filters; keys match the /api/documents/search query
+// params and the /api/documents/facets option lists. `primary` ones sit in the
+// filter bar itself, the rest under "More filters".
 export const TEXT_FILTER_FIELDS = [
-  { key: 'title', label: 'Title' },
-  { key: 'author', label: 'Artist / Author' },
+  { key: 'title', label: 'Title', primary: true },
+  { key: 'author', label: 'Artist / Author', primary: true },
   { key: 'composer', label: 'Composer' },
   { key: 'performer', label: 'Performer' },
   { key: 'album', label: 'Album' },
@@ -22,6 +24,11 @@ function isEmptyValue(value) {
 
 export function hasActiveFilters(filters) {
   return Object.values(filters).some((value) => !isEmptyValue(value));
+}
+
+// How many of the given filter keys are set, e.g. for a "More filters (2)" badge.
+export function countActiveFilters(filters, keys) {
+  return keys.filter((key) => !isEmptyValue(filters[key])).length;
 }
 
 function clearFilterKeys(filters, keys) {

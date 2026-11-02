@@ -189,6 +189,14 @@ async function run() {
       'facets list every distinct genre'
     );
     check(
+      [`${tag} Morning Song`, `${tag} Night Song`].every((title) => facets.title.includes(title)),
+      'facets list every distinct title'
+    );
+    check(
+      facets.author.filter((author) => author === `${tag}-alice`).length === 1,
+      'facets list each author once'
+    );
+    check(
       facets.years.min <= 1990 && facets.years.max >= 2015,
       `facets year range covers fixtures (got ${facets.years.min}..${facets.years.max})`
     );

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppShell, Badge, Burger, Group, ScrollArea, Tabs, Text, Title } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { AppShell, Badge, Group, Tabs, Title } from '@mantine/core';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
@@ -10,7 +9,6 @@ import { EMPTY_FILTERS } from './search/searchFilters';
 
 export default function App() {
   const [backendStatus, setBackendStatus] = useState('checking...');
-  const [isNavbarOpen, { toggle: toggleNavbar }] = useDisclosure();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   // Bumped after each upload so results and facets include the new document.
   const [reloadKey, setReloadKey] = useState(0);
@@ -26,33 +24,17 @@ export default function App() {
   }, []);
 
   return (
-    <AppShell
-      header={{ height: 60 }}
-      navbar={{ width: 300, breakpoint: 'sm', collapsed: { mobile: !isNavbarOpen } }}
-      padding="md"
-    >
+    <AppShell header={{ height: 60 }} padding="md">
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group gap="sm" wrap="nowrap">
-            <Burger opened={isNavbarOpen} onClick={toggleNavbar} hiddenFrom="sm" size="sm" />
-            <Title order={1} size="h4">
-              Concordance &amp; Text Retrieval System
-            </Title>
-          </Group>
+          <Title order={1} size="h4">
+            Concordance &amp; Text Retrieval System
+          </Title>
           <Badge color={backendStatus === 'ok' ? 'green' : 'red'} variant="light">
             Backend: {backendStatus}
           </Badge>
         </Group>
       </AppShell.Header>
-
-      <AppShell.Navbar p="md">
-        <Text fw={600} mb="sm">
-          Filters
-        </Text>
-        <AppShell.Section grow component={ScrollArea}>
-          <SearchFilters filters={filters} facets={facets} onChange={setFilters} />
-        </AppShell.Section>
-      </AppShell.Navbar>
 
       <AppShell.Main>
         <Tabs defaultValue="search">
@@ -62,6 +44,7 @@ export default function App() {
           </Tabs.List>
 
           <Tabs.Panel value="search">
+            <SearchFilters filters={filters} facets={facets} onChange={setFilters} />
             <SearchResults
               documents={documents}
               searchedFilters={searchedFilters}

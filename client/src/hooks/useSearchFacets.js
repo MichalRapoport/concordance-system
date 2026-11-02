@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { fetchSearchFacets } from '../api/documentsApi';
+import { TEXT_FILTER_FIELDS } from '../search/searchFilters';
 
-const EMPTY_FACETS = { genres: [], years: { min: null, max: null } };
+const EMPTY_FACETS = {
+  ...Object.fromEntries(TEXT_FILTER_FIELDS.map(({ key }) => [key, []])),
+  genres: [],
+  years: { min: null, max: null },
+};
 
-// Genres and year range for the filter sidebar. Failures fall back to empty
-// facets: the filters still work, just without suggestions.
+// Dropdown options and year range for the filter bar. Failures fall back to
+// empty facets: the word and year filters still work, the dropdowns are empty.
 export function useSearchFacets(reloadKey) {
   const [facets, setFacets] = useState(EMPTY_FACETS);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchSearchFacets({ signal: controller.signal })
-      .then(setFacets)
+      .then((loaded) => setFacets({ ...EMPTY_FACETS, ...loaded }))
       .catch((requestError) => {
         if (!axios.isCancel(requestError)) setFacets(EMPTY_FACETS);
       });

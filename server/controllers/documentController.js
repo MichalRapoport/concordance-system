@@ -3,18 +3,11 @@
 const { getConnection } = require('#config/db');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { logger } = require('#utils/logger');
+const { ValidationError } = require('#utils/errors');
 
 // Earliest plausible publication year we accept. Commercial sound recording
 // did not exist before the late 19th century; 1860 is a safe lower bound.
 const MIN_PUBLICATION_YEAR = 1860;
-
-// Typed error so the route layer can map validation failures to HTTP 400.
-class ValidationError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'ValidationError';
-  }
-}
 
 // Coerce an optional publication_year into an integer within the accepted
 // range (MIN_PUBLICATION_YEAR..current year), or null when absent. A future

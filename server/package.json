@@ -19,7 +19,8 @@
     "db:test": "node db/schema.test.js",
     "test:tokenizer": "node utils/textTokenizer.test.js",
     "test:loader": "node controllers/documentController.test.js",
-    "test": "node utils/textTokenizer.test.js && node db/schema.test.js && node controllers/documentController.test.js"
+    "test:search": "node controllers/searchController.test.js",
+    "test": "node utils/textTokenizer.test.js && node db/schema.test.js && node controllers/documentController.test.js && node controllers/searchController.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

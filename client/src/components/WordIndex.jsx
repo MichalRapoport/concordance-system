@@ -228,8 +228,8 @@ function OccurrenceIndex({ word, docId, onBack }) {
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {occurrences.map((occ, i) => (
-                  <Table.Row key={i} _hover={{ bg: 'gray.50' }}>
+                {occurrences.map((occ) => (
+                  <Table.Row key={`${occ.doc_id}-${occ.token_order}`} _hover={{ bg: 'gray.50' }}>
                     <Table.Cell fontSize="sm" fontWeight="medium" color="gray.700">
                       {occ.title || occ.file_name}
                     </Table.Cell>

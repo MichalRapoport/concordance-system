@@ -99,6 +99,31 @@ async function run() {
     // --- stanza fields present (lyrics) ---
     check('stanza_num' in occ, 'occurrence includes stanza_num field');
     check('line_in_stanza' in occ, 'occurrence includes line_in_stanza field');
+
+    // --- fetchWords alphabetical ordering ---
+    const sorted = [...docWords].sort((a, b) => a.word_text.localeCompare(b.word_text));
+    check(
+      docWords.every((w, i) => w.word_text === sorted[i].word_text),
+      'fetchWords results are ordered alphabetically'
+    );
+
+    // --- fetchWords corpus-wide isolation ---
+    // The view (word_frequencies) includes all docs in the DB; seed a second doc
+    // in the same transaction to confirm corpus-wide counts accumulate correctly.
+    const summary2 = await loadDocument(client, {
+      fileName: `${tag}_b.txt`,
+      filePath: `/corpus/${tag}_b.txt`,
+      content: 'Hello universe',
+      metadata: { title: 'Test Song B', author: 'tester' },
+    });
+    check(summary2.doc_id > 0, 'second seed document loaded');
+
+    const corpusWords = await fetchWords(client);
+    const corpusHello = corpusWords.find((w) => w.word_text === 'hello');
+    check(corpusHello?.frequency_count >= 3, 'corpus-wide "hello" count includes both documents');
+
+    const corpusUniverse = corpusWords.find((w) => w.word_text === 'universe');
+    check(corpusUniverse !== undefined, 'corpus-wide list includes word from second document');
   } finally {
     await client.query('ROLLBACK');
     client.release();

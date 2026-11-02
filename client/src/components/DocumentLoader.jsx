@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import axios from 'axios';
+import { useState } from 'react';
 import {
-  Box, Button, Card, Field, Heading, Input, SimpleGrid, Text, VStack, HStack,
-  Separator,
+  Box, Button, Card, Field, Heading, HStack, Input, Separator,
+  SimpleGrid, Text, VStack,
 } from '@chakra-ui/react';
 
 const PRIMARY_FIELDS = [
@@ -49,6 +49,7 @@ export default function DocumentLoader({ onLoaded }) {
     setStatus(null);
     if (!fileName || !fileContent.trim()) {
       setStatus({ type: 'error', message: 'Choose a non-empty .txt file first.' });
+
       return;
     }
     const metadata = {};
@@ -85,8 +86,6 @@ export default function DocumentLoader({ onLoaded }) {
       <Card.Body pt={0}>
         <form onSubmit={handleSubmit}>
           <VStack gap={5} align="stretch">
-
-            {/* ── File drop zone ── */}
             <Box
               as="label"
               htmlFor="file-upload"
@@ -129,7 +128,6 @@ export default function DocumentLoader({ onLoaded }) {
               )}
             </Box>
 
-            {/* ── Song information ── */}
             <VStack align="stretch" gap={2}>
               <Text
                 fontSize="xs"
@@ -156,7 +154,6 @@ export default function DocumentLoader({ onLoaded }) {
               </SimpleGrid>
             </VStack>
 
-            {/* ── Advanced metadata toggle ── */}
             <Box>
               <Button
                 variant="ghost"
@@ -201,7 +198,14 @@ export default function DocumentLoader({ onLoaded }) {
                 Add to Corpus
               </Button>
               {fileName && !isSubmitting && (
-                <Text fontSize="xs" color="gray.400" isTruncated maxW="300px">
+                <Text
+                  fontSize="xs"
+                  color="gray.400"
+                  maxW="300px"
+                  overflow="hidden"
+                  textOverflow="ellipsis"
+                  whiteSpace="nowrap"
+                >
                   {fileName}
                 </Text>
               )}
@@ -209,7 +213,6 @@ export default function DocumentLoader({ onLoaded }) {
           </VStack>
         </form>
 
-        {/* ── Status feedback ── */}
         {status && (
           <Box
             mt={5}

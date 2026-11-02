@@ -1,8 +1,6 @@
 'use strict';
 
-// Integration tests for word list & word index.
-// Seeds one document inside a rolled-back transaction, calls the pure
-// functions (fetchWords / fetchWordOccurrences) directly against that client.
+// seeds inside a rolled-back transaction; calls pure functions directly with the client
 const { getConnection, closePool } = require('#config/db');
 const { loadDocument } = require('#controllers/documentController');
 const { fetchWords, fetchWordOccurrences } = require('#controllers/wordController');
@@ -44,7 +42,7 @@ async function run() {
       metadata: { title: 'Test Song', author: 'tester', genre: 'pop', publication_year: 2020 },
     });
     const docId = summary.doc_id;
-    check(docId > 0, 'seed document loaded');
+    check(docId > 0, 'loadDocument returns a positive doc_id');
 
     // --- fetchWords corpus-wide ---
     const allWords = await fetchWords(client);

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import {
-  Box, Container, Heading, HStack, Badge, VStack, Text,
-} from '@chakra-ui/react';
-import DocumentLoader from './components/DocumentLoader';
 import WordIndex from './components/WordIndex';
+import DocumentLoader from './components/DocumentLoader';
+import {
+  Badge, Box, Container, Heading, HStack, Text, VStack,
+} from '@chakra-ui/react';
 
 export default function App() {
   const [loadedDocuments, setLoadedDocuments] = useState([]);
@@ -16,7 +16,6 @@ export default function App() {
 
   return (
     <Box minH="100vh" bg="gray.50">
-      {/* Header */}
       <Box bg="white" borderBottomWidth="1px" borderColor="gray.200" px={{ base: 4, md: 6 }} py={4}>
         <Container maxW="1040px" px={0}>
           <HStack justify="space-between" align="center" flexWrap="wrap" gap={3}>
@@ -31,14 +30,7 @@ export default function App() {
 
             <HStack gap={2} flexWrap="wrap">
               {loadedDocuments.length > 0 && (
-                <Badge
-                  colorPalette="blue"
-                  variant="subtle"
-                  px={2.5}
-                  py={1}
-                  borderRadius="full"
-                  fontSize="xs"
-                >
+                <Badge colorPalette="blue" variant="subtle" px={2.5} py={1} borderRadius="full" fontSize="xs">
                   {loadedDocuments.length} document{loadedDocuments.length !== 1 ? 's' : ''} in corpus
                 </Badge>
               )}
@@ -47,7 +39,6 @@ export default function App() {
         </Container>
       </Box>
 
-      {/* Main content */}
       <Container maxW="1040px" py={{ base: 5, md: 8 }} px={{ base: 4, md: 6 }}>
         <VStack gap={5} align="stretch">
           <DocumentLoader onLoaded={handleDocumentLoaded} />

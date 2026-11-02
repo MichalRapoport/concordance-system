@@ -1,7 +1,7 @@
 'use strict';
 
-const { getConnection } = require('#config/db');
 const { logger } = require('#utils/logger');
+const { getConnection } = require('#config/db');
 
 async function fetchWords(client, { docId } = {}) {
   if (docId !== undefined) {
@@ -15,6 +15,7 @@ async function fetchWords(client, { docId } = {}) {
         ORDER BY word.word_text`,
       [docId]
     );
+
     return result.rows;
   }
 
@@ -24,32 +25,41 @@ async function fetchWords(client, { docId } = {}) {
        JOIN words word ON word.id = freq.word_id
       ORDER BY freq.word_text`
   );
+
   return result.rows;
 }
 
 async function fetchWordOccurrences(client, { wordText, docId } = {}) {
-  const docFilter = docId !== undefined ? 'AND occ.doc_id = $2' : '';
-  const params = docId !== undefined ? [wordText, docId] : [wordText];
+  const SELECT = `
+    SELECT occ.doc_id,
+           doc.file_name,
+           doc.title,
+           occ.token_order,
+           occ.sentence_num,
+           line.page_num,
+           line.line_num,
+           line.paragraph_num,
+           line.stanza_num,
+           line.line_in_stanza
+      FROM words word
+      JOIN occurrences occ ON occ.word_id = word.id
+      JOIN document_lines line ON line.doc_id = occ.doc_id AND line.line_num = occ.line_num
+      JOIN documents doc ON doc.id = occ.doc_id`;
+
+  if (docId !== undefined) {
+    const result = await client.query(
+      `${SELECT} WHERE word.word_text = $1 AND occ.doc_id = $2 ORDER BY occ.doc_id, occ.token_order`,
+      [wordText, docId]
+    );
+
+    return result.rows;
+  }
 
   const result = await client.query(
-    `SELECT occ.doc_id,
-            doc.file_name,
-            doc.title,
-            occ.token_order,
-            occ.sentence_num,
-            line.page_num,
-            line.line_num,
-            line.paragraph_num,
-            line.stanza_num,
-            line.line_in_stanza
-       FROM words word
-       JOIN occurrences occ ON occ.word_id = word.id
-       JOIN document_lines line ON line.doc_id = occ.doc_id AND line.line_num = occ.line_num
-       JOIN documents doc ON doc.id = occ.doc_id
-      WHERE word.word_text = $1 ${docFilter}
-      ORDER BY occ.doc_id, occ.token_order`,
-    params
+    `${SELECT} WHERE word.word_text = $1 ORDER BY occ.doc_id, occ.token_order`,
+    [wordText]
   );
+
   return result.rows;
 }
 
@@ -69,9 +79,11 @@ async function listWords(req, res) {
     const words = await fetchWords(client, { docId });
     const response = { ok: true, words };
     if (docId !== undefined) response.doc_id = docId;
+
     return res.json(response);
   } catch (err) {
     logger.error('listWords failed:', err.message);
+
     return res.status(500).json({ ok: false, error: 'failed to fetch word list' });
   } finally {
     client.release();
@@ -79,7 +91,7 @@ async function listWords(req, res) {
 }
 
 async function getWordIndex(req, res) {
-  const wordText = req.params.wordText?.toLowerCase();
+  const wordText = req.params.wordText.toLowerCase();
   const { doc_id } = req.query;
 
   if (!wordText) {
@@ -97,9 +109,11 @@ async function getWordIndex(req, res) {
   const client = await getConnection();
   try {
     const occurrences = await fetchWordOccurrences(client, { wordText, docId });
+
     return res.json({ ok: true, word: wordText, occurrences });
   } catch (err) {
     logger.error('getWordIndex failed:', err.message);
+
     return res.status(500).json({ ok: false, error: 'failed to fetch word index' });
   } finally {
     client.release();

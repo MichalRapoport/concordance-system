@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Badge, Box, Button, Card, Heading, HStack, Input, NativeSelect, Spinner,
   Table, Text, VStack,
@@ -33,7 +33,7 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
     } finally {
       setLoading(false);
     }
-  }, [docId, refreshKey]); // refreshKey triggers re-fetch when a new doc is loaded
+  }, [docId, refreshKey]); // re-fetches when a doc is uploaded
 
   useEffect(() => { fetchWords(); }, [fetchWords]);
 
@@ -41,7 +41,6 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
     ? words.filter((w) => w.word_text.startsWith(filter.toLowerCase()))
     : words;
 
-  // Loading
   if (loading) {
     return (
       <Box textAlign="center" py={14}>
@@ -51,7 +50,6 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
     );
   }
 
-  // Error
   if (error) {
     return (
       <Box p={4} bg="red.50" borderRadius="xl" borderWidth="1px" borderColor="red.200">
@@ -63,7 +61,6 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
     );
   }
 
-  // Empty corpus
   if (words.length === 0) {
     return (
       <EmptyState
@@ -76,7 +73,6 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
 
   return (
     <VStack gap={3} align="stretch">
-      {/* Filter bar */}
       <HStack gap={2} flexWrap="wrap">
         <Input
           placeholder="Filter by prefix…"
@@ -102,7 +98,6 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
         </Text>
       </HStack>
 
-      {/* No filter matches */}
       {visible.length === 0 && (
         <EmptyState
           icon="🔍"
@@ -111,7 +106,6 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
         />
       )}
 
-      {/* Word table — whole row is clickable */}
       {visible.length > 0 && (
         <Box overflowX="auto">
           <Table.Root size="sm" variant="outline">
@@ -139,13 +133,7 @@ function LexiconTable({ docId, refreshKey, onSelectWord }) {
                     {w.char_length}
                   </Table.Cell>
                   <Table.Cell textAlign="right">
-                    <Badge
-                      colorPalette="gray"
-                      variant="subtle"
-                      fontSize="xs"
-                      fontFamily="mono"
-                      px={1.5}
-                    >
+                    <Badge colorPalette="gray" variant="subtle" fontSize="xs" fontFamily="mono" px={1.5}>
                       {w.frequency_count}
                     </Badge>
                   </Table.Cell>
@@ -181,15 +169,8 @@ function OccurrenceIndex({ word, docId, onBack }) {
 
   return (
     <VStack gap={4} align="stretch">
-      {/* Header */}
       <HStack gap={3} flexWrap="wrap" align="flex-start">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onBack}
-          colorPalette="gray"
-          flexShrink={0}
-        >
+        <Button variant="outline" size="sm" onClick={onBack} colorPalette="gray" flexShrink={0}>
           ← Word list
         </Button>
         <VStack align="flex-start" gap={0.5} flex={1} minW="0">
@@ -209,14 +190,12 @@ function OccurrenceIndex({ word, docId, onBack }) {
         {loading && <Spinner size="sm" color="blue.500" />}
       </HStack>
 
-      {/* Error */}
       {error && (
         <Box p={3} bg="red.50" borderRadius="xl" borderWidth="1px" borderColor="red.200">
           <Text color="red.700" fontSize="sm">Error: {error}</Text>
         </Box>
       )}
 
-      {/* Loading */}
       {loading && (
         <Box textAlign="center" py={8}>
           <Spinner size="md" color="blue.500" />
@@ -224,7 +203,6 @@ function OccurrenceIndex({ word, docId, onBack }) {
         </Box>
       )}
 
-      {/* No occurrences */}
       {!loading && !error && occurrences.length === 0 && (
         <EmptyState
           icon="🔍"
@@ -233,7 +211,6 @@ function OccurrenceIndex({ word, docId, onBack }) {
         />
       )}
 
-      {/* Occurrence table */}
       {!loading && !error && occurrences.length > 0 && (
         <>
           <Box overflowX="auto">
@@ -241,31 +218,13 @@ function OccurrenceIndex({ word, docId, onBack }) {
               <Table.Header>
                 <Table.Row bg="gray.50">
                   <Table.ColumnHeader color="gray.500" fontWeight="semibold">Document</Table.ColumnHeader>
-                  {/* Page+Line group */}
-                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold" title="Position type 1">
-                    Page
-                  </Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold" title="Position type 1">
-                    Line
-                  </Table.ColumnHeader>
-                  {/* Paragraph+Sentence group */}
-                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold" title="Position type 2">
-                    Paragraph
-                  </Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold" title="Position type 2">
-                    Sentence
-                  </Table.ColumnHeader>
-                  {/* Stanza group */}
-                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">
-                    Stanza
-                  </Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">
-                    Line in stanza
-                  </Table.ColumnHeader>
-                  {/* Token */}
-                  <Table.ColumnHeader textAlign="right" color="gray.400" fontWeight="semibold">
-                    Token #
-                  </Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold">Page</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold">Line</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold">Paragraph</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold">Sentence</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">Stanza</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">Line in stanza</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="right" color="gray.400" fontWeight="semibold">Token #</Table.ColumnHeader>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
@@ -274,34 +233,19 @@ function OccurrenceIndex({ word, docId, onBack }) {
                     <Table.Cell fontSize="sm" fontWeight="medium" color="gray.700">
                       {occ.title || occ.file_name}
                     </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">
-                      {occ.page_num}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">
-                      {occ.line_num}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">
-                      {occ.paragraph_num}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">
-                      {occ.sentence_num}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">
-                      {occ.stanza_num ?? '—'}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">
-                      {occ.line_in_stanza ?? '—'}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="gray.400">
-                      {occ.token_order}
-                    </Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">{occ.page_num}</Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">{occ.line_num}</Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">{occ.paragraph_num}</Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">{occ.sentence_num}</Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">{occ.stanza_num ?? '—'}</Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">{occ.line_in_stanza ?? '—'}</Table.Cell>
+                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="gray.400">{occ.token_order}</Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>
             </Table.Root>
           </Box>
 
-          {/* Color-coded legend */}
           <HStack gap={4} flexWrap="wrap" pt={1}>
             <Text fontSize="xs" color="gray.400">Column groups:</Text>
             <HStack gap={1.5}>

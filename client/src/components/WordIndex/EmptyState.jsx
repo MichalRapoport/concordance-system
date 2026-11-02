@@ -1,11 +1,11 @@
-import { Box, Text } from '@chakra-ui/react';
-
 export default function EmptyState({ icon, title, description }) {
   return (
-    <Box textAlign="center" py={14} px={4}>
-      <Text fontSize="3xl" lineHeight="1" mb={3}>{icon}</Text>
-      <Text fontWeight="semibold" color="gray.600" mb={1}>{title}</Text>
-      <Text fontSize="sm" color="gray.400">{description}</Text>
-    </Box>
+    <div style={{ textAlign: 'center', padding: '56px 16px' }}>
+      <div style={{ fontSize: '2rem', lineHeight: 1, marginBottom: 12 }}>{icon}</div>
+      <div className="display" style={{ fontSize: '1.1rem', color: 'var(--ink)', marginBottom: 4 }}>
+        {title}
+      </div>
+      <div style={{ fontSize: 14, color: 'var(--ink-soft)' }}>{description}</div>
+    </div>
   );
 }

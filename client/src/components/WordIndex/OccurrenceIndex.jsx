@@ -1,10 +1,14 @@
 import axios from 'axios';
 import { useState, useEffect } from 'react';
-import {
-  Badge, Box, Button, Heading, HStack, Spinner,
-  Table, Text, VStack,
-} from '@chakra-ui/react';
+import { Badge, Button, Group, Table, Text } from '@mantine/core';
+import { ArrowLeft } from 'lucide-react';
 import EmptyState from './EmptyState';
+
+const COL_GROUPS = [
+  { label: 'Page / Line',          color: '#3b82f6' },
+  { label: 'Paragraph / Sentence', color: '#8b5cf6' },
+  { label: 'Stanza (lyric)',        color: '#0d9488' },
+];
 
 export default function OccurrenceIndex({ word, docId, onBack }) {
   const [occurrences, setOccurrences] = useState([]);
@@ -23,39 +27,43 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
   }, [word, docId]);
 
   return (
-    <VStack gap={4} align="stretch">
-      <HStack gap={3} flexWrap="wrap" align="flex-start">
-        <Button variant="outline" size="sm" onClick={onBack} colorPalette="gray" flexShrink={0}>
-          ← Word list
-        </Button>
-        <VStack align="flex-start" gap={0.5} flex={1} minW="0">
-          <HStack gap={2} flexWrap="wrap">
-            <Heading size="sm" color="gray.700">Positional index for</Heading>
-            <Badge colorPalette="blue" fontFamily="mono" fontSize="sm" px={2} py={0.5}>
-              {word}
-            </Badge>
-          </HStack>
-          {!loading && (
-            <Text fontSize="xs" color="gray.400">
-              {occurrences.length} occurrence{occurrences.length !== 1 ? 's' : ''} found
-              {docId ? ' in selected document' : ' across all documents'}
-            </Text>
-          )}
-        </VStack>
-        {loading && <Spinner size="sm" color="blue.500" />}
-      </HStack>
+    <div className="sheet reveal" style={{ '--i': 2, padding: 0 }}>
+      <div style={{ padding: '16px 20px', borderBottom: '1px dashed var(--rule)' }}>
+        <Group gap="md" align="center">
+          <Button
+            size="xs"
+            variant="subtle"
+            color="dark"
+            leftSection={<ArrowLeft size={14} />}
+            onClick={onBack}
+          >
+            Word list
+          </Button>
+          <div>
+            <Group gap="xs" align="baseline">
+              <span style={{ color: 'var(--ink-soft)', fontSize: 13 }}>Positional index for</span>
+              <code className="display" style={{ fontSize: '1.1rem', color: 'var(--vermilion)' }}>
+                {word}
+              </code>
+            </Group>
+            {!loading && (
+              <div className="eyebrow" style={{ marginTop: 2 }}>
+                {occurrences.length} occurrence{occurrences.length !== 1 ? 's' : ''}
+                {docId ? ' in selected document' : ' across all documents'}
+              </div>
+            )}
+          </div>
+        </Group>
+      </div>
 
       {error && (
-        <Box p={3} bg="red.50" borderRadius="xl" borderWidth="1px" borderColor="red.200">
-          <Text color="red.700" fontSize="sm">Error: {error}</Text>
-        </Box>
+        <div style={{ padding: 16, color: 'var(--vermilion)', fontSize: 14 }}>Error: {error}</div>
       )}
 
       {loading && (
-        <Box textAlign="center" py={8}>
-          <Spinner size="md" color="blue.500" />
-          <Text fontSize="sm" color="gray.400" mt={2}>Loading index…</Text>
-        </Box>
+        <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--ink-soft)' }}>
+          <div className="eyebrow">Loading index…</div>
+        </div>
       )}
 
       {!loading && !error && occurrences.length === 0 && (
@@ -68,56 +76,50 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
 
       {!loading && !error && occurrences.length > 0 && (
         <>
-          <Box overflowX="auto">
-            <Table.Root size="sm" variant="outline">
-              <Table.Header>
-                <Table.Row bg="gray.50">
-                  <Table.ColumnHeader color="gray.500" fontWeight="semibold">Document</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold">Page</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="blue.500" fontWeight="semibold">Line</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold">Paragraph</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="purple.500" fontWeight="semibold">Sentence</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">Stanza</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="teal.500" fontWeight="semibold">Line in stanza</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="right" color="gray.400" fontWeight="semibold">Token #</Table.ColumnHeader>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
+          <div style={{ overflowX: 'auto' }}>
+            <Table fz="sm" withRowBorders={false} striped>
+              <Table.Thead style={{ background: 'var(--surface)' }}>
+                <Table.Tr>
+                  <Table.Th style={{ color: 'var(--ink-soft)' }}>Document</Table.Th>
+                  <Table.Th ta="right" style={{ color: '#3b82f6' }}>Page</Table.Th>
+                  <Table.Th ta="right" style={{ color: '#3b82f6' }}>Line</Table.Th>
+                  <Table.Th ta="right" style={{ color: '#8b5cf6' }}>Paragraph</Table.Th>
+                  <Table.Th ta="right" style={{ color: '#8b5cf6' }}>Sentence</Table.Th>
+                  <Table.Th ta="right" style={{ color: '#0d9488' }}>Stanza</Table.Th>
+                  <Table.Th ta="right" style={{ color: '#0d9488' }}>Line in stanza</Table.Th>
+                  <Table.Th ta="right" style={{ color: 'var(--ink-soft)' }}>Token #</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {occurrences.map((occ) => (
-                  <Table.Row key={`${occ.doc_id}-${occ.token_order}`} _hover={{ bg: 'gray.50' }}>
-                    <Table.Cell fontSize="sm" fontWeight="medium" color="gray.700">
-                      {occ.title || occ.file_name}
-                    </Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">{occ.page_num}</Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="blue.600">{occ.line_num}</Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">{occ.paragraph_num}</Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="purple.600">{occ.sentence_num}</Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">{occ.stanza_num ?? '—'}</Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="teal.600">{occ.line_in_stanza ?? '—'}</Table.Cell>
-                    <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="gray.400">{occ.token_order}</Table.Cell>
-                  </Table.Row>
+                  <Table.Tr key={`${occ.doc_id}-${occ.token_order}`}>
+                    <Table.Td style={{ fontWeight: 500 }}>{occ.title || occ.file_name}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#3b82f6' }}>{occ.page_num}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#3b82f6' }}>{occ.line_num}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#8b5cf6' }}>{occ.paragraph_num}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#8b5cf6' }}>{occ.sentence_num}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#0d9488' }}>{occ.stanza_num ?? '—'}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#0d9488' }}>{occ.line_in_stanza ?? '—'}</Table.Td>
+                    <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>{occ.token_order}</Table.Td>
+                  </Table.Tr>
                 ))}
-              </Table.Body>
-            </Table.Root>
-          </Box>
+              </Table.Tbody>
+            </Table>
+          </div>
 
-          <HStack gap={4} flexWrap="wrap" pt={1}>
-            <Text fontSize="xs" color="gray.400">Column groups:</Text>
-            <HStack gap={1.5}>
-              <Box w={2.5} h={2.5} borderRadius="full" bg="blue.400" flexShrink={0} />
-              <Text fontSize="xs" color="gray.500">Page / Line</Text>
-            </HStack>
-            <HStack gap={1.5}>
-              <Box w={2.5} h={2.5} borderRadius="full" bg="purple.400" flexShrink={0} />
-              <Text fontSize="xs" color="gray.500">Paragraph / Sentence</Text>
-            </HStack>
-            <HStack gap={1.5}>
-              <Box w={2.5} h={2.5} borderRadius="full" bg="teal.400" flexShrink={0} />
-              <Text fontSize="xs" color="gray.500">Stanza (lyric-specific)</Text>
-            </HStack>
-          </HStack>
+          <div style={{ padding: '8px 20px', borderTop: '1px dashed var(--rule)' }}>
+            <Group gap="lg">
+              <Text size="xs" c="dimmed">Column groups:</Text>
+              {COL_GROUPS.map(({ label, color }) => (
+                <Group key={label} gap={6}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                  <Text size="xs" c="dimmed">{label}</Text>
+                </Group>
+              ))}
+            </Group>
+          </div>
         </>
       )}
-    </VStack>
+    </div>
   );
 }

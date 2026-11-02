@@ -1,50 +1,108 @@
-import { useState } from 'react';
-import WordIndex from './components/WordIndex';
+import { useEffect, useState } from 'react';
+import { Container } from '@mantine/core';
 import DocumentLoader from './components/DocumentLoader';
-import {
-  Badge, Box, Container, Heading, HStack, Text, VStack,
-} from '@chakra-ui/react';
+import SearchFilters from './components/SearchFilters';
+import SearchResults from './components/SearchResults';
+import WordIndex from './components/WordIndex';
+import { useDocumentSearch } from './hooks/useDocumentSearch';
+import { useSearchFacets } from './hooks/useSearchFacets';
+import { EMPTY_FILTERS } from './search/searchFilters';
+
+const BACKEND_LABELS = { checking: 'Connecting…', ok: 'Index online', offline: 'Index offline' };
+
+const SECTIONS = [
+  { id: 'search',    numeral: 'I',   label: 'Search the index' },
+  { id: 'load',      numeral: 'II',  label: 'Add a text' },
+  { id: 'wordindex', numeral: 'III', label: 'Word list & index' },
+];
+
+function Masthead({ backendStatus }) {
+  return (
+    <header className="masthead reveal">
+      <div>
+        <div className="eyebrow">A word index for songs &amp; texts</div>
+        <h1 className="masthead-title display">
+          Concordance<em>.</em>
+        </h1>
+      </div>
+      <div className="masthead-meta">
+        <span className="eyebrow">
+          <span className="status-dot" data-status={backendStatus} />
+          {BACKEND_LABELS[backendStatus]}
+        </span>
+        <span className="eyebrow">Text retrieval system</span>
+      </div>
+    </header>
+  );
+}
+
+function SectionNav({ section, onChange }) {
+  return (
+    <nav className="section-nav reveal" style={{ '--i': 1 }} aria-label="Sections">
+      {SECTIONS.map(({ id, numeral, label }) => (
+        <button
+          key={id}
+          type="button"
+          className="section-link"
+          aria-current={section === id ? 'page' : undefined}
+          onClick={() => onChange(id)}
+        >
+          <span className="numeral">{numeral}.</span>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 export default function App() {
-  const [loadedDocuments, setLoadedDocuments] = useState([]);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [backendStatus, setBackendStatus] = useState('checking');
+  const [section, setSection] = useState('search');
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  function handleDocumentLoaded(doc) {
-    setLoadedDocuments((prev) => [...prev, doc]);
-    setRefreshKey((k) => k + 1);
-  }
+  const facets = useSearchFacets(reloadKey);
+  const search = useDocumentSearch(filters, reloadKey);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((response) => response.json())
+      .then((data) => setBackendStatus(data.status === 'ok' ? 'ok' : 'offline'))
+      .catch(() => setBackendStatus('offline'));
+  }, []);
 
   return (
-    <Box minH="100vh" bg="gray.50">
-      <Box bg="white" borderBottomWidth="1px" borderColor="gray.200" px={{ base: 4, md: 6 }} py={4}>
-        <Container maxW="1040px" px={0}>
-          <HStack justify="space-between" align="center" flexWrap="wrap" gap={3}>
-            <VStack align="flex-start" gap={0}>
-              <Heading size="md" color="gray.900" fontWeight="bold" letterSpacing="tight">
-                Concordance System
-              </Heading>
-              <Text fontSize="xs" color="gray.400" mt={0.5}>
-                Song Lyrics · Text Retrieval &amp; Positional Index
-              </Text>
-            </VStack>
+    <Container size="lg" px={{ base: 'md', sm: 72 }} pb={40}>
+      <Masthead backendStatus={backendStatus} />
+      <SectionNav section={section} onChange={setSection} />
 
-            <HStack gap={2} flexWrap="wrap">
-              {loadedDocuments.length > 0 && (
-                <Badge colorPalette="blue" variant="subtle" px={2.5} py={1} borderRadius="full" fontSize="xs">
-                  {loadedDocuments.length} document{loadedDocuments.length !== 1 ? 's' : ''} in corpus
-                </Badge>
-              )}
-            </HStack>
-          </HStack>
-        </Container>
-      </Box>
+      <main key={section} style={{ paddingTop: 28 }}>
+        {section === 'search' && (
+          <>
+            <SearchFilters filters={filters} facets={facets} onChange={setFilters} />
+            <SearchResults
+              {...search}
+              onFiltersChange={setFilters}
+              onAddDocument={() => setSection('load')}
+            />
+          </>
+        )}
 
-      <Container maxW="1040px" py={{ base: 5, md: 8 }} px={{ base: 4, md: 6 }}>
-        <VStack gap={5} align="stretch">
-          <DocumentLoader onLoaded={handleDocumentLoaded} />
-          <WordIndex documents={loadedDocuments} refreshKey={refreshKey} />
-        </VStack>
-      </Container>
-    </Box>
+        {section === 'load' && (
+          <DocumentLoader
+            facets={facets}
+            onLoaded={() => setReloadKey((key) => key + 1)}
+            onViewSearch={() => {
+              setFilters(EMPTY_FILTERS);
+              setSection('search');
+            }}
+          />
+        )}
+
+        {section === 'wordindex' && (
+          <WordIndex reloadKey={reloadKey} />
+        )}
+      </main>
+    </Container>
   );
 }

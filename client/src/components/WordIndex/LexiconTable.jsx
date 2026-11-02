@@ -1,12 +1,10 @@
 import axios from 'axios';
 import { useState, useEffect, useCallback } from 'react';
-import {
-  Badge, Box, Button, HStack, Input, Spinner,
-  Table, Text, VStack,
-} from '@chakra-ui/react';
+import { ActionIcon, Badge, Button, Group, Table, Text, TextInput, Tooltip } from '@mantine/core';
+import { Search, X } from 'lucide-react';
 import EmptyState from './EmptyState';
 
-export default function LexiconTable({ docId, refreshKey, onSelectWord }) {
+export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
   const [words, setWords]     = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState(null);
@@ -24,7 +22,7 @@ export default function LexiconTable({ docId, refreshKey, onSelectWord }) {
     } finally {
       setLoading(false);
     }
-  }, [docId, refreshKey]); // re-fetches when a doc is uploaded
+  }, [docId, reloadKey]); // re-fetches when a doc is uploaded
 
   useEffect(() => { fetchWords(); }, [fetchWords]);
 
@@ -34,21 +32,20 @@ export default function LexiconTable({ docId, refreshKey, onSelectWord }) {
 
   if (loading) {
     return (
-      <Box textAlign="center" py={14}>
-        <Spinner size="lg" color="blue.500" />
-        <Text fontSize="sm" color="gray.400" mt={3}>Loading word list…</Text>
-      </Box>
+      <div style={{ textAlign: 'center', padding: '56px 16px', color: 'var(--ink-soft)' }}>
+        <div className="eyebrow">Loading word list…</div>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Box p={4} bg="red.50" borderRadius="xl" borderWidth="1px" borderColor="red.200">
-        <Text color="red.700" fontSize="sm" mb={2}>Failed to load words: {error}</Text>
-        <Button size="xs" variant="outline" colorPalette="red" onClick={fetchWords}>
-          Retry
-        </Button>
-      </Box>
+      <div style={{ padding: 16, border: '1px solid var(--vermilion)', background: 'var(--vermilion-wash)' }}>
+        <div style={{ fontSize: 14, color: 'var(--vermilion)', marginBottom: 8 }}>
+          Failed to load words: {error}
+        </div>
+        <Button size="xs" variant="outline" color="red" onClick={fetchWords}>Retry</Button>
+      </div>
     );
   }
 
@@ -57,85 +54,83 @@ export default function LexiconTable({ docId, refreshKey, onSelectWord }) {
       <EmptyState
         icon="📚"
         title="No words in corpus yet"
-        description="Upload a lyric document above to start exploring its vocabulary"
+        description="Add a text in section II to start exploring its vocabulary"
       />
     );
   }
 
   return (
-    <VStack gap={3} align="stretch">
-      <HStack gap={2} flexWrap="wrap">
-        <Input
-          placeholder="Filter by prefix…"
-          size="sm"
-          maxW="220px"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        {filter && (
-          <Button
-            size="xs"
-            variant="ghost"
-            color="gray.400"
-            onClick={() => setFilter('')}
-            _hover={{ color: 'gray.600' }}
-          >
-            ✕ Clear
-          </Button>
-        )}
-        <Text fontSize="xs" color="gray.400" ml="auto">
-          {visible.length.toLocaleString()} {visible.length !== 1 ? 'words' : 'word'}
-          {filter ? ` starting with "${filter}"` : ' total'}
-        </Text>
-      </HStack>
+    <div className="sheet reveal" style={{ '--i': 2, padding: 0 }}>
+      <div style={{ padding: '16px 20px', borderBottom: '1px dashed var(--rule)' }}>
+        <Group gap="sm" wrap="nowrap">
+          <TextInput
+            placeholder="Filter by prefix…"
+            size="sm"
+            leftSection={<Search size={14} />}
+            rightSection={
+              filter
+                ? (
+                  <Tooltip label="Clear">
+                    <ActionIcon size="xs" variant="subtle" color="dark" onClick={() => setFilter('')}>
+                      <X size={12} />
+                    </ActionIcon>
+                  </Tooltip>
+                )
+                : null
+            }
+            value={filter}
+            onChange={(e) => setFilter(e.currentTarget.value)}
+            style={{ maxWidth: 240 }}
+          />
+          <Text size="sm" c="dimmed" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
+            {visible.length.toLocaleString()} {visible.length !== 1 ? 'words' : 'word'}
+            {filter ? ` starting with "${filter}"` : ' total'}
+          </Text>
+        </Group>
+      </div>
 
-      {visible.length === 0 && (
+      {visible.length === 0 ? (
         <EmptyState
           icon="🔍"
           title={`No words starting with "${filter}"`}
           description="Try a shorter prefix or clear the filter"
         />
+      ) : (
+        <Table striped highlightOnHover withRowBorders={false} fz="sm">
+          <Table.Thead style={{ background: 'var(--surface)' }}>
+            <Table.Tr>
+              <Table.Th style={{ color: 'var(--ink-soft)' }}>Word</Table.Th>
+              <Table.Th ta="right" style={{ color: 'var(--ink-soft)' }}>Length</Table.Th>
+              <Table.Th ta="right" style={{ color: 'var(--ink-soft)' }}>Frequency</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {visible.map((w) => (
+              <Table.Tr
+                key={w.word_id}
+                style={{ cursor: 'pointer' }}
+                onClick={() => onSelectWord(w.word_text)}
+              >
+                <Table.Td style={{ color: 'var(--vermilion)', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
+                  {w.word_text}
+                </Table.Td>
+                <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>
+                  {w.char_length}
+                </Table.Td>
+                <Table.Td ta="right">
+                  <Badge variant="outline" color="dark" size="sm" style={{ fontFamily: 'var(--font-mono)' }}>
+                    {w.frequency_count}
+                  </Badge>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
       )}
 
-      {visible.length > 0 && (
-        <Box overflowX="auto">
-          <Table.Root size="sm" variant="outline">
-            <Table.Header>
-              <Table.Row bg="gray.50">
-                <Table.ColumnHeader color="gray.500" fontWeight="semibold">Word</Table.ColumnHeader>
-                <Table.ColumnHeader textAlign="right" color="gray.500" fontWeight="semibold">Length</Table.ColumnHeader>
-                <Table.ColumnHeader textAlign="right" color="gray.500" fontWeight="semibold">Frequency</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {visible.map((w) => (
-                <Table.Row
-                  key={w.word_id}
-                  cursor="pointer"
-                  _hover={{ bg: 'blue.50' }}
-                  onClick={() => onSelectWord(w.word_text)}
-                >
-                  <Table.Cell>
-                    <Text fontSize="sm" color="blue.600" fontWeight="medium">{w.word_text}</Text>
-                  </Table.Cell>
-                  <Table.Cell textAlign="right" fontFamily="mono" fontSize="sm" color="gray.400">
-                    {w.char_length}
-                  </Table.Cell>
-                  <Table.Cell textAlign="right">
-                    <Badge colorPalette="gray" variant="subtle" fontSize="xs" fontFamily="mono" px={1.5}>
-                      {w.frequency_count}
-                    </Badge>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Box>
-      )}
-
-      <Text fontSize="xs" color="gray.300" textAlign="right">
-        Click any word to view its positional index
-      </Text>
-    </VStack>
+      <div style={{ padding: '8px 20px', borderTop: '1px dashed var(--rule)', textAlign: 'right' }}>
+        <span style={{ fontSize: 12, color: 'var(--ink-soft)' }}>Click any word to view its positional index</span>
+      </div>
+    </div>
   );
 }

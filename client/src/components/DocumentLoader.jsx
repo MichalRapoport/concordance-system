@@ -1,267 +1,297 @@
+import { useRef, useState } from 'react';
 import axios from 'axios';
-import { useState } from 'react';
 import {
-  Box, Button, Card, Field, Heading, HStack, Input, Separator,
-  SimpleGrid, Text, VStack,
-} from '@chakra-ui/react';
+  ActionIcon,
+  Alert,
+  Autocomplete,
+  Button,
+  FileButton,
+  Group,
+  NumberInput,
+  SimpleGrid,
+  TextInput,
+  Tooltip,
+} from '@mantine/core';
+import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
+import { getErrorMessage } from '../api/documentsApi';
 
-const PRIMARY_FIELDS = [
-  { key: 'title',            label: 'Title' },
-  { key: 'author',           label: 'Artist / Author' },
-  { key: 'album',            label: 'Album' },
-  { key: 'publication_year', label: 'Year', type: 'number' },
+// Matches the publication_year CHECK constraint in db/schema.sql.
+const MIN_YEAR = 1860;
+const MAX_YEAR = new Date().getFullYear();
+
+// `facet` fields suggest values already in the library, so the same artist
+// or album is spelled the same way across uploads.
+const METADATA_FIELDS = [
+  { key: 'title', label: 'Title' },
+  { key: 'author', label: 'Artist / Author', facet: 'author' },
+  { key: 'composer', label: 'Composer', facet: 'composer' },
+  { key: 'performer', label: 'Performer', facet: 'performer' },
+  { key: 'album', label: 'Album', facet: 'album' },
+  { key: 'genre', label: 'Genre', facet: 'genres' },
 ];
 
-const ADVANCED_FIELDS = [
-  { key: 'composer',  label: 'Composer' },
-  { key: 'performer', label: 'Performer' },
-  { key: 'genre',     label: 'Genre' },
-  { key: 'source',    label: 'Source' },
+const EMPTY_METADATA = {
+  ...Object.fromEntries(METADATA_FIELDS.map(({ key }) => [key, ''])),
+  publication_year: '',
+  source: '',
+};
+
+// The tokenizer starts a paragraph at every stanza, so they count the same.
+const SUMMARY_STATS = [
+  { key: 'lines', label: 'Lines' },
+  { key: 'tokens', label: 'Tokens' },
+  { key: 'distinct_words', label: 'Distinct words' },
+  { key: 'pages', label: 'Pages' },
+  { key: 'paragraphs', label: 'Stanzas' },
 ];
 
-const ALL_FIELDS = [...PRIMARY_FIELDS, ...ADVANCED_FIELDS];
-const emptyMetadata = Object.fromEntries(ALL_FIELDS.map((f) => [f.key, '']));
+const titleFromFileName = (name) =>
+  name
+    .replace(/\.txt$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+const countLines = (text) => (text === '' ? 0 : text.split(/\r\n|\r|\n/).length);
 
-export default function DocumentLoader({ onLoaded }) {
-  const [fileName, setFileName]         = useState('');
-  const [fileContent, setFileContent]   = useState('');
-  const [metadataForm, setMetadataForm] = useState(emptyMetadata);
-  const [status, setStatus]             = useState(null);
+function FileDropArea({ file, onFile, onClear }) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  if (file) {
+    return (
+      <Group
+        justify="space-between"
+        wrap="nowrap"
+        p="md"
+        style={{ border: '1px solid var(--ink)', background: 'var(--paper)' }}
+      >
+        <Group gap="md" wrap="nowrap" miw={0}>
+          <FileText size={28} strokeWidth={1.5} color="var(--vermilion)" />
+          <div style={{ minWidth: 0 }}>
+            <div className="display" style={{ fontSize: '1.2rem', overflowWrap: 'anywhere' }}>
+              {file.name}
+            </div>
+            <div className="eyebrow">
+              {countLines(file.content).toLocaleString()} lines ·{' '}
+              {file.content.length.toLocaleString()} characters
+            </div>
+          </div>
+        </Group>
+        <Tooltip label="Remove file">
+          <ActionIcon variant="subtle" color="dark" onClick={onClear} aria-label="Remove file">
+            <X size={18} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+    );
+  }
+
+  return (
+    <FileButton onChange={(selected) => selected && onFile(selected)} accept=".txt,text/plain">
+      {({ onClick }) => (
+        <button
+          type="button"
+          className="dropzone"
+          data-dragging={isDragging || undefined}
+          onClick={onClick}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setIsDragging(false);
+            const dropped = event.dataTransfer.files?.[0];
+            if (dropped) onFile(dropped);
+          }}
+        >
+          <UploadCloud size={32} strokeWidth={1.5} color="var(--vermilion)" />
+          <div className="dropzone-title">Drop a .txt file, or click to browse</div>
+          <div style={{ color: 'var(--ink-soft)', fontSize: 14 }}>
+            One lyric line per line. A blank line starts a new stanza.
+          </div>
+        </button>
+      )}
+    </FileButton>
+  );
+}
+
+function UploadSuccess({ fileName, summary, onAddAnother, onViewSearch }) {
+  return (
+    <div className="sheet reveal" style={{ '--i': 2, padding: '40px 32px', maxWidth: 820 }}>
+      <div className="eyebrow" style={{ color: 'var(--vermilion)' }}>
+        Entered into the index
+      </div>
+      <h2 className="display" style={{ fontSize: '2.25rem', margin: '8px 0 4px', lineHeight: 1.1 }}>
+        {fileName}
+      </h2>
+      <p style={{ color: 'var(--ink-soft)', margin: '0 0 28px' }}>Every word is now searchable.</p>
+
+      <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="md" mb={32}>
+        {SUMMARY_STATS.map(({ key, label }, index) => (
+          <div key={key} className="stat reveal" style={{ '--i': index + 3 }}>
+            <div className="stat-value">{(summary[key] ?? 0).toLocaleString()}</div>
+            <div className="eyebrow">{label}</div>
+          </div>
+        ))}
+      </SimpleGrid>
+
+      <Group>
+        <Button leftSection={<Search size={16} />} onClick={onViewSearch}>
+          Browse the index
+        </Button>
+        <Button variant="default" onClick={onAddAnother}>
+          Add another text
+        </Button>
+      </Group>
+    </div>
+  );
+}
+
+export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
+  const [file, setFile] = useState(null);
+  const [metadata, setMetadata] = useState(EMPTY_METADATA);
+  const [error, setError] = useState(null);
+  const [uploaded, setUploaded] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  // Ignores a slow read of a file that has since been replaced.
+  const latestFile = useRef(null);
 
-  function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFileName(file.name);
+  function readFile(selected) {
+    latestFile.current = selected;
+    setError(null);
     const reader = new FileReader();
-    reader.onload  = () => setFileContent(String(reader.result ?? ''));
-    reader.onerror = () => setStatus({ type: 'error', message: 'Could not read the file.' });
-    reader.readAsText(file);
+    reader.onload = () => {
+      if (latestFile.current !== selected) return;
+      setFile({ name: selected.name, content: String(reader.result ?? '') });
+      setMetadata((current) =>
+        current.title ? current : { ...current, title: titleFromFileName(selected.name) }
+      );
+    };
+    reader.onerror = () => setError('Could not read the file.');
+    reader.readAsText(selected);
+  }
+
+  function clearFile() {
+    latestFile.current = null;
+    setFile(null);
   }
 
   function updateField(key, value) {
-    setMetadataForm((prev) => ({ ...prev, [key]: value }));
+    setMetadata((current) => ({ ...current, [key]: value }));
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setStatus(null);
-    if (!fileName || !fileContent.trim()) {
-      setStatus({ type: 'error', message: 'Choose a non-empty .txt file first.' });
+  function resetForm() {
+    clearFile();
+    setMetadata(EMPTY_METADATA);
+    setError(null);
+    setUploaded(null);
+  }
 
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError(null);
+
+    if (!file || !file.content.trim()) {
+      setError('Choose a non-empty .txt file first.');
       return;
     }
-    const metadata = {};
-    for (const { key, type } of ALL_FIELDS) {
-      const value = metadataForm[key]?.trim();
-      if (!value) continue;
-      metadata[key] = type === 'number' ? Number(value) : value;
+
+    const payload = {};
+    for (const [key, value] of Object.entries(metadata)) {
+      if (typeof value === 'number') payload[key] = value;
+      else if (value.trim()) payload[key] = value.trim();
     }
+
     setIsSubmitting(true);
     try {
-      const { data } = await axios.post('/api/documents', { fileName, content: fileContent, metadata });
-      setStatus({ type: 'success', message: `"${metadataForm.title || fileName}" added to corpus.`, summary: data.document });
-      onLoaded?.(data.document);
-    } catch (err) {
-      setStatus({ type: 'error', message: err.response?.data?.error || err.message || 'Upload failed.' });
+      const response = await axios.post('/api/documents', {
+        fileName: file.name,
+        content: file.content,
+        metadata: payload,
+      });
+      setUploaded({ fileName: file.name, summary: response.data.document });
+      onLoaded?.(response.data.document);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, 'Upload failed.'));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const isSuccess = status?.type === 'success';
+  if (uploaded) {
+    return <UploadSuccess {...uploaded} onAddAnother={resetForm} onViewSearch={onViewSearch} />;
+  }
 
   return (
-    <Card.Root>
-      <Card.Header pb={3}>
-        <VStack align="flex-start" gap={0.5}>
-          <Heading size="sm" color="gray.800">Upload a Lyric Document</Heading>
-          <Text fontSize="xs" color="gray.400">
-            Select a plain .txt file and fill in the song metadata
-          </Text>
-        </VStack>
-      </Card.Header>
+    <form className="sheet reveal" style={{ '--i': 2, padding: 28 }} onSubmit={handleSubmit}>
+      {/* Side by side on wide screens, so the whole form fits without scrolling. */}
+      <div className="loader-grid">
+        <div className="loader-column">
+          <div className="eyebrow">
+            <span style={{ color: 'var(--vermilion)' }}>01</span> · The text
+          </div>
+          <FileDropArea file={file} onFile={readFile} onClear={clearFile} />
+        </div>
 
-      <Card.Body pt={0}>
-        <form onSubmit={handleSubmit}>
-          <VStack gap={5} align="stretch">
-            <Box
-              as="label"
-              htmlFor="file-upload"
-              display="block"
-              border="2px dashed"
-              borderColor={fileName ? 'blue.300' : 'gray.200'}
-              borderRadius="xl"
-              p={6}
-              textAlign="center"
-              cursor="pointer"
-              bg={fileName ? 'blue.50' : 'gray.50'}
-              transition="border-color 0.15s, background-color 0.15s"
-              _hover={{ borderColor: 'blue.400', bg: 'blue.50' }}
-            >
-              <Input
-                id="file-upload"
-                type="file"
-                accept=".txt,text/plain"
-                onChange={handleFileChange}
-                display="none"
-              />
-              {fileName ? (
-                <VStack gap={1}>
-                  <Text fontSize="2xl" lineHeight="1">📄</Text>
-                  <Text fontSize="sm" fontWeight="semibold" color="blue.700" mt={1}>
-                    {fileName}
-                  </Text>
-                  <Text fontSize="xs" color="gray.500">
-                    {fileContent.length.toLocaleString()} characters · Click to change file
-                  </Text>
-                </VStack>
+        <div className="loader-column">
+          <div className="eyebrow">
+            <span style={{ color: 'var(--vermilion)' }}>02</span> · Details — optional, but they
+            make it findable
+          </div>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="sm">
+            {METADATA_FIELDS.map(({ key, label, facet }) =>
+              facet ? (
+                <Autocomplete
+                  key={key}
+                  label={label}
+                  data={facets[facet]}
+                  value={metadata[key]}
+                  onChange={(value) => updateField(key, value)}
+                  limit={8}
+                />
               ) : (
-                <VStack gap={1}>
-                  <Text fontSize="2xl" lineHeight="1">📂</Text>
-                  <Text fontSize="sm" fontWeight="medium" color="gray.600" mt={1}>
-                    Click to select a .txt file
-                  </Text>
-                  <Text fontSize="xs" color="gray.400">Plain text only</Text>
-                </VStack>
-              )}
-            </Box>
-
-            <VStack align="stretch" gap={2}>
-              <Text
-                fontSize="xs"
-                fontWeight="semibold"
-                color="gray.400"
-                textTransform="uppercase"
-                letterSpacing="wider"
-              >
-                Song information
-              </Text>
-              <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
-                {PRIMARY_FIELDS.map(({ key, label, type }) => (
-                  <Field.Root key={key}>
-                    <Field.Label fontSize="xs" color="gray.600" mb={1}>{label}</Field.Label>
-                    <Input
-                      type={type || 'text'}
-                      size="sm"
-                      value={metadataForm[key]}
-                      onChange={(e) => updateField(key, e.target.value)}
-                      placeholder={label}
-                    />
-                  </Field.Root>
-                ))}
-              </SimpleGrid>
-            </VStack>
-
-            <Box>
-              <Button
-                variant="ghost"
-                size="xs"
-                color="gray.400"
-                onClick={() => setShowAdvanced((v) => !v)}
-                type="button"
-                px={0}
-                _hover={{ color: 'gray.600' }}
-              >
-                {showAdvanced ? '▲ Hide additional fields' : '▼ Add composer, performer, genre, source'}
-              </Button>
-              {showAdvanced && (
-                <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3} mt={3}>
-                  {ADVANCED_FIELDS.map(({ key, label }) => (
-                    <Field.Root key={key}>
-                      <Field.Label fontSize="xs" color="gray.600" mb={1}>{label}</Field.Label>
-                      <Input
-                        size="sm"
-                        value={metadataForm[key]}
-                        onChange={(e) => updateField(key, e.target.value)}
-                        placeholder={label}
-                      />
-                    </Field.Root>
-                  ))}
-                </SimpleGrid>
-              )}
-            </Box>
-
-            <Separator />
-
-            <HStack justify="space-between" align="center">
-              <Button
-                type="submit"
-                loading={isSubmitting}
-                loadingText="Processing…"
-                colorPalette="blue"
-                size="md"
-                disabled={!fileName}
-                minW="160px"
-              >
-                Add to Corpus
-              </Button>
-              {fileName && !isSubmitting && (
-                <Text
-                  fontSize="xs"
-                  color="gray.400"
-                  maxW="300px"
-                  overflow="hidden"
-                  textOverflow="ellipsis"
-                  whiteSpace="nowrap"
-                >
-                  {fileName}
-                </Text>
-              )}
-            </HStack>
-          </VStack>
-        </form>
-
-        {status && (
-          <Box
-            mt={5}
-            p={4}
-            borderRadius="xl"
-            bg={isSuccess ? 'green.50' : 'red.50'}
-            borderWidth="1px"
-            borderColor={isSuccess ? 'green.200' : 'red.200'}
-          >
-            <Text
-              fontSize="sm"
-              fontWeight="semibold"
-              color={isSuccess ? 'green.700' : 'red.700'}
-              mb={status.summary ? 3 : 0}
-            >
-              {isSuccess ? '✓' : '✗'} {status.message}
-            </Text>
-
-            {status.summary && (
-              <SimpleGrid columns={{ base: 2, sm: 5 }} gap={2}>
-                {[
-                  ['Lines', status.summary.lines],
-                  ['Tokens', status.summary.tokens],
-                  ['Distinct words', status.summary.distinct_words],
-                  ['Pages', status.summary.pages],
-                  ['Paragraphs', status.summary.paragraphs],
-                ].map(([label, value]) => (
-                  <Box
-                    key={label}
-                    bg="white"
-                    borderRadius="lg"
-                    p={2.5}
-                    textAlign="center"
-                    borderWidth="1px"
-                    borderColor="green.100"
-                  >
-                    <Text fontSize="xl" fontWeight="bold" color="green.700" lineHeight="1">
-                      {value ?? '—'}
-                    </Text>
-                    <Text fontSize="xs" color="gray.500" mt={1} lineHeight="1.2">
-                      {label}
-                    </Text>
-                  </Box>
-                ))}
-              </SimpleGrid>
+                <TextInput
+                  key={key}
+                  label={label}
+                  value={metadata[key]}
+                  onChange={(event) => updateField(key, event.currentTarget.value)}
+                />
+              )
             )}
-          </Box>
-        )}
-      </Card.Body>
-    </Card.Root>
+            <NumberInput
+              label="Year"
+              placeholder={`${MIN_YEAR}–${MAX_YEAR}`}
+              min={MIN_YEAR}
+              max={MAX_YEAR}
+              allowDecimal={false}
+              allowNegative={false}
+              value={metadata.publication_year}
+              onChange={(value) => updateField('publication_year', value)}
+            />
+            <TextInput
+              label="Source"
+              placeholder="e.g. URL or book"
+              value={metadata.source}
+              onChange={(event) => updateField('source', event.currentTarget.value)}
+            />
+          </SimpleGrid>
+        </div>
+      </div>
+
+      {error && (
+        <Alert mt="lg" color="vermilion" variant="outline" icon={<AlertCircle size={18} />}>
+          {error}
+        </Alert>
+      )}
+
+      <Group justify="flex-end" mt="lg" pt="md" style={{ borderTop: '1px dashed var(--rule)' }}>
+        <Button variant="subtle" color="dark" onClick={resetForm} disabled={isSubmitting}>
+          Reset
+        </Button>
+        <Button type="submit" loading={isSubmitting} disabled={!file}>
+          Enter into the index
+        </Button>
+      </Group>
+    </form>
   );
 }

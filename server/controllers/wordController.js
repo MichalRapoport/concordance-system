@@ -94,8 +94,8 @@ async function getWordIndex(req, res) {
   const wordText = req.params.wordText.toLowerCase();
   const { doc_id } = req.query;
 
-  if (!wordText) {
-    return res.status(400).json({ ok: false, error: 'wordText is required' });
+  if (!wordText || wordText.length > 200) {
+    return res.status(400).json({ ok: false, error: 'wordText must be between 1 and 200 characters' });
   }
 
   let docId;

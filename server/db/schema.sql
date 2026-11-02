@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS documents (
     CONSTRAINT uq_documents_file_path UNIQUE (file_path),
     CONSTRAINT chk_documents_publication_year CHECK (
         publication_year IS NULL
-        OR publication_year BETWEEN 0 AND 2100
+        OR publication_year BETWEEN 1860 AND EXTRACT(YEAR FROM now())
     )
 );
 

@@ -6,14 +6,20 @@
   "type": "commonjs",
   "imports": {
     "#config/*": "./config/*.js",
-    "#db/*": "./db/*.js"
+    "#db/*": "./db/*.js",
+    "#utils/*": "./utils/*.js",
+    "#controllers/*": "./controllers/*.js",
+    "#routes/*": "./routes/*.js"
   },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
-    "db:test": "node db/schema.test.js"
+    "db:test": "node db/schema.test.js",
+    "test:tokenizer": "node utils/textTokenizer.test.js",
+    "test:loader": "node controllers/documentController.test.js",
+    "test": "node utils/textTokenizer.test.js && node db/schema.test.js && node controllers/documentController.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

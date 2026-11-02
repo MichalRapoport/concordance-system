@@ -1,0 +1,16 @@
+export const colors = {
+  primary: '#2563eb',
+  textOnPrimary: '#ffffff',
+
+  border: '#dddddd',
+  inputBorder: '#cccccc',
+
+  labelText: '#555555',
+  hintText: '#777777',
+
+  successBackground: '#ecfdf5',
+  successText: '#065f46',
+
+  errorBackground: '#fef2f2',
+  errorText: '#991b1b',
+};

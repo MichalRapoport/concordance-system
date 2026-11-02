@@ -1,6 +1,7 @@
 const path = require('path');
 const { Pool } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const { logger } = require('#utils/logger');
 
 // Password must be provided explicitly (via .env). Failing loud here
 // avoids silently connecting with a guessed/weak default.
@@ -26,9 +27,9 @@ function initPool() {
     idleTimeoutMillis: 30000,
   });
   pool.on('error', (err) => {
-    console.error('Unexpected idle client error', err.message);
+    logger.error('Unexpected idle client error', err.message);
   });
-  console.log('PostgreSQL connection pool created');
+  logger.info('PostgreSQL connection pool created');
   return pool;
 }
 

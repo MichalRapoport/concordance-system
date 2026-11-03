@@ -1,0 +1,165 @@
+import axios from 'axios';
+import { useState, useEffect } from 'react';
+import { Group, SegmentedControl, Text } from '@mantine/core';
+import { fetchKwic } from '../../api/kwicApi';
+import { getErrorMessage } from '../../api/documentsApi';
+import PaginationControls from '../PaginationControls';
+
+const CONTEXT_OPTIONS = ['1', '2', '3', '5'];
+
+// Shows one occurrence at a time with its surrounding lines. The text is
+// rebuilt server-side from stored tokens, so it is lowercase without punctuation.
+export default function KWICViewer({ occurrences, index, onIndexChange }) {
+  const [context, setContext] = useState('2');
+  const [kwic, setKwic] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const occurrence = occurrences[index];
+
+  useEffect(() => {
+    if (!occurrence) return undefined;
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    fetchKwic(
+      { docId: occurrence.doc_id, tokenOrder: occurrence.token_order, context: Number(context) },
+      { signal: controller.signal }
+    )
+      .then(setKwic)
+      .catch((err) => {
+        if (axios.isCancel(err)) return;
+        setKwic(null);
+        setError(getErrorMessage(err, 'Failed to load context.'));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [occurrence, context]);
+
+  // Arrow keys step through occurrences, unless the user is typing in a field.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.key === 'ArrowLeft' && index > 0) onIndexChange(index - 1);
+      if (event.key === 'ArrowRight' && index < occurrences.length - 1) onIndexChange(index + 1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [index, occurrences.length, onIndexChange]);
+
+  if (!occurrence) return null;
+
+  return (
+    <div>
+      <div
+        style={{
+          padding: '12px 20px',
+          borderBottom: '1px dashed var(--rule)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 12,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div>
+          <div style={{ fontWeight: 500 }}>{occurrence.title || occurrence.file_name}</div>
+          <div className="eyebrow" style={{ marginTop: 2 }}>
+            Page {occurrence.page_num} · Line {occurrence.line_num} · Paragraph{' '}
+            {occurrence.paragraph_num} · Sentence {occurrence.sentence_num}
+            {occurrence.stanza_num != null && ` · Stanza ${occurrence.stanza_num}`}
+          </div>
+        </div>
+        <Group gap="md" wrap="wrap">
+          <Group gap={6} wrap="nowrap">
+            <Text size="xs" c="dimmed">
+              Lines around
+            </Text>
+            <SegmentedControl
+              size="xs"
+              data={CONTEXT_OPTIONS}
+              value={context}
+              onChange={setContext}
+            />
+          </Group>
+          <PaginationControls index={index} total={occurrences.length} onChange={onIndexChange} />
+        </Group>
+      </div>
+
+      {error && (
+        <div style={{ padding: 16, color: 'var(--vermilion)', fontSize: 14 }}>Error: {error}</div>
+      )}
+
+      {!error && kwic && (
+        <div
+          style={{
+            padding: '12px 0',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 14,
+            opacity: loading ? 0.5 : 1,
+            transition: 'opacity 120ms',
+          }}
+        >
+          {kwic.lines.map((line) => {
+            const isTargetLine = line.line_num === kwic.target.line_num;
+            return (
+              <div
+                key={line.line_num}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '4.5rem minmax(0, 1fr)',
+                  padding: '3px 20px',
+                  background: isTargetLine ? 'var(--vermilion-wash)' : 'transparent',
+                  color: isTargetLine ? 'var(--ink)' : 'var(--ink-soft)',
+                }}
+              >
+                <span
+                  style={{
+                    textAlign: 'right',
+                    paddingRight: 16,
+                    color: 'var(--ink-soft)',
+                    fontSize: 12,
+                  }}
+                >
+                  {line.line_num}
+                </span>
+                <span style={{ overflowWrap: 'anywhere' }}>
+                  {line.tokens.length === 0 && <span style={{ opacity: 0.4 }}>¶</span>}
+                  {line.tokens.map((token, i) => (
+                    <span key={token.token_order}>
+                      {i > 0 && ' '}
+                      {token.is_target ? (
+                        <strong style={{ color: 'var(--vermilion)', textTransform: 'uppercase' }}>
+                          {token.text}
+                        </strong>
+                      ) : (
+                        token.text
+                      )}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {!error && !kwic && loading && (
+        <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--ink-soft)' }}>
+          <div className="eyebrow">Loading context…</div>
+        </div>
+      )}
+
+      <div style={{ padding: '8px 20px', borderTop: '1px dashed var(--rule)' }}>
+        <Text size="xs" c="dimmed">
+          Use ← → to move between occurrences. Text is rebuilt from the word index (lowercase, no
+          punctuation).
+        </Text>
+      </div>
+    </div>
+  );
+}

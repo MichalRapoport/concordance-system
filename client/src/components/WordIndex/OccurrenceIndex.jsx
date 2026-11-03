@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { useState, useEffect } from 'react';
-import { Badge, Button, Group, Table, Text } from '@mantine/core';
+import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
 import EmptyState from './EmptyState';
+import KWICViewer from './KWICViewer';
 
 const COL_GROUPS = [
   { label: 'Page / Line',          color: '#3b82f6' },
@@ -14,10 +15,13 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
   const [occurrences, setOccurrences] = useState([]);
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState(null);
+  const [view, setView]               = useState('table');
+  const [kwicIndex, setKwicIndex]     = useState(0);
 
   useEffect(() => {
     setLoading(true);
     setError(null);
+    setKwicIndex(0);
     const params = docId ? { doc_id: docId } : {};
     axios
       .get(`/api/words/${encodeURIComponent(word)}/index`, { params })
@@ -25,6 +29,11 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
       .catch((err) => setError(err.response?.data?.error || err.message))
       .finally(() => setLoading(false));
   }, [word, docId]);
+
+  const openInContext = (i) => {
+    setKwicIndex(i);
+    setView('context');
+  };
 
   return (
     <div className="sheet reveal" style={{ '--i': 2, padding: 0 }}>
@@ -53,6 +62,18 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
               </div>
             )}
           </div>
+          {!loading && occurrences.length > 0 && (
+            <SegmentedControl
+              size="xs"
+              ml="auto"
+              value={view}
+              onChange={setView}
+              data={[
+                { label: 'Table', value: 'table' },
+                { label: 'In context', value: 'context' },
+              ]}
+            />
+          )}
         </Group>
       </div>
 
@@ -74,7 +95,11 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
         />
       )}
 
-      {!loading && !error && occurrences.length > 0 && (
+      {!loading && !error && occurrences.length > 0 && view === 'context' && (
+        <KWICViewer occurrences={occurrences} index={kwicIndex} onIndexChange={setKwicIndex} />
+      )}
+
+      {!loading && !error && occurrences.length > 0 && view === 'table' && (
         <>
           <div style={{ overflowX: 'auto' }}>
             <Table fz="sm" withRowBorders={false} striped>
@@ -91,8 +116,13 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {occurrences.map((occ) => (
-                  <Table.Tr key={`${occ.doc_id}-${occ.token_order}`}>
+                {occurrences.map((occ, i) => (
+                  <Table.Tr
+                    key={`${occ.doc_id}-${occ.token_order}`}
+                    onClick={() => openInContext(i)}
+                    title="Show in context"
+                    style={{ cursor: 'pointer' }}
+                  >
                     <Table.Td style={{ fontWeight: 500 }}>{occ.title || occ.file_name}</Table.Td>
                     <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#3b82f6' }}>{occ.page_num}</Table.Td>
                     <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#3b82f6' }}>{occ.line_num}</Table.Td>

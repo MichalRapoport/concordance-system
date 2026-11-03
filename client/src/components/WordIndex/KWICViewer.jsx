@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Group, SegmentedControl, Text } from '@mantine/core';
 import { fetchKwic } from '../../api/kwicApi';
 import { getErrorMessage } from '../../api/documentsApi';
@@ -8,6 +8,9 @@ import ErrorBanner from './ErrorBanner';
 import LoadingState from './LoadingState';
 
 const CONTEXT_OPTIONS = ['1', '2', '3', '5'];
+// Viewport height minus the masthead, tabs, both headers and the footer, so a
+// wide context scrolls inside the viewer instead of growing the page.
+const LINES_MAX_HEIGHT = 'max(160px, calc(100vh - 540px))';
 
 // Shows one occurrence at a time with its surrounding lines. The text is
 // rebuilt server-side from stored tokens, so it is lowercase without punctuation.
@@ -16,6 +19,7 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
   const [kwic, setKwic] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const linesRef = useRef(null);
 
   const occurrence = occurrences[index];
   // Hide the previous occurrence's lines while the next one is loading; a
@@ -50,6 +54,15 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
 
     return () => controller.abort();
   }, [occurrence, context]);
+
+  // Keep the target line centred when the window is taller than the viewer.
+  useEffect(() => {
+    const container = linesRef.current;
+    const targetLine = container?.querySelector('[data-target-line]');
+    if (!targetLine) return;
+    container.scrollTop =
+      targetLine.offsetTop - (container.clientHeight - targetLine.offsetHeight) / 2;
+  }, [shownKwic]);
 
   // Arrow keys step through occurrences, unless the user is typing in a field
   // or the key is part of a shortcut (e.g. Alt+← for browser Back).
@@ -114,7 +127,11 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
 
       {!error && shownKwic && (
         <div
+          ref={linesRef}
           style={{
+            position: 'relative',
+            maxHeight: LINES_MAX_HEIGHT,
+            overflowY: 'auto',
             padding: '12px 0',
             fontFamily: 'var(--font-mono)',
             fontSize: 14,
@@ -127,6 +144,7 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
             return (
               <div
                 key={line.line_num}
+                data-target-line={isTargetLine || undefined}
                 style={{
                   display: 'grid',
                   gridTemplateColumns: '4.5rem minmax(0, 1fr)',

@@ -2,6 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { getConnection } = require('#config/db');
+const { parsePositiveInt } = require('#utils/queryParams');
 
 async function fetchWords(client, { docId } = {}) {
   if (docId !== undefined) {
@@ -68,8 +69,8 @@ async function listWords(req, res) {
   let docId;
 
   if (doc_id !== undefined) {
-    docId = parseInt(doc_id, 10);
-    if (!Number.isInteger(docId) || docId <= 0) {
+    docId = parsePositiveInt(doc_id);
+    if (docId === null) {
       return res.status(400).json({ ok: false, error: 'doc_id must be a positive integer' });
     }
   }
@@ -100,8 +101,8 @@ async function getWordIndex(req, res) {
 
   let docId;
   if (doc_id !== undefined) {
-    docId = parseInt(doc_id, 10);
-    if (!Number.isInteger(docId) || docId <= 0) {
+    docId = parsePositiveInt(doc_id);
+    if (docId === null) {
       return res.status(400).json({ ok: false, error: 'doc_id must be a positive integer' });
     }
   }

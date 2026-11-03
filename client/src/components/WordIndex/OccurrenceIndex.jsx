@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
 import EmptyState from './EmptyState';
+import ErrorBanner from './ErrorBanner';
+import LoadingState from './LoadingState';
 import KWICViewer from './KWICViewer';
 
 const COL_GROUPS = [
@@ -77,15 +79,9 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
         </Group>
       </div>
 
-      {error && (
-        <div style={{ padding: 16, color: 'var(--vermilion)', fontSize: 14 }}>Error: {error}</div>
-      )}
+      {error && <ErrorBanner error={error} />}
 
-      {loading && (
-        <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--ink-soft)' }}>
-          <div className="eyebrow">Loading index…</div>
-        </div>
-      )}
+      {loading && <LoadingState label="Loading index…" />}
 
       {!loading && !error && occurrences.length === 0 && (
         <EmptyState

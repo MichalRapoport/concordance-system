@@ -4,6 +4,8 @@ import { Group, SegmentedControl, Text } from '@mantine/core';
 import { fetchKwic } from '../../api/kwicApi';
 import { getErrorMessage } from '../../api/documentsApi';
 import PaginationControls from '../PaginationControls';
+import ErrorBanner from './ErrorBanner';
+import LoadingState from './LoadingState';
 
 const CONTEXT_OPTIONS = ['1', '2', '3', '5'];
 
@@ -16,6 +18,15 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
   const [error, setError] = useState(null);
 
   const occurrence = occurrences[index];
+  // Hide the previous occurrence's lines while the next one is loading; a
+  // context-size change for the same occurrence keeps them (dimmed) instead.
+  const shownKwic =
+    kwic &&
+    occurrence &&
+    kwic.doc_id === occurrence.doc_id &&
+    kwic.token_order === occurrence.token_order
+      ? kwic
+      : null;
 
   useEffect(() => {
     if (!occurrence) return undefined;
@@ -40,9 +51,18 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
     return () => controller.abort();
   }, [occurrence, context]);
 
-  // Arrow keys step through occurrences, unless the user is typing in a field.
+  // Arrow keys step through occurrences, unless the user is typing in a field
+  // or the key is part of a shortcut (e.g. Alt+← for browser Back).
   useEffect(() => {
     const onKeyDown = (event) => {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
       if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       if (event.key === 'ArrowLeft' && index > 0) onIndexChange(index - 1);
       if (event.key === 'ArrowRight' && index < occurrences.length - 1) onIndexChange(index + 1);
@@ -90,11 +110,9 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
         </Group>
       </div>
 
-      {error && (
-        <div style={{ padding: 16, color: 'var(--vermilion)', fontSize: 14 }}>Error: {error}</div>
-      )}
+      {error && <ErrorBanner error={error} />}
 
-      {!error && kwic && (
+      {!error && shownKwic && (
         <div
           style={{
             padding: '12px 0',
@@ -104,8 +122,8 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
             transition: 'opacity 120ms',
           }}
         >
-          {kwic.lines.map((line) => {
-            const isTargetLine = line.line_num === kwic.target.line_num;
+          {shownKwic.lines.map((line) => {
+            const isTargetLine = line.line_num === shownKwic.line_num;
             return (
               <div
                 key={line.line_num}
@@ -148,11 +166,7 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
         </div>
       )}
 
-      {!error && !kwic && loading && (
-        <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--ink-soft)' }}>
-          <div className="eyebrow">Loading context…</div>
-        </div>
-      )}
+      {!error && !shownKwic && <LoadingState label="Loading context…" />}
 
       <div style={{ padding: '8px 20px', borderTop: '1px dashed var(--rule)' }}>
         <Text size="xs" c="dimmed">

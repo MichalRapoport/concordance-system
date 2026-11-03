@@ -5,6 +5,7 @@ const { getConnection, closePool } = require('#config/db');
 const { loadDocument } = require('#controllers/documentController');
 const { fetchWordOccurrences } = require('#controllers/wordController');
 const { fetchKwic } = require('#controllers/kwicController');
+const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
 
 let passed = 0,
   failed = 0;
@@ -54,9 +55,8 @@ async function run() {
     // --- default window: 2 lines before and after ---
     const kwic = await fetchKwic(client, { docId, tokenOrder: gamma.token_order });
     check(kwic !== null, 'fetchKwic returns a result for an existing occurrence');
-    check(kwic.target.word === 'gamma', 'target word is "gamma"');
-    check(kwic.target.line_num === gamma.line_num, 'target line matches the occurrence');
-    check(kwic.title === 'KWIC Song', 'result includes the document title');
+    check(kwic.line_num === gamma.line_num, 'target line matches the occurrence');
+    check(kwic.token_order === gamma.token_order, 'result echoes the requested token_order');
     check(kwic.lines.length === 5, 'default context returns 5 lines (2 + 1 + 2)');
     check(
       kwic.lines.map((l) => l.line_num).join(',') ===
@@ -88,6 +88,15 @@ async function run() {
     // --- unknown occurrence ---
     const missing = await fetchKwic(client, { docId, tokenOrder: 999999 });
     check(missing === null, 'unknown token_order returns null');
+
+    // --- strict query-param parsing ---
+    check(parsePositiveInt('5') === 5, 'parsePositiveInt accepts plain digits');
+    check(
+      ['0', '', '5abc', '1e3', '0x5', '-1', undefined].every((v) => parsePositiveInt(v) === null),
+      'parsePositiveInt rejects zero, empty and non-decimal input'
+    );
+    check(parseNonNegativeInt('0') === 0, 'parseNonNegativeInt accepts zero');
+    check(parseNonNegativeInt('') === null, 'parseNonNegativeInt rejects an empty string');
   } finally {
     await client.query('ROLLBACK');
     client.release();

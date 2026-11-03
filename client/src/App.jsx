@@ -72,11 +72,20 @@ export default function App() {
   }, []);
 
   return (
-    <Container size="lg" px={{ base: 'md', sm: 72 }} pb={40}>
+    <Container
+      size="lg"
+      px={{ base: 'md', sm: 72 }}
+      pb={40}
+      className={section === 'wordindex' ? 'fill-viewport' : undefined}
+    >
       <Masthead backendStatus={backendStatus} />
       <SectionNav section={section} onChange={setSection} />
 
-      <main key={section} style={{ paddingTop: 28 }}>
+      <main
+        key={section}
+        className={section === 'wordindex' ? 'fill-column' : undefined}
+        style={{ paddingTop: 28 }}
+      >
         {section === 'search' && (
           <>
             <SearchFilters filters={filters} facets={facets} onChange={setFilters} />

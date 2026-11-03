@@ -12,28 +12,28 @@ const MAX_CONTEXT = 10;
 // already has the occurrence's metadata from the word index, so only the
 // lines are returned.
 async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT }) {
-  const targetResult = await client.query(
-    'SELECT line_num FROM occurrences WHERE doc_id = $1 AND token_order = $2',
-    [docId, tokenOrder]
-  );
-
-  if (targetResult.rows.length === 0) return null;
-  const lineNum = targetResult.rows[0].line_num;
-
-  // LEFT JOIN keeps lines that hold no tokens (e.g. blank lines) in the window.
-  const linesResult = await client.query(
-    `SELECT line.line_num, occ.token_order, word.word_text
-       FROM document_lines line
+  // One round trip: the CTE finds the target line, then the window around it.
+  // LEFT JOINs keep lines that hold no tokens (e.g. blank lines). No rows
+  // means the occurrence does not exist, since the target line always matches.
+  const result = await client.query(
+    `WITH target AS (
+       SELECT line_num FROM occurrences WHERE doc_id = $1 AND token_order = $2
+     )
+     SELECT target.line_num AS target_line, line.line_num, occ.token_order, word.word_text
+       FROM target
+       JOIN document_lines line
+         ON line.doc_id = $1
+        AND line.line_num BETWEEN target.line_num - $3 AND target.line_num + $3
        LEFT JOIN occurrences occ ON occ.doc_id = line.doc_id AND occ.line_num = line.line_num
        LEFT JOIN words word ON word.id = occ.word_id
-      WHERE line.doc_id = $1
-        AND line.line_num BETWEEN $2 AND $3
       ORDER BY line.line_num, occ.token_order`,
-    [docId, lineNum - context, lineNum + context]
+    [docId, tokenOrder, context]
   );
 
+  if (result.rows.length === 0) return null;
+
   const lines = [];
-  for (const row of linesResult.rows) {
+  for (const row of result.rows) {
     let line = lines[lines.length - 1];
     if (!line || line.line_num !== row.line_num) {
       line = { line_num: row.line_num, tokens: [] };
@@ -48,7 +48,7 @@ async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT 
     }
   }
 
-  return { doc_id: docId, token_order: tokenOrder, line_num: lineNum, context, lines };
+  return { doc_id: docId, token_order: tokenOrder, line_num: result.rows[0].target_line, lines };
 }
 
 async function getKwic(req, res) {
@@ -62,14 +62,12 @@ async function getKwic(req, res) {
     return res.status(400).json({ ok: false, error: 'token_order must be a positive integer' });
   }
 
-  let context = DEFAULT_CONTEXT;
-  if (req.query.context !== undefined) {
-    context = parseNonNegativeInt(req.query.context);
-    if (context === null || context > MAX_CONTEXT) {
-      return res
-        .status(400)
-        .json({ ok: false, error: `context must be an integer between 0 and ${MAX_CONTEXT}` });
-    }
+  const context =
+    req.query.context === undefined ? DEFAULT_CONTEXT : parseNonNegativeInt(req.query.context);
+  if (context === null || context > MAX_CONTEXT) {
+    return res
+      .status(400)
+      .json({ ok: false, error: `context must be an integer between 0 and ${MAX_CONTEXT}` });
   }
 
   const client = await getConnection();
@@ -89,4 +87,4 @@ async function getKwic(req, res) {
   }
 }
 
-module.exports = { getKwic, fetchKwic, DEFAULT_CONTEXT, MAX_CONTEXT };
+module.exports = { getKwic, fetchKwic };

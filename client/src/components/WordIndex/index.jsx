@@ -7,7 +7,7 @@ export default function WordIndex({ reloadKey }) {
   const [selectedWord, setSelectedWord] = useState(null);
 
   return (
-    <div>
+    <div className="fill-column">
       <div className="eyebrow reveal" style={{ '--i': 1, marginBottom: 16 }}>
         {selectedWord ? (
           <span>Word index</span>
@@ -18,6 +18,7 @@ export default function WordIndex({ reloadKey }) {
 
       {selectedWord ? (
         <OccurrenceIndex
+          key={selectedWord}
           word={selectedWord}
           docId={undefined}
           onBack={() => setSelectedWord(null)}

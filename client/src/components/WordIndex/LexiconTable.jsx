@@ -1,14 +1,13 @@
 import axios from 'axios';
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { ActionIcon, Badge, Button, Group, Table, Text, TextInput, Tooltip } from '@mantine/core';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ActionIcon, Badge, Group, Table, Text, TextInput, Tooltip } from '@mantine/core';
 import { Search, X } from 'lucide-react';
 import EmptyState from './EmptyState';
+import ErrorBanner from './ErrorBanner';
+import LoadingState from './LoadingState';
 import PaginationControls from '../PaginationControls';
 
 const PAGE_SIZE = 50;
-// Viewport height minus the masthead, tabs, filter row and footer above/below
-// the table, so the page itself never scrolls; never shorter than ~6 rows.
-const TABLE_MAX_HEIGHT = 'max(220px, calc(100vh - 470px))';
 
 export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
   const [words, setWords]     = useState([]);
@@ -25,6 +24,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
       const params = docId ? { doc_id: docId } : {};
       const { data } = await axios.get('/api/words', { params });
       setWords(data.words ?? []);
+      setPage(0);
     } catch (err) {
       setError(err.response?.data?.error || err.message);
     } finally {
@@ -34,38 +34,30 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
 
   useEffect(() => { fetchWords(); }, [fetchWords]);
 
-  const visible = filter
-    ? words.filter((w) => w.word_text.startsWith(filter.toLowerCase()))
-    : words;
+  const visible = useMemo(
+    () => (filter ? words.filter((w) => w.word_text.startsWith(filter.toLowerCase())) : words),
+    [words, filter]
+  );
 
   const pageCount = Math.ceil(visible.length / PAGE_SIZE);
   const pageStart = page * PAGE_SIZE;
-  const pageWords = visible.slice(pageStart, pageStart + PAGE_SIZE);
+  const pageWords = useMemo(
+    () => visible.slice(pageStart, pageStart + PAGE_SIZE),
+    [visible, pageStart]
+  );
 
-  // A new filter or a reloaded word list starts again from the first page.
-  useEffect(() => { setPage(0); }, [filter, words]);
+  // A new filter starts again from the first page (as does a reload, above).
+  const changeFilter = (value) => {
+    setFilter(value);
+    setPage(0);
+  };
 
-  // Each page starts at the top of the scroll container, not mid-way down.
-  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [page]);
+  // Each new page or filter result starts at the top of the scroll region.
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [pageWords]);
 
-  if (loading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '56px 16px', color: 'var(--ink-soft)' }}>
-        <div className="eyebrow">Loading word list…</div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState label="Loading word list…" />;
 
-  if (error) {
-    return (
-      <div style={{ padding: 16, border: '1px solid var(--vermilion)', background: 'var(--vermilion-wash)' }}>
-        <div style={{ fontSize: 14, color: 'var(--vermilion)', marginBottom: 8 }}>
-          Failed to load words: {error}
-        </div>
-        <Button size="xs" variant="outline" color="red" onClick={fetchWords}>Retry</Button>
-      </div>
-    );
-  }
+  if (error) return <ErrorBanner error={error} onRetry={fetchWords} />;
 
   if (words.length === 0) {
     return (
@@ -78,7 +70,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
   }
 
   return (
-    <div className="sheet reveal" style={{ '--i': 2, padding: 0 }}>
+    <div className="sheet reveal fill-column" style={{ '--i': 2, padding: 0 }}>
       <div style={{ padding: '16px 20px', borderBottom: '1px dashed var(--rule)' }}>
         <Group gap="sm" wrap="nowrap">
           <TextInput
@@ -89,7 +81,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
               filter
                 ? (
                   <Tooltip label="Clear">
-                    <ActionIcon size="xs" variant="subtle" color="dark" onClick={() => setFilter('')}>
+                    <ActionIcon size="xs" variant="subtle" color="dark" onClick={() => changeFilter('')}>
                       <X size={12} />
                     </ActionIcon>
                   </Tooltip>
@@ -97,7 +89,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
                 : null
             }
             value={filter}
-            onChange={(e) => setFilter(e.currentTarget.value)}
+            onChange={(e) => changeFilter(e.currentTarget.value)}
             style={{ maxWidth: 240 }}
           />
           <Text size="sm" c="dimmed" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
@@ -114,7 +106,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
           description="Try a shorter prefix or clear the filter"
         />
       ) : (
-        <div ref={scrollRef} style={{ maxHeight: TABLE_MAX_HEIGHT, overflowY: 'auto' }}>
+        <div ref={scrollRef} className="scroll-region" style={{ '--scroll-min': '220px' }}>
           <Table striped highlightOnHover withRowBorders={false} fz="sm" verticalSpacing={6} stickyHeader>
             <Table.Thead style={{ background: 'var(--surface)' }}>
               <Table.Tr>

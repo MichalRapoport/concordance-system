@@ -615,3 +615,31 @@ body::after {
     transition-duration: 1ms !important;
   }
 }
+
+/* ---------- Viewport-filling layout (word index) ---------- */
+/* The page itself never scrolls: the shell is exactly one viewport tall and
+   the height left over flows down a chain of .fill-column flex boxes into a
+   single .scroll-region, whatever height the headers above it wrap to. */
+
+.fill-viewport {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.fill-viewport > * {
+  flex-shrink: 0;
+}
+
+.fill-column {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.scroll-region {
+  flex: 0 1 auto;
+  min-height: var(--scroll-min, 160px);
+  overflow: auto;
+}

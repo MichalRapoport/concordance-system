@@ -17,7 +17,7 @@ function NavButton({ icon: Icon, title, disabled, onClick }) {
 }
 
 // Generic first/prev/next/last navigation over `total` items; `index` is zero-based.
-export default function PaginationControls({ index, total, onChange, label = 'occurrence' }) {
+export default function PaginationControls({ index, total, onChange, label = 'item' }) {
   const atStart = index <= 0;
   const atEnd = index >= total - 1;
   const go = (next) => onChange(Math.min(Math.max(next, 0), total - 1));

@@ -23,7 +23,6 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
   useEffect(() => {
     setLoading(true);
     setError(null);
-    setKwicIndex(0);
     const params = docId ? { doc_id: docId } : {};
     axios
       .get(`/api/words/${encodeURIComponent(word)}/index`, { params })
@@ -32,13 +31,15 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
       .finally(() => setLoading(false));
   }, [word, docId]);
 
+  const hasResults = !loading && !error && occurrences.length > 0;
+
   const openInContext = (i) => {
     setKwicIndex(i);
     setView('context');
   };
 
   return (
-    <div className="sheet reveal" style={{ '--i': 2, padding: 0 }}>
+    <div className="sheet reveal fill-column" style={{ '--i': 2, padding: 0 }}>
       <div style={{ padding: '16px 20px', borderBottom: '1px dashed var(--rule)' }}>
         <Group gap="md" align="center">
           <Button
@@ -64,7 +65,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
               </div>
             )}
           </div>
-          {!loading && occurrences.length > 0 && (
+          {hasResults && (
             <SegmentedControl
               size="xs"
               ml="auto"
@@ -91,14 +92,14 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
         />
       )}
 
-      {!loading && !error && occurrences.length > 0 && view === 'context' && (
+      {hasResults && view === 'context' && (
         <KWICViewer occurrences={occurrences} index={kwicIndex} onIndexChange={setKwicIndex} />
       )}
 
-      {!loading && !error && occurrences.length > 0 && view === 'table' && (
+      {hasResults && view === 'table' && (
         <>
-          <div style={{ overflowX: 'auto' }}>
-            <Table fz="sm" withRowBorders={false} striped>
+          <div className="scroll-region">
+            <Table fz="sm" withRowBorders={false} striped stickyHeader>
               <Table.Thead style={{ background: 'var(--surface)' }}>
                 <Table.Tr>
                   <Table.Th style={{ color: 'var(--ink-soft)' }}>Document</Table.Th>

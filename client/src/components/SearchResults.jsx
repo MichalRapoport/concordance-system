@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Button, Loader } from '@mantine/core';
+import { ActionIcon, Alert, Button, Loader, Tooltip } from '@mantine/core';
 import { AlertCircle, FileUp, Trash2 } from 'lucide-react';
 import { styles as iconStyles } from './actionIconStyles';
-import { deleteDocument } from '../api/documents';
+import { deleteDocument, getErrorMessage } from '../api/documents';
 import NoResults from './NoResults';
 import { hasActiveFilters } from '../search/searchFilters';
 import { pluralize } from '../utils/format';
@@ -63,13 +63,17 @@ function SkeletonRows() {
 // the ranking reads at a glance.
 function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const stagger = { '--i': Math.min(index, MAX_STAGGER) };
 
   async function handleDelete() {
     setDeleting(true);
+    setDeleteError(null);
     try {
       await deleteDocument(doc.id);
       onDelete?.();
+    } catch (error) {
+      setDeleteError(getErrorMessage(error, 'Failed to delete document'));
     } finally {
       setDeleting(false);
     }
@@ -96,14 +100,16 @@ function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
           <span className="match-count">{doc.match_count ?? 0}</span>
         </div>
       )}
-      <ActionIcon
-        {...iconStyles.deleteAction}
-        loading={deleting}
-        onClick={handleDelete}
-        aria-label="Delete document"
-      >
-        <Trash2 size={13} />
-      </ActionIcon>
+      <Tooltip label={deleteError} opened={Boolean(deleteError)} color="red" withArrow>
+        <ActionIcon
+          {...iconStyles.deleteAction}
+          loading={deleting}
+          onClick={handleDelete}
+          aria-label="Delete document"
+        >
+          <Trash2 size={13} />
+        </ActionIcon>
+      </Tooltip>
     </div>
   );
 }

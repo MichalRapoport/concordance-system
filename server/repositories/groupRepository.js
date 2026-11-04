@@ -36,6 +36,11 @@ async function deleteGroup(client, { groupId }) {
   return result.rowCount > 0;
 }
 
+async function groupExists(client, { groupId }) {
+  const result = await client.query('SELECT 1 FROM word_groups WHERE id = $1', [groupId]);
+  return result.rowCount > 0;
+}
+
 async function addWordToGroup(client, { groupId, wordText }) {
   const wordResult = await client.query(
     'SELECT id FROM words WHERE word_text = $1',
@@ -59,4 +64,4 @@ async function removeWordFromGroup(client, { groupId, wordId }) {
   return result.rowCount > 0;
 }
 
-module.exports = { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup };
+module.exports = { fetchGroups, createGroup, deleteGroup, groupExists, addWordToGroup, removeWordFromGroup };

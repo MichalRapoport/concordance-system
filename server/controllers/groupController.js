@@ -58,7 +58,7 @@ async function removeGroup(req, res) {
 
 async function postWordToGroup(req, res) {
   const { group_id, word_text } = req.body || {};
-  const groupId = parsePositiveInt(group_id);
+  const groupId = parsePositiveInt(String(group_id ?? ''));
   if (groupId === null) {
     return res.status(400).json({ ok: false, error: 'group_id must be a positive integer' });
   }

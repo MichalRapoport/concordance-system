@@ -1,24 +1,16 @@
 'use strict';
 
-const { getConnection } = require('#config/db');
+const { query } = require('#config/db');
 const repo = require('#repositories/wordRepository');
 
+const pool = { query };
+
 async function listWords({ docId } = {}) {
-  const client = await getConnection();
-  try {
-    return await repo.fetchWords(client, { docId });
-  } finally {
-    client.release();
-  }
+  return repo.fetchWords(pool, { docId });
 }
 
 async function getWordIndex({ wordText, docId } = {}) {
-  const client = await getConnection();
-  try {
-    return await repo.fetchWordOccurrences(client, { wordText, docId });
-  } finally {
-    client.release();
-  }
+  return repo.fetchWordOccurrences(pool, { wordText, docId });
 }
 
 module.exports = { listWords, getWordIndex };

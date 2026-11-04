@@ -103,7 +103,7 @@ async function run() {
       publication_year: 2015,
     });
 
-    const search = async (params) => findDocuments(parseSearchFilters(params), client);
+    const search = async (params) => findDocuments(client, parseSearchFilters(params));
     const searchIds = async (params) => (await search(params)).map((row) => row.id);
 
     check(

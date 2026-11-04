@@ -4,7 +4,7 @@ const { getConnection, closePool } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { fetchWordOccurrences } = require('#repositories/wordRepository');
 const { fetchKwic } = require('#repositories/kwicRepository');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
+const { parseNonNegativeInt, parsePositiveInt } = require('#utils/validation');
 
 let passed = 0,
   failed = 0;

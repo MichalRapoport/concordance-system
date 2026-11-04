@@ -1,24 +1,23 @@
 'use strict';
 
 const { ValidationError } = require('#utils/errors');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
+const { KWIC } = require('#utils/constants');
+const { parseNonNegativeInt, requirePositiveInt } = require('#utils/validation');
 const kwicService = require('#services/kwicService');
-const { DEFAULT_CONTEXT } = require('#repositories/kwicRepository');
 
-const MAX_CONTEXT = 10;
+function readContext(raw) {
+  if (raw === undefined) return KWIC.DEFAULT_CONTEXT;
+  const context = parseNonNegativeInt(raw);
+  if (context === null || context > KWIC.MAX_CONTEXT) {
+    throw new ValidationError(`context must be an integer between 0 and ${KWIC.MAX_CONTEXT}`);
+  }
+  return context;
+}
 
 async function getKwic(req, res) {
-  const docId = parsePositiveInt(req.query.doc_id);
-  if (docId === null) throw new ValidationError('doc_id must be a positive integer');
-  const tokenOrder = parsePositiveInt(req.query.token_order);
-  if (tokenOrder === null) throw new ValidationError('token_order must be a positive integer');
-
-  const context =
-    req.query.context === undefined ? DEFAULT_CONTEXT : parseNonNegativeInt(req.query.context);
-  if (context === null || context > MAX_CONTEXT) {
-    throw new ValidationError(`context must be an integer between 0 and ${MAX_CONTEXT}`);
-  }
-
+  const docId = requirePositiveInt(req.query.doc_id, 'doc_id');
+  const tokenOrder = requirePositiveInt(req.query.token_order, 'token_order');
+  const context = readContext(req.query.context);
   const kwic = await kwicService.getKwic({ docId, tokenOrder, context });
   res.json({ ok: true, ...kwic });
 }

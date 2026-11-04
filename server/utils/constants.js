@@ -9,4 +9,19 @@ const PG_ERRORS = {
   GENERATED_COLUMN: '428C9',
 };
 
-module.exports = { PG_ERRORS };
+// Must match the VARCHAR sizes and CHECKs in db/schema.sql.
+const LIMITS = Object.freeze({
+  NAME_MAX_LENGTH: 255, // word_groups.group_name, words.word_text
+  WORD_QUERY_MAX_LENGTH: 200,
+  PUBLICATION_YEAR_MIN: 0, // chk_documents_publication_year; the max is the current year
+});
+
+const KWIC = Object.freeze({
+  DEFAULT_CONTEXT: 2,
+  MAX_CONTEXT: 10,
+});
+
+// Document columns the search filters match with a case-insensitive substring.
+const TEXT_FILTER_COLUMNS = Object.freeze(['title', 'author', 'composer', 'performer', 'album']);
+
+module.exports = { PG_ERRORS, LIMITS, KWIC, TEXT_FILTER_COLUMNS };

@@ -1,8 +1,6 @@
 'use strict';
 
-const defaultDb = require('#config/db');
-
-const TEXT_FILTER_COLUMNS = ['title', 'author', 'composer', 'performer', 'album'];
+const { TEXT_FILTER_COLUMNS } = require('#utils/constants');
 
 const RESULT_COLUMNS = [
   'id', 'file_name', 'title', 'author', 'composer', 'performer',
@@ -53,7 +51,7 @@ function buildSearchQuery(filters) {
   return { text, values };
 }
 
-async function findDocuments(filters, db = defaultDb) {
+async function findDocuments(db, filters) {
   const { text, values } = buildSearchQuery(filters);
   const result = await db.query(text, values);
   return result.rows;
@@ -64,7 +62,7 @@ const distinctValues = (column) =>
       FROM documents
      WHERE ${column} IS NOT NULL AND btrim(${column}) <> '') AS ${column}`;
 
-async function getSearchFacets(db = defaultDb) {
+async function getSearchFacets(db) {
   const result = await db.query(
     `SELECT ${[...TEXT_FILTER_COLUMNS, 'genre'].map(distinctValues).join(',\n            ')},
             (SELECT min(publication_year) FROM documents) AS min_year,
@@ -74,4 +72,4 @@ async function getSearchFacets(db = defaultDb) {
   return { ...textValues, genres: genre, years: { min: minYear, max: maxYear } };
 }
 
-module.exports = { TEXT_FILTER_COLUMNS, buildSearchQuery, findDocuments, getSearchFacets };
+module.exports = { buildSearchQuery, findDocuments, getSearchFacets };

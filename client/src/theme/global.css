@@ -340,6 +340,24 @@ body::after {
   transform: scaleY(1);
 }
 
+/* Clickable rows in the word-group lists; an inline background (selected/added) wins over hover. */
+.pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--rule);
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.pick-row:hover {
+  background: rgba(249, 220, 211, 0.45);
+}
+
+.pick-row--word:hover {
+  background: var(--vermilion-wash);
+}
+
 .entry-num {
   font-family: var(--font-mono);
   font-size: 12px;

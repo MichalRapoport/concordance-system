@@ -19,16 +19,10 @@ export const styles = {
     padding: '10px 14px',
     borderBottom: '1px dashed var(--rule)',
   },
-  groupRow: (isSelected, isHovered) => ({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  groupRow: (isSelected) => ({
     padding: '10px 14px',
-    borderBottom: '1px dashed var(--rule)',
     borderLeft: `3px solid ${isSelected ? 'var(--vermilion)' : 'transparent'}`,
-    background: isSelected ? 'var(--vermilion-wash)' : isHovered ? 'rgba(249, 220, 211, 0.45)' : 'transparent',
-    cursor: 'pointer',
-    transition: 'background 150ms',
+    background: isSelected ? 'var(--vermilion-wash)' : undefined,
   }),
   groupRowName: {
     minWidth: 0,
@@ -47,7 +41,7 @@ export const styles = {
     flexDirection: 'column',
     gap: 20,
   },
-  groupDetailPanel: {
+  detailPanel: {
     padding: '20px 24px',
   },
   groupDetailLabel: {
@@ -70,8 +64,5 @@ export const styles = {
     fontFamily: 'var(--font-mono)',
     color: 'var(--vermilion)',
     borderColor: 'var(--vermilion)',
-  },
-  groupSelectPanel: {
-    padding: '20px 24px',
   },
 };

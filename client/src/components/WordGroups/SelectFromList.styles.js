@@ -12,15 +12,9 @@ export const styles = {
     color: 'var(--ink-soft)',
     fontSize: 13,
   },
-  selectWordRow: (isAdded, isHovered) => ({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  selectWordRow: (isAdded) => ({
     padding: '7px 14px',
-    borderBottom: '1px dashed var(--rule)',
-    cursor: 'pointer',
-    transition: 'background 150ms',
-    background: isAdded ? 'rgba(195, 57, 26, 0.06)' : isHovered ? 'var(--vermilion-wash)' : 'transparent',
+    background: isAdded ? 'rgba(195, 57, 26, 0.06)' : undefined,
   }),
   selectWordText: (isAdded) => ({
     fontFamily: 'var(--font-mono)',

@@ -1,6 +1,6 @@
 'use strict';
 
-const { query } = require('#config/db');
+const defaultDb = require('#config/db');
 
 const TEXT_FILTER_COLUMNS = ['title', 'author', 'composer', 'performer', 'album'];
 
@@ -8,8 +8,6 @@ const RESULT_COLUMNS = [
   'id', 'file_name', 'title', 'author', 'composer', 'performer',
   'album', 'publication_year', 'genre', 'upload_date',
 ];
-
-const pool = { query };
 
 function escapeLikePattern(text) {
   return text.replace(/[\\%_]/g, '\\$&');
@@ -55,7 +53,7 @@ function buildSearchQuery(filters) {
   return { text, values };
 }
 
-async function findDocuments(filters, db = pool) {
+async function findDocuments(filters, db = defaultDb) {
   const { text, values } = buildSearchQuery(filters);
   const result = await db.query(text, values);
   return result.rows;
@@ -66,7 +64,7 @@ const distinctValues = (column) =>
       FROM documents
      WHERE ${column} IS NOT NULL AND btrim(${column}) <> '') AS ${column}`;
 
-async function getSearchFacets(db = pool) {
+async function getSearchFacets(db = defaultDb) {
   const result = await db.query(
     `SELECT ${[...TEXT_FILTER_COLUMNS, 'genre'].map(distinctValues).join(',\n            ')},
             (SELECT min(publication_year) FROM documents) AS min_year,

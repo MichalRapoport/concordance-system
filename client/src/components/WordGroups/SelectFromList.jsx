@@ -2,6 +2,7 @@ import axios from 'axios';
 import { useState, useEffect, useMemo } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
+import { fetchWords } from '../../api/words';
 import { styles } from './SelectFromList.styles';
 
 const MAX_RESULTS = 30;
@@ -10,16 +11,14 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
   const [allWords, setAllWords] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [hoveredWordId, setHoveredWordId] = useState(null);
 
   const addedIds = new Set(groupWords.map((word) => word.word_id));
 
   // The corpus word list is fetched once; each keystroke only filters it locally.
   useEffect(() => {
     const controller = new AbortController();
-    axios
-      .get('/api/words', { signal: controller.signal })
-      .then(({ data }) => setAllWords(data.words ?? []))
+    fetchWords({ signal: controller.signal })
+      .then(setAllWords)
       .catch((err) => {
         if (!axios.isCancel(err)) setAllWords([]);
       })
@@ -61,9 +60,8 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
             return (
               <div
                 key={word.word_id}
-                style={styles.selectWordRow(isAdded, hoveredWordId === word.word_id)}
-                onMouseEnter={() => setHoveredWordId(word.word_id)}
-                onMouseLeave={() => setHoveredWordId(null)}
+                className="pick-row pick-row--word"
+                style={styles.selectWordRow(isAdded)}
                 onClick={toggle}
               >
                 <Text size="sm" style={styles.selectWordText(isAdded)}>

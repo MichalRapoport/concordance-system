@@ -1,15 +1,6 @@
 /* Find by position. Every animation here is a CSS animation or transition, so
    the global prefers-reduced-motion rule in theme/global.css switches them off. */
 
-.pf-label {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
 /* ---------- Form ---------- */
 
 .pf-form-top {
@@ -29,39 +20,18 @@
   white-space: nowrap;
 }
 
-.pf-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  color: var(--vermilion);
-  font-size: 14px;
-  animation: rise 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
 /* ---------- Empty state ---------- */
 
 .pf-empty {
   margin-top: 28px;
-  padding: 40px 24px;
   border: 1.5px dashed var(--ink-soft);
   background:
     repeating-linear-gradient(-45deg, transparent 0 10px, rgba(29, 25, 18, 0.025) 10px 20px),
     var(--paper);
-  text-align: center;
-}
-
-.pf-empty p {
-  max-width: 46ch;
-  margin: 6px auto 14px;
-  color: var(--ink-soft);
-  font-size: 14px;
 }
 
 .pf-empty-glyph {
   font-family: var(--font-display);
-  font-size: 2.5rem;
-  line-height: 1;
   color: var(--vermilion);
   animation: pulse 2.4s ease-in-out infinite;
 }
@@ -279,15 +249,15 @@
     transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.pf-coord[data-active] .field-label {
+  color: var(--vermilion);
+}
+
 .pf-coord[data-active] {
   border-color: var(--ink);
   background: var(--surface);
   box-shadow: var(--hard-shadow);
   transform: translate(-2px, -2px);
-}
-
-.pf-coord[data-active] .pf-label {
-  color: var(--vermilion);
 }
 
 .pf-coord-values {

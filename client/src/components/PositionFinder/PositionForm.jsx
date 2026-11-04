@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Button, NumberInput, SegmentedControl, Select } from '@mantine/core';
 import { Search } from 'lucide-react';
 import { POSITION_MODES, modeTitle } from '../../search/positionModes';
@@ -39,6 +40,10 @@ export default function PositionForm({
 }) {
   const [aLabel, bLabel] = POSITION_MODES[mode].labels;
   const [aMax, bMax] = fieldMaxima(bounds, mode, fields.a);
+  const documentOptions = useMemo(
+    () => documents.map((doc) => ({ value: String(doc.id), label: doc.title || doc.file_name })),
+    [documents]
+  );
 
   const numberField = (key, label, max, extra = {}) => (
     <div className="filter-cell" ref={(el) => (cellRefs.current[key] = el)}>
@@ -74,20 +79,17 @@ export default function PositionForm({
           <Select
             label="Text"
             placeholder={documents.length ? 'Choose a text' : 'No texts loaded yet'}
-            data={documents.map((doc) => ({
-              value: String(doc.id),
-              label: doc.title || doc.file_name,
-            }))}
+            data={documentOptions}
             value={docId}
             onChange={onDocChange}
             searchable
             nothingFoundMessage="No matching text"
             allowDeselect={false}
-            classNames={{ label: 'pf-label' }}
+            classNames={{ label: 'field-label' }}
           />
         </div>
         <div>
-          <div className="pf-label" style={{ marginBottom: 4 }}>
+          <div className="field-label" style={{ marginBottom: 4 }}>
             Count by
           </div>
           <SegmentedControl data={MODE_OPTIONS} value={mode} onChange={onModeChange} />

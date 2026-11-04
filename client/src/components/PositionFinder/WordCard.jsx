@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { POSITION_MODES, coordsOf, modeTitle } from '../../search/positionModes';
+import { POSITION_MODES, labelledCoords, modeTitle } from '../../search/positionModes';
 
 // A number that rolls in from below when it grows and from above when it
 // shrinks, like an odometer. Keying the inner span by value restarts the
@@ -22,7 +22,7 @@ function Tick({ value }) {
 function Coordinates({ title, active, items }) {
   return (
     <div className="pf-coord" data-active={active || undefined}>
-      <div className="pf-label">{title}</div>
+      <div className="field-label">{title}</div>
       <div className="pf-coord-values">
         {items.map(([label, value]) => (
           <div key={label}>
@@ -45,7 +45,7 @@ export default function WordCard({ target, mode, totalWords }) {
   return (
     <div className="pf-card">
       <div>
-        <div className="pf-label">Word</div>
+        <div className="field-label">Word</div>
         <div className="pf-word" key={target.token_order} aria-live="polite">
           {[...target.text].map((letter, i) => (
             <span key={i} style={{ '--i': i }}>
@@ -62,15 +62,12 @@ export default function WordCard({ target, mode, totalWords }) {
       </div>
 
       <div className="pf-coords">
-        {Object.entries(POSITION_MODES).map(([key, { labels, wordKey }]) => (
+        {Object.entries(POSITION_MODES).map(([key, { wordKey }]) => (
           <Coordinates
             key={key}
             title={modeTitle(key)}
             active={mode === key}
-            items={[
-              ...labels.map((label, i) => [label, coordsOf(key, target)[i]]),
-              ['Word', target[wordKey]],
-            ]}
+            items={[...labelledCoords(key, target), ['Word', target[wordKey]]]}
           />
         ))}
       </div>

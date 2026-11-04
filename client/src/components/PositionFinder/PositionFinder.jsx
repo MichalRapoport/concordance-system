@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Button, Collapse, Group, Switch } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
-import { AlertCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useDocumentList } from '../../hooks/useDocumentList';
 import { usePosition, usePositionBounds } from '../../hooks/usePosition';
 import PositionForm from './PositionForm';
-import { POSITION_MODES, coordsOf } from '../../search/positionModes';
+import { POSITION_MODES, coordsOf, labelledCoords } from '../../search/positionModes';
+import { pluralize } from '../../utils/format';
+import EmptyState from '../WordIndex/EmptyState';
+import ErrorBanner from '../WordIndex/ErrorBanner';
 import WordStrip from './WordStrip';
 import WordCard from './WordCard';
 import ContextLines from './ContextLines';
@@ -38,8 +41,15 @@ function shake(el) {
 }
 
 function unitTitle(result) {
-  const coords = coordsOf(result.mode, result.unit);
-  return POSITION_MODES[result.mode].labels.map((label, i) => `${label} ${coords[i]}`).join(' · ');
+  return labelledCoords(result.mode, result.unit)
+    .map(([label, value]) => `${label} ${value}`)
+    .join(' · ');
+}
+
+// The inputs that lead back to `target`, or to the unit when no word is picked.
+function fieldsFor(mode, unit, target) {
+  const [a, b] = coordsOf(mode, target ?? unit);
+  return { a, b, word: target ? target[POSITION_MODES[mode].wordKey] : '' };
 }
 
 function unitKey(result) {
@@ -73,24 +83,11 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
     result?.target ||
     null;
 
-  // Pick the first text by default, and drop a text that has been deleted.
+  // Keep the inputs in step with a new result, so they always show what the
+  // user would type to get back here. Local steps update them in selectToken.
   useEffect(() => {
-    if (documents.length === 0) return;
-    if (!docId || !documents.some((doc) => String(doc.id) === docId)) {
-      setDocId(String(documents[0].id));
-      setRequest(null);
-      setLocalError(null);
-      setFields(EMPTY_FIELDS);
-    }
-  }, [documents, docId]);
-
-  // Keep the inputs in step with what is shown, so stepping word by word
-  // updates the coordinates the user would type to get back here.
-  useEffect(() => {
-    if (!result) return;
-    const [a, b] = coordsOf(result.mode, target ?? result.unit);
-    setFields({ a, b, word: target ? target[POSITION_MODES[result.mode].wordKey] : '' });
-  }, [result, target]);
+    if (result) setFields(fieldsFor(result.mode, result.unit, result.target));
+  }, [result]);
 
   // Point at the field that is out of range.
   useEffect(() => {
@@ -111,19 +108,21 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
       a: fields.a,
       b: fields.b,
       word: fields.word === '' ? null : fields.word,
-      direction: 'none',
     });
   };
 
   // Selects a word: locally when it is in the shown unit, otherwise by
   // fetching its unit. While that fetch is in flight further steps are
   // ignored, so a held arrow key cannot keep aborting it; it pauses at the
-  // unit boundary for one round trip and then carries on.
-  const selectToken = (tokenOrder, direction = 'none') => {
+  // unit boundary for one round trip and then carries on. `direction` slides
+  // a newly fetched unit in from that side.
+  const selectToken = (tokenOrder, direction) => {
     if (isLoading) return;
     setLocalError(null);
-    if (tokens.some((t) => t.token_order === tokenOrder)) {
+    const token = tokens.find((t) => t.token_order === tokenOrder);
+    if (token) {
       setSelection({ result, order: tokenOrder });
+      setFields(fieldsFor(result.mode, result.unit, token));
     } else {
       setRequest({ docId: result.doc_id, mode: result.mode, tokenOrder, direction });
     }
@@ -133,8 +132,8 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   const last = tokens[tokens.length - 1]?.token_order;
   const canPrevWord = target ? target.token_order > 1 : tokens.length > 0;
   const canNextWord = target ? target.token_order < result.total_words : tokens.length > 0;
-  const canPrevUnit = tokens.length > 0 && first > 1;
-  const canNextUnit = tokens.length > 0 && last < (result?.total_words ?? 0);
+  const canPrevUnit = first > 1;
+  const canNextUnit = last < result?.total_words;
 
   const stepWord = (delta) => {
     if (delta < 0 && !canPrevWord) return false;
@@ -167,12 +166,7 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
     setLocalError(null);
     if (target) {
       // Same word, other coordinate system: the line becomes its sentence.
-      setRequest({
-        docId: result.doc_id,
-        mode: nextMode,
-        tokenOrder: target.token_order,
-        direction: 'none',
-      });
+      setRequest({ docId: result.doc_id, mode: nextMode, tokenOrder: target.token_order });
     } else {
       setRequest(null);
       setFields(EMPTY_FIELDS);
@@ -186,11 +180,24 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
     setFields(EMPTY_FIELDS);
   };
 
+  // Pick the first text by default, and move off a text that was deleted.
+  // Adjusting state while rendering (not in an effect) avoids a frame that
+  // shows the old text's inputs.
+  if (documents.length > 0 && !documents.some((doc) => String(doc.id) === docId)) {
+    changeDocument(String(documents[0].id));
+  }
+
   const fieldsMatchResult =
     result &&
     result.mode === mode &&
     coordsOf(mode, result.unit).join() === [fields.a, fields.b].join();
   const unitName = POSITION_MODES[result?.mode ?? mode].unit;
+  const navigation = [
+    [ChevronsLeft, `Previous ${unitName}`, '↑', canPrevUnit, () => stepUnit(-1)],
+    [ChevronLeft, 'Previous word', '←', canPrevWord, () => stepWord(-1)],
+    [ChevronRight, 'Next word', '→', canNextWord, () => stepWord(1)],
+    [ChevronsRight, `Next ${unitName}`, '↓', canNextUnit, () => stepUnit(1)],
+  ];
 
   return (
     <div>
@@ -216,45 +223,37 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
         cellRefs={cellRefs}
       />
 
-      {error && (
-        <div className="pf-error" role="alert" key={`${error.field}:${error.message}`}>
-          <AlertCircle size={15} />
-          {error.message}
-        </div>
-      )}
-
-      {documentsError && (
-        <div className="pf-error" role="alert">
-          <AlertCircle size={15} />
-          {documentsError}
-        </div>
-      )}
+      {error && <ErrorBanner error={error.message} />}
+      {documentsError && <ErrorBanner error={documentsError} />}
 
       {!result && !documentsError && documents.length === 0 && (
         <div className="pf-empty reveal" style={{ '--i': 3 }}>
-          <div className="pf-empty-glyph">¶</div>
-          <div className="display" style={{ fontSize: '1.4rem' }}>
-            No texts to search yet
-          </div>
-          <p>Load a text first, then come back to look up its words by position.</p>
-          {onAddDocument && (
-            <Button variant="outline" color="dark" radius={0} onClick={onAddDocument}>
-              Add a text
-            </Button>
-          )}
+          <EmptyState
+            icon={<span className="pf-empty-glyph">¶</span>}
+            title="No texts to search yet"
+            description="Load a text first, then come back to look up its words by position."
+          >
+            {onAddDocument && (
+              <Button variant="outline" color="dark" radius={0} onClick={onAddDocument}>
+                Add a text
+              </Button>
+            )}
+          </EmptyState>
         </div>
       )}
 
       {!result && documents.length > 0 && (
         <div className="pf-empty reveal" style={{ '--i': 3 }}>
-          <div className="pf-empty-glyph">¶</div>
-          <div className="display" style={{ fontSize: '1.4rem' }}>
-            Pick a position, press Find
-          </div>
-          <p>
-            Leave <em>Word</em> empty to see the whole {POSITION_MODES[mode].unit}, then click any
-            word, or step through the text with <Kbd>←</Kbd> <Kbd>→</Kbd>.
-          </p>
+          <EmptyState
+            icon={<span className="pf-empty-glyph">¶</span>}
+            title="Pick a position, press Find"
+            description={
+              <>
+                Leave <em>Word</em> empty to see the whole {POSITION_MODES[mode].unit}, then click
+                any word, or step through the text with <Kbd>←</Kbd> <Kbd>→</Kbd>.
+              </>
+            }
+          />
         </div>
       )}
 
@@ -265,51 +264,24 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
             <div>
               <div className="pf-unit-title display">{unitTitle(result)}</div>
               <div className="eyebrow" style={{ marginTop: 2 }}>
-                {tokens.length} {tokens.length === 1 ? 'word' : 'words'}
+                {pluralize(tokens.length, 'word')}
                 {!target && tokens.length > 0 && ' · click a word to select it'}
               </div>
             </div>
             <Group gap={4} wrap="nowrap">
-              <ActionIcon
-                variant="subtle"
-                color="dark"
-                title={`Previous ${unitName} (↑)`}
-                aria-label={`Previous ${unitName}`}
-                disabled={!canPrevUnit}
-                onClick={() => stepUnit(-1)}
-              >
-                <ChevronsLeft size={17} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="dark"
-                title="Previous word (←)"
-                aria-label="Previous word"
-                disabled={!canPrevWord}
-                onClick={() => stepWord(-1)}
-              >
-                <ChevronLeft size={17} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="dark"
-                title="Next word (→)"
-                aria-label="Next word"
-                disabled={!canNextWord}
-                onClick={() => stepWord(1)}
-              >
-                <ChevronRight size={17} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="dark"
-                title={`Next ${unitName} (↓)`}
-                aria-label={`Next ${unitName}`}
-                disabled={!canNextUnit}
-                onClick={() => stepUnit(1)}
-              >
-                <ChevronsRight size={17} />
-              </ActionIcon>
+              {navigation.map(([Icon, label, key, enabled, onClick]) => (
+                <ActionIcon
+                  key={label}
+                  variant="subtle"
+                  color="dark"
+                  title={`${label} (${key})`}
+                  aria-label={label}
+                  disabled={!enabled}
+                  onClick={onClick}
+                >
+                  <Icon size={17} />
+                </ActionIcon>
+              ))}
             </Group>
           </div>
 

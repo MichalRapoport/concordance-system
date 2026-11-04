@@ -9,8 +9,6 @@ import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
 
-const BACKEND_LABELS = { checking: 'Connecting…', ok: '', offline: 'Index offline' };
-
 const SECTIONS = [
   { id: 'search',     numeral: 'I',   label: 'Search the index' },
   { id: 'load',       numeral: 'II',  label: 'Add a text' },
@@ -28,10 +26,11 @@ function Masthead({ backendStatus }) {
         </h1>
       </div>
       <div className="masthead-meta">
-        <span className="eyebrow">
-          <span className="status-dot" data-status={backendStatus} />
-          {BACKEND_LABELS[backendStatus]}
-        </span>
+        {backendStatus !== 'ok' && (
+          <span className="eyebrow">
+            {backendStatus === 'checking' ? 'Connecting…' : 'Index offline'}
+          </span>
+        )}
         <span className="eyebrow">Text retrieval system</span>
       </div>
     </header>

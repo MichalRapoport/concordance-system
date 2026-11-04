@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Button, Loader } from '@mantine/core';
 import { AlertCircle, FileUp, Trash2 } from 'lucide-react';
+import { styles as iconStyles } from './actionIconStyles';
 import { deleteDocument } from '../api/documents';
 import NoResults from './NoResults';
 import { hasActiveFilters } from '../search/searchFilters';
@@ -96,9 +97,7 @@ function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
         </div>
       )}
       <ActionIcon
-        size="xs"
-        variant="subtle"
-        color="red"
+        {...iconStyles.deleteAction}
         loading={deleting}
         onClick={handleDelete}
         aria-label="Delete document"

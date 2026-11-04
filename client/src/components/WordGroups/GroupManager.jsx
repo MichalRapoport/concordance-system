@@ -1,4 +1,4 @@
-import { useReducer, useEffect, useCallback } from 'react';
+import { useReducer, useEffect, useCallback, useState } from 'react';
 import { ActionIcon, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
 import { FolderOpen, Plus, Trash2, X } from 'lucide-react';
 import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
@@ -6,7 +6,8 @@ import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
 import LoadingState from '../WordIndex/LoadingState';
-import styles from './GroupManager.module.css';
+import { styles } from './GroupManager.styles';
+import { styles as iconStyles } from '../actionIconStyles';
 
 const initialState = {
   groups: [],
@@ -49,6 +50,7 @@ function reducer(state, action) {
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const { groups, loading, error, selectedId, creating, newName, createError, saving } = state;
+  const [hoveredGroupId, setHoveredGroupId] = useState(null);
 
   const load = useCallback(async () => {
     dispatch({ type: 'FETCH_START' });
@@ -102,16 +104,13 @@ export default function GroupManager() {
   if (error) return <ErrorBanner error={error} onRetry={load} />;
 
   return (
-    <div className={styles.groupManager} data-has-selection={selected ? '' : undefined}>
-      {/* Left: group list */}
-      <div className={`sheet ${styles.groupListPanel}`}>
-        <div className={styles.groupPanelHeader}>
+    <div style={styles.groupManager(!!selected)}>
+      <div className="sheet" style={styles.groupListPanel}>
+        <div style={styles.groupPanelHeader}>
           <span className="eyebrow">Groups</span>
           <Tooltip label="New group">
             <ActionIcon
-              size="sm"
-              variant="subtle"
-              color="dark"
+              {...iconStyles.addAction}
               onClick={() => dispatch({ type: 'OPEN_CREATE_FORM' })}
             >
               <Plus size={14} />
@@ -120,7 +119,7 @@ export default function GroupManager() {
         </div>
 
         {creating && (
-          <div className={styles.groupCreateForm}>
+          <div style={styles.groupCreateForm}>
             <TextInput
               placeholder="Group name…"
               size="xs"
@@ -156,23 +155,22 @@ export default function GroupManager() {
         {groups.map((group) => (
           <div
             key={group.id}
-            className={styles.groupRow}
-            data-selected={group.id === selectedId ? '' : undefined}
+            style={styles.groupRow(group.id === selectedId, hoveredGroupId === group.id)}
+            onMouseEnter={() => setHoveredGroupId(group.id)}
+            onMouseLeave={() => setHoveredGroupId(null)}
             onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
           >
-            <div className={styles.groupRowName}>
-              <Text size="sm" className={styles.groupRowTitle}>
+            <div style={styles.groupRowName}>
+              <Text size="sm" style={styles.groupRowTitle(group.id === selectedId)}>
                 {group.group_name}
               </Text>
-              <Text size="xs" c="dimmed" className={styles.groupRowCount}>
+              <Text size="xs" c="dimmed" style={styles.groupRowCount}>
                 {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
               </Text>
             </div>
             <Tooltip label="Delete group">
               <ActionIcon
-                size="xs"
-                variant="subtle"
-                color="red"
+                {...iconStyles.deleteAction}
                 onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
               >
                 <Trash2 size={13} />
@@ -182,28 +180,27 @@ export default function GroupManager() {
         ))}
       </div>
 
-      {/* Right: selected group detail */}
       {selected && (
-        <div className={styles.groupDetail}>
-          <div className={`sheet reveal ${styles.groupDetailPanel}`} style={{ '--i': 1 }}>
-            <div className={`eyebrow ${styles.groupDetailLabel}`}>Selected group</div>
-            <div className={`display ${styles.groupDetailTitle}`}>{selected.group_name}</div>
+        <div style={styles.groupDetail}>
+          <div className="sheet reveal" style={{ ...styles.groupDetailPanel, '--i': 1 }}>
+            <div className="eyebrow" style={styles.groupDetailLabel}>Selected group</div>
+            <div className="display" style={styles.groupDetailTitle}>{selected.group_name}</div>
 
             {selected.words.length === 0 ? (
-              <Text size="sm" c="dimmed" className={styles.groupDetailEmpty}>
+              <Text size="sm" c="dimmed" style={styles.groupDetailEmpty}>
                 No words yet — add some below.
               </Text>
             ) : (
-              <div className={styles.groupWordList}>
+              <div style={styles.groupWordList}>
                 {selected.words.map((word) => (
                   <Badge
                     key={word.word_id}
                     variant="outline"
                     color="dark"
                     size="md"
-                    className={styles.groupWordBadge}
+                    style={styles.groupWordBadge}
                     rightSection={
-                      <ActionIcon size="xs" variant="transparent" onClick={() => handleRemoveWord(word.word_id)}>
+                      <ActionIcon {...iconStyles.removeWord} onClick={() => handleRemoveWord(word.word_id)}>
                         <X size={10} />
                       </ActionIcon>
                     }
@@ -215,7 +212,7 @@ export default function GroupManager() {
             )}
           </div>
 
-          <div className={`sheet reveal ${styles.groupSelectPanel}`} style={{ '--i': 2 }}>
+          <div className="sheet reveal" style={{ ...styles.groupSelectPanel, '--i': 2 }}>
             <SelectFromList groupWords={selected.words} onAdd={handleAddWord} onRemove={handleRemoveWord} />
           </div>
         </div>

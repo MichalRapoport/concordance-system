@@ -2,12 +2,13 @@ import axios from 'axios';
 import { useState, useEffect, useRef } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
-import styles from './SelectFromList.module.css';
+import { styles } from './SelectFromList.styles';
 
 export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [hoveredWordId, setHoveredWordId] = useState(null);
   const debounceRef = useRef(null);
 
   const addedIds = new Set(groupWords.map((word) => word.word_id));
@@ -37,7 +38,7 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
 
   return (
     <div>
-      <div className={`eyebrow ${styles.selectFromListLabel}`}>Select from list</div>
+      <div className="eyebrow" style={styles.selectFromListLabel}>Select from list</div>
       <TextInput
         placeholder="Type to search words…"
         size="sm"
@@ -47,12 +48,12 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
         mb={8}
       />
       {query.trim() && (
-        <div className={`sheet ${styles.selectFromListResults}`}>
+        <div className="sheet" style={styles.selectFromListResults}>
           {loading && (
-            <div className={styles.selectWordMessage}>Searching…</div>
+            <div style={styles.selectWordMessage}>Searching…</div>
           )}
           {!loading && results.length === 0 && (
-            <div className={styles.selectWordMessage}>No words starting with "{query.trim()}"</div>
+            <div style={styles.selectWordMessage}>No words starting with "{query.trim()}"</div>
           )}
           {!loading && results.map((word) => {
             const isAdded = addedIds.has(word.word_id);
@@ -61,11 +62,12 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
             return (
               <div
                 key={word.word_id}
-                className={styles.selectWordRow}
-                data-added={isAdded ? '' : undefined}
+                style={styles.selectWordRow(isAdded, hoveredWordId === word.word_id)}
+                onMouseEnter={() => setHoveredWordId(word.word_id)}
+                onMouseLeave={() => setHoveredWordId(null)}
                 onClick={toggle}
               >
-                <Text size="sm" className={styles.selectWordText}>
+                <Text size="sm" style={styles.selectWordText(isAdded)}>
                   {word.word_text}
                 </Text>
                 {isAdded ? (

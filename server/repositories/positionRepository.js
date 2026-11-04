@@ -64,9 +64,6 @@ const UNIT_OF_TOKEN = {
     'sentence_in_paragraph = (SELECT sentence_in_paragraph FROM positioned WHERE token_order = $2)',
 };
 
-// Legacy `kind` names, until positionService passes `mode`.
-const MODE_OF_KIND = { line: 'page', sentence: 'paragraph' };
-
 function toToken(row) {
   return {
     text: row.word_text,
@@ -103,19 +100,6 @@ async function fetchUnitOfToken(client, { docId, mode, tokenOrder }) {
   return result.rows.map(toToken);
 }
 
-async function fetchUnitTokens(client, { docId, kind, a, b }) {
-  return fetchUnit(client, { docId, mode: MODE_OF_KIND[kind], a, b });
-}
-
-async function fetchTokenByOrder(client, { docId, tokenOrder }) {
-  const result = await client.query(
-    `${positionedTokens(PARAGRAPH_OF.token)}
-     SELECT * FROM positioned WHERE token_order = $2`,
-    [docId, tokenOrder]
-  );
-  return result.rows[0] ? toToken(result.rows[0]) : null;
-}
-
 // Cheap existence check plus the word count, for every lookup. token_order
 // runs 1..N per document, so max() is a single probe of its unique index.
 async function fetchDocumentSummary(client, docId) {
@@ -142,45 +126,31 @@ const UNIT_BOUNDS = {
                       WHERE l.doc_id = $1 AND l.paragraph_num = $2)::int AS size`,
 };
 
-async function fetchUnitBounds(client, { docId, mode, kind, a }) {
-  const result = await client.query(UNIT_BOUNDS[mode ?? MODE_OF_KIND[kind]], [docId, a]);
+async function fetchUnitBounds(client, { docId, mode, a }) {
+  const result = await client.query(UNIT_BOUNDS[mode], [docId, a]);
   return result.rows[0];
 }
 
-// Ranges for the input fields: lines on each page, sentences in each
-// paragraph and the total word count. Returns null for an unknown document.
+// Ranges for the input fields: lines on each page and sentences in each
+// paragraph, in one statement. Returns null for an unknown document.
 async function fetchBounds(client, docId) {
-  const doc = await client.query('SELECT id, title, file_name FROM documents WHERE id = $1', [
-    docId,
-  ]);
-  if (doc.rows.length === 0) return null;
-
   const result = await client.query(
-    `WITH line_pos AS (
-       SELECT line_num, page_num, paragraph_num FROM document_lines WHERE doc_id = $1
-     ),
-     pages AS (
-       SELECT coalesce(json_agg(json_build_object('page', page_num, 'lines', lines) ORDER BY page_num), '[]')
-                AS list
-         FROM (SELECT page_num, count(*)::int AS lines FROM line_pos GROUP BY page_num) p
-     ),
-     paragraphs AS (
-       SELECT coalesce(json_agg(json_build_object('paragraph', paragraph_num, 'sentences', sentences)
-                                ORDER BY paragraph_num), '[]') AS list
-         FROM (SELECT l.paragraph_num, count(DISTINCT o.sentence_num)::int AS sentences
-                 FROM line_pos l
-                 LEFT JOIN occurrences o ON o.doc_id = $1 AND o.line_num = l.line_num
-                GROUP BY l.paragraph_num) p
-     )
-     SELECT pages.list AS pages, paragraphs.list AS paragraphs,
-            (SELECT count(*)::int FROM occurrences WHERE doc_id = $1) AS total_words
-       FROM pages, paragraphs`,
+    `SELECT
+       (SELECT coalesce(json_agg(json_build_object('page', page_num, 'lines', lines)
+                                 ORDER BY page_num), '[]')
+          FROM (SELECT page_num, count(*)::int AS lines
+                  FROM document_lines WHERE doc_id = $1 GROUP BY page_num) p) AS pages,
+       (SELECT coalesce(json_agg(json_build_object('paragraph', paragraph_num, 'sentences', sentences)
+                                 ORDER BY paragraph_num), '[]')
+          FROM (SELECT l.paragraph_num, count(DISTINCT o.sentence_num)::int AS sentences
+                  FROM document_lines l
+                  LEFT JOIN occurrences o ON o.doc_id = l.doc_id AND o.line_num = l.line_num
+                 WHERE l.doc_id = $1
+                 GROUP BY l.paragraph_num) p) AS paragraphs
+       FROM documents WHERE id = $1`,
     [docId]
   );
-
-  const { id, title, file_name: fileName } = doc.rows[0];
-  const { pages, paragraphs, total_words: totalWords } = result.rows[0];
-  return { doc_id: id, title, file_name: fileName, pages, paragraphs, total_words: totalWords };
+  return result.rows[0] ?? null;
 }
 
 module.exports = {
@@ -188,7 +158,5 @@ module.exports = {
   fetchUnitOfToken,
   fetchDocumentSummary,
   fetchUnitBounds,
-  fetchUnitTokens,
-  fetchTokenByOrder,
   fetchBounds,
 };

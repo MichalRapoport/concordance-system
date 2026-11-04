@@ -342,11 +342,7 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
 
           <Collapse in={showContext && Boolean(target)} transitionDuration={250}>
             {showContext && target && (
-              <ContextLines
-                docId={result.doc_id}
-                tokenOrder={target.token_order}
-                pages={bounds?.pages}
-              />
+              <ContextLines docId={result.doc_id} target={target} pages={bounds?.pages} />
             )}
           </Collapse>
         </section>

@@ -1,5 +1,8 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { useKwic } from '../../hooks/useKwic';
+import KwicLines from '../WordIndex/KwicLines';
+import ErrorBanner from '../WordIndex/ErrorBanner';
+import LoadingState from '../WordIndex/LoadingState';
 
 // Converts a document-wide line number to "page · line on that page".
 function pageLineLabel(lineNum, pages) {
@@ -11,37 +14,31 @@ function pageLineLabel(lineNum, pages) {
   return String(lineNum);
 }
 
-// The two lines before and after the target word, reusing the KWIC endpoint.
-export default function ContextLines({ docId, tokenOrder, pages }) {
-  const occurrence = useMemo(
-    () => ({ doc_id: docId, token_order: tokenOrder }),
-    [docId, tokenOrder]
-  );
-  const { kwic, error } = useKwic(occurrence, 2);
+// The two lines before and after the target's line, from the KWIC endpoint.
+// The request is anchored to the line, not the word: stepping along a line
+// keeps the loaded lines and only moves the highlight.
+export default function ContextLines({ docId, target, pages }) {
+  const anchorFor = () => ({
+    doc_id: docId,
+    line_num: target.line_num,
+    token_order: target.token_order,
+  });
+  const [anchor, setAnchor] = useState(anchorFor);
+  if (anchor.doc_id !== docId || anchor.line_num !== target.line_num) setAnchor(anchorFor());
 
-  if (error) return <div className="pf-context pf-context-note">{error}</div>;
-  if (!kwic) return <div className="pf-context pf-context-note">Loading surrounding lines…</div>;
+  const { kwic, error } = useKwic(anchor, 2);
+
+  if (error) return <ErrorBanner error={error} />;
+  if (!kwic) return <LoadingState label="Loading surrounding lines…" />;
 
   return (
     <div className="pf-context">
-      {kwic.lines.map((line) => (
-        <div
-          key={line.line_num}
-          className="pf-context-line"
-          data-current={line.line_num === kwic.line_num || undefined}
-        >
-          <span className="pf-context-gutter">{pageLineLabel(line.line_num, pages)}</span>
-          <span>
-            {line.tokens.length === 0 && <span style={{ opacity: 0.4 }}>¶</span>}
-            {line.tokens.map((token, i) => (
-              <span key={token.token_order}>
-                {i > 0 && ' '}
-                {token.is_target ? <mark>{token.text}</mark> : token.text}
-              </span>
-            ))}
-          </span>
-        </div>
-      ))}
+      <KwicLines
+        lines={kwic.lines}
+        currentLine={kwic.line_num}
+        isTarget={(token) => token.token_order === target.token_order}
+        gutter={(line) => pageLineLabel(line.line_num, pages)}
+      />
     </div>
   );
 }

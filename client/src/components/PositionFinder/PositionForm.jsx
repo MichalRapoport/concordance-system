@@ -1,15 +1,11 @@
 import { Button, NumberInput, SegmentedControl, Select } from '@mantine/core';
 import { Search } from 'lucide-react';
+import { POSITION_MODES, modeTitle } from '../../search/positionModes';
 
-export const MODE_LABELS = {
-  page: ['Page', 'Line'],
-  paragraph: ['Paragraph', 'Sentence'],
-};
-
-const MODE_OPTIONS = [
-  { value: 'page', label: 'Page · Line' },
-  { value: 'paragraph', label: 'Paragraph · Sentence' },
-];
+const MODE_OPTIONS = Object.keys(POSITION_MODES).map((value) => ({
+  value,
+  label: modeTitle(value),
+}));
 
 // Upper bounds for the two coordinate fields, from /api/position/bounds.
 function fieldMaxima(bounds, mode, a) {
@@ -41,7 +37,7 @@ export default function PositionForm({
   onSubmit,
   cellRefs,
 }) {
-  const [aLabel, bLabel] = MODE_LABELS[mode];
+  const [aLabel, bLabel] = POSITION_MODES[mode].labels;
   const [aMax, bMax] = fieldMaxima(bounds, mode, fields.a);
 
   const numberField = (key, label, max, extra = {}) => (

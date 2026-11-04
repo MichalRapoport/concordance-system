@@ -1,14 +1,10 @@
 import axios from 'axios';
-
-export const MODE_FIELDS = {
-  page: ['page', 'line'],
-  paragraph: ['paragraph', 'sentence'],
-};
+import { POSITION_MODES } from '../search/positionModes';
 
 // Looks up a position either by coordinates in `mode` (a, b and an optional
 // word number) or by `tokenOrder`, which is how the finder steps word by word.
 export async function fetchPosition({ docId, mode, a, b, word, tokenOrder }, { signal } = {}) {
-  const [aName, bName] = MODE_FIELDS[mode];
+  const [aName, bName] = POSITION_MODES[mode].params;
   const params =
     tokenOrder != null
       ? { doc_id: docId, mode, token_order: tokenOrder }

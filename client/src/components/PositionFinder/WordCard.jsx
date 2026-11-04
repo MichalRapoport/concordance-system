@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { POSITION_MODES, coordsOf, modeTitle } from '../../search/positionModes';
 
 // A number that rolls in from below when it grows and from above when it
 // shrinks, like an odometer. Keying the inner span by value restarts the
@@ -61,24 +62,17 @@ export default function WordCard({ target, mode, totalWords }) {
       </div>
 
       <div className="pf-coords">
-        <Coordinates
-          title="Page · Line"
-          active={mode === 'page'}
-          items={[
-            ['Page', target.page],
-            ['Line', target.line],
-            ['Word', target.word_in_line],
-          ]}
-        />
-        <Coordinates
-          title="Paragraph · Sentence"
-          active={mode === 'paragraph'}
-          items={[
-            ['Paragraph', target.paragraph],
-            ['Sentence', target.sentence],
-            ['Word', target.word_in_sentence],
-          ]}
-        />
+        {Object.entries(POSITION_MODES).map(([key, { labels, wordKey }]) => (
+          <Coordinates
+            key={key}
+            title={modeTitle(key)}
+            active={mode === key}
+            items={[
+              ...labels.map((label, i) => [label, coordsOf(key, target)[i]]),
+              ['Word', target[wordKey]],
+            ]}
+          />
+        ))}
       </div>
     </div>
   );

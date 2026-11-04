@@ -4,7 +4,8 @@ import { useHotkeys } from '@mantine/hooks';
 import { AlertCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useDocumentList } from '../../hooks/useDocumentList';
 import { usePosition, usePositionBounds } from '../../hooks/usePosition';
-import PositionForm, { MODE_LABELS } from './PositionForm';
+import PositionForm from './PositionForm';
+import { POSITION_MODES, coordsOf } from '../../search/positionModes';
 import WordStrip from './WordStrip';
 import WordCard from './WordCard';
 import ContextLines from './ContextLines';
@@ -37,17 +38,12 @@ function shake(el) {
 }
 
 function unitTitle(result) {
-  const { unit } = result;
-  return result.mode === 'page'
-    ? `Page ${unit.page} · Line ${unit.line}`
-    : `Paragraph ${unit.paragraph} · Sentence ${unit.sentence}`;
+  const coords = coordsOf(result.mode, result.unit);
+  return POSITION_MODES[result.mode].labels.map((label, i) => `${label} ${coords[i]}`).join(' · ');
 }
 
 function unitKey(result) {
-  const { unit } = result;
-  return [result.doc_id, result.mode, unit.page ?? unit.paragraph, unit.line ?? unit.sentence].join(
-    ':'
-  );
+  return [result.doc_id, result.mode, ...coordsOf(result.mode, result.unit)].join(':');
 }
 
 function Kbd({ children }) {
@@ -83,17 +79,9 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   // updates the coordinates the user would type to get back here.
   useEffect(() => {
     if (!result) return;
-    if (result.target) {
-      const t = result.target;
-      setFields(
-        result.mode === 'page'
-          ? { a: t.page, b: t.line, word: t.word_in_line }
-          : { a: t.paragraph, b: t.sentence, word: t.word_in_sentence }
-      );
-    } else {
-      const { unit } = result;
-      setFields({ a: unit.page ?? unit.paragraph, b: unit.line ?? unit.sentence, word: '' });
-    }
+    const { target: t, mode: resultMode, unit } = result;
+    const [a, b] = coordsOf(resultMode, t ?? unit);
+    setFields({ a, b, word: t ? t[POSITION_MODES[resultMode].wordKey] : '' });
   }, [result]);
 
   // Point at the field that is out of range.
@@ -102,7 +90,7 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   }, [error]);
 
   const submit = () => {
-    const [aLabel, bLabel] = MODE_LABELS[mode];
+    const [aLabel, bLabel] = POSITION_MODES[mode].labels;
     if (!docId) return setLocalError({ message: 'Choose a text first.', field: 'doc' });
     if (fields.a === '')
       return setLocalError({ message: `Enter a ${aLabel.toLowerCase()} number.`, field: 'a' });
@@ -184,9 +172,8 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   const fieldsMatchResult =
     result &&
     result.mode === mode &&
-    fields.a === (result.unit.page ?? result.unit.paragraph) &&
-    fields.b === (result.unit.line ?? result.unit.sentence);
-  const unitName = (result?.mode ?? mode) === 'page' ? 'line' : 'sentence';
+    coordsOf(mode, result.unit).join() === [fields.a, fields.b].join();
+  const unitName = POSITION_MODES[result?.mode ?? mode].unit;
 
   return (
     <div>
@@ -248,8 +235,8 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
             Pick a position, press Find
           </div>
           <p>
-            Leave <em>Word</em> empty to see the whole {mode === 'page' ? 'line' : 'sentence'}, then
-            click any word, or step through the text with <Kbd>←</Kbd> <Kbd>→</Kbd>.
+            Leave <em>Word</em> empty to see the whole {POSITION_MODES[mode].unit}, then click any
+            word, or step through the text with <Kbd>←</Kbd> <Kbd>→</Kbd>.
           </p>
         </div>
       )}

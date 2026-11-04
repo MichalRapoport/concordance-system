@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS schema_migrations CASCADE;
 DROP VIEW  IF EXISTS word_frequencies CASCADE;
 DROP FUNCTION IF EXISTS sync_expression_text() CASCADE;
 DROP TABLE IF EXISTS expression_words CASCADE;

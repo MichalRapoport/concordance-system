@@ -1,8 +1,8 @@
 'use strict';
 
 const { ValidationError } = require('#utils/errors');
-const { TEXT_FILTER_COLUMNS } = require('#utils/constants');
-const { optionalString, optionalInteger } = require('#utils/validation');
+const { PAGINATION, TEXT_FILTER_COLUMNS } = require('#utils/constants');
+const { optionalPage, optionalString, optionalInteger } = require('#utils/validation');
 const { normalizeWord } = require('#utils/textTokenizer');
 const searchService = require('#services/searchService');
 
@@ -40,7 +40,8 @@ function parseSearchFilters(params = {}) {
 
 async function searchDocuments(req, res) {
   const filters = parseSearchFilters(req.query);
-  res.json({ ok: true, documents: await searchService.searchDocuments(filters) });
+  const page = optionalPage(req.query, PAGINATION.MAX_LIMIT);
+  res.json({ ok: true, documents: await searchService.searchDocuments(filters, page) });
 }
 
 async function listSearchFacets(req, res) {

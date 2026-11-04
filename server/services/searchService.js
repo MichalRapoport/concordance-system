@@ -3,8 +3,8 @@
 const db = require('#config/db');
 const repo = require('#repositories/searchRepository');
 
-async function searchDocuments(filters) {
-  return repo.findDocuments(db, filters);
+async function searchDocuments(filters, page) {
+  return repo.findDocuments(db, filters, page);
 }
 
 async function getSearchFacets() {

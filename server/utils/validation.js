@@ -54,7 +54,26 @@ function optionalInteger(value, name) {
   return parsed;
 }
 
+// Optional limit/offset query params. limit stays undefined when absent (no limit)
+// and is capped at maxLimit; offset defaults to 0.
+function optionalPage(query, maxLimit) {
+  let limit;
+  if (query.limit !== undefined) {
+    limit = parsePositiveInt(query.limit);
+    if (limit === null || limit > maxLimit) {
+      throw new ValidationError(`limit must be an integer between 1 and ${maxLimit}`);
+    }
+  }
+  let offset = 0;
+  if (query.offset !== undefined) {
+    offset = parseNonNegativeInt(query.offset);
+    if (offset === null) throw new ValidationError('offset must be a non-negative integer');
+  }
+  return { limit, offset };
+}
+
 module.exports = {
+  optionalPage,
   parseNonNegativeInt,
   parsePositiveInt,
   requirePositiveInt,

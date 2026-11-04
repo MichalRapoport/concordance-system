@@ -51,6 +51,13 @@ test('GET /api/documents/search finds the document by word and filters', async (
   assert.equal(res.body.documents[0].match_count, 1);
 });
 
+test('GET /api/documents/search supports limit/offset', async () => {
+  const res = await api.get('/api/documents/search').query({ limit: 1 });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.documents.length <= 1);
+  assert.equal((await api.get('/api/documents/search').query({ limit: 0 })).status, 400);
+});
+
 test('GET /api/documents/search rejects bad filters with 400', async () => {
   for (const query of [{ yearFrom: 'x' }, { yearFrom: 2000, yearTo: 1999 }, { word: 'two words' }]) {
     const res = await api.get('/api/documents/search').query(query);

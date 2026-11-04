@@ -1,19 +1,15 @@
 'use strict';
 
 const { TEXT_FILTER_COLUMNS } = require('#utils/constants');
+const { escapeLikePattern, createParams } = require('#utils/sql');
 
 const RESULT_COLUMNS = [
   'id', 'file_name', 'title', 'author', 'composer', 'performer',
   'album', 'publication_year', 'genre', 'upload_date',
 ];
 
-function escapeLikePattern(text) {
-  return text.replace(/[\\%_]/g, '\\$&');
-}
-
 function buildSearchQuery(filters) {
-  const values = [];
-  const param = (value) => { values.push(value); return `$${values.length}`; };
+  const { values, param } = createParams();
 
   const conditions = [];
   for (const column of TEXT_FILTER_COLUMNS) {
@@ -51,9 +47,14 @@ function buildSearchQuery(filters) {
   return { text, values };
 }
 
-async function findDocuments(db, filters) {
+// Without a limit every match is returned (the UI ranks the whole result list).
+async function findDocuments(db, filters, { limit, offset = 0 } = {}) {
   const { text, values } = buildSearchQuery(filters);
-  const result = await db.query(text, values);
+  const pageValues = [...values, limit ?? null, offset];
+  const result = await db.query(
+    `${text} LIMIT $${pageValues.length - 1} OFFSET $${pageValues.length}`,
+    pageValues
+  );
   return result.rows;
 }
 

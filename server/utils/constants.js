@@ -16,6 +16,10 @@ const LIMITS = Object.freeze({
   PUBLICATION_YEAR_MIN: 0, // chk_documents_publication_year; the max is the current year
 });
 
+const PAGINATION = Object.freeze({
+  MAX_LIMIT: 500,
+});
+
 const KWIC = Object.freeze({
   DEFAULT_CONTEXT: 2,
   MAX_CONTEXT: 10,
@@ -24,4 +28,4 @@ const KWIC = Object.freeze({
 // Document columns the search filters match with a case-insensitive substring.
 const TEXT_FILTER_COLUMNS = Object.freeze(['title', 'author', 'composer', 'performer', 'album']);
 
-module.exports = { PG_ERRORS, LIMITS, KWIC, TEXT_FILTER_COLUMNS };
+module.exports = { PG_ERRORS, LIMITS, PAGINATION, KWIC, TEXT_FILTER_COLUMNS };

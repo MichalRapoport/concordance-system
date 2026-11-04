@@ -36,24 +36,21 @@ async function deleteGroup(client, { groupId }) {
   return result.rowCount > 0;
 }
 
-async function groupExists(client, { groupId }) {
-  const result = await client.query('SELECT 1 FROM word_groups WHERE id = $1', [groupId]);
-  return result.rowCount > 0;
-}
-
+// One round trip: looks the word up and links it. Returns null for an unknown
+// word; an unknown group surfaces as a foreign-key violation.
 async function addWordToGroup(client, { groupId, wordText }) {
-  const wordResult = await client.query(
-    'SELECT id FROM words WHERE word_text = $1',
-    [wordText]
+  const result = await client.query(
+    `WITH word AS (SELECT id FROM words WHERE word_text = $2),
+          linked AS (
+            INSERT INTO group_members (group_id, word_id)
+            SELECT $1, id FROM word
+            ON CONFLICT DO NOTHING
+          )
+     SELECT id FROM word`,
+    [groupId, wordText]
   );
-  if (wordResult.rowCount === 0) return null;
-  const wordId = wordResult.rows[0].id;
-
-  await client.query(
-    'INSERT INTO group_members (group_id, word_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-    [groupId, wordId]
-  );
-  return { word_id: wordId, word_text: wordText };
+  if (result.rowCount === 0) return null;
+  return { word_id: result.rows[0].id, word_text: wordText };
 }
 
 async function removeWordFromGroup(client, { groupId, wordId }) {
@@ -64,4 +61,4 @@ async function removeWordFromGroup(client, { groupId, wordId }) {
   return result.rowCount > 0;
 }
 
-module.exports = { fetchGroups, createGroup, deleteGroup, groupExists, addWordToGroup, removeWordFromGroup };
+module.exports = { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup };

@@ -3,6 +3,7 @@
 const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
 const { PG_ERRORS } = require('#utils/constants');
+const { parsePositiveInt } = require('#utils/queryParams');
 const { loadDocument, deleteDocument } = require('#services/documentService');
 
 async function uploadDocument(req, res) {
@@ -30,8 +31,8 @@ async function uploadDocument(req, res) {
 }
 
 async function removeDocument(req, res) {
-  const docId = Number(req.params.id);
-  if (!Number.isInteger(docId) || docId <= 0) {
+  const docId = parsePositiveInt(req.params.id);
+  if (docId === null) {
     return res.status(400).json({ ok: false, error: 'invalid document id' });
   }
   try {

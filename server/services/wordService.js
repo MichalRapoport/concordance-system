@@ -1,16 +1,14 @@
 'use strict';
 
-const { query } = require('#config/db');
+const db = require('#config/db');
 const repo = require('#repositories/wordRepository');
 
-const pool = { query };
-
 async function listWords({ docId } = {}) {
-  return repo.fetchWords(pool, { docId });
+  return repo.fetchWords(db, { docId });
 }
 
 async function getWordIndex({ wordText, docId } = {}) {
-  return repo.fetchWordOccurrences(pool, { wordText, docId });
+  return repo.fetchWordOccurrences(db, { wordText, docId });
 }
 
 module.exports = { listWords, getWordIndex };

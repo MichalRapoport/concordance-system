@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { getErrorMessage } from '../api/documents';
+import { getErrorMessage } from '../api/errors';
 import { fetchKwic } from '../api/kwic';
 
 // Loads the surrounding lines for one occurrence. A newer request aborts the

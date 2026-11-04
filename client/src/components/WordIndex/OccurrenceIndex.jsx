@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getErrorMessage } from '../../api/errors';
 import { useState, useEffect } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
@@ -29,7 +30,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
       .get(`/api/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
       .then(({ data }) => setOccurrences(data.occurrences ?? []))
       .catch((err) => {
-        if (!axios.isCancel(err)) setError(err.response?.data?.error || err.message);
+        if (!axios.isCancel(err)) setError(getErrorMessage(err, 'Failed to load occurrences'));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

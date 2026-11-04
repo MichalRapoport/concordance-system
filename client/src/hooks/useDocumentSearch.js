@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useDebouncedValue } from '@mantine/hooks';
-import { getErrorMessage, searchDocuments } from '../api/documents';
+import { searchDocuments } from '../api/documents';
+import { getErrorMessage } from '../api/errors';
 import { toSearchParams } from '../search/searchFilters';
 
 const SEARCH_DEBOUNCE_MS = 300;

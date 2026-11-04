@@ -75,6 +75,16 @@ async function run() {
     const notFound = await addWordToGroup(client, { groupId: group.id, wordText: 'xyzzy_not_a_word' });
     check(notFound === null, 'addWordToGroup returns null for unknown word');
 
+    let missingGroupError = null;
+    await client.query('SAVEPOINT before_missing_group');
+    try {
+      await addWordToGroup(client, { groupId: 2147483647, wordText: 'hello' });
+    } catch (err) {
+      missingGroupError = err;
+      await client.query('ROLLBACK TO SAVEPOINT before_missing_group');
+    }
+    check(missingGroupError?.code === '23503', 'addWordToGroup to a missing group raises a foreign-key error');
+
     const duplicate = await addWordToGroup(client, { groupId: group.id, wordText: 'hello' });
     check(duplicate !== null, 'adding same word twice does not throw');
 

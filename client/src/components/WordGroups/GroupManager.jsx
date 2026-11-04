@@ -1,8 +1,9 @@
-import { useReducer, useEffect, useCallback, useState } from 'react';
+import { useReducer, useEffect, useCallback } from 'react';
 import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
 import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
 import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
-import { getErrorMessage } from '../../api/documents';
+import { getErrorMessage } from '../../api/errors';
+import { pluralize } from '../../utils/format';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
@@ -56,7 +57,6 @@ function reducer(state, action) {
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const { groups, loading, error, selectedId, creating, newName, createError, saving, mutationError } = state;
-  const [hoveredGroupId, setHoveredGroupId] = useState(null);
 
   const load = useCallback(async () => {
     dispatch({ type: 'FETCH_START' });
@@ -81,54 +81,32 @@ export default function GroupManager() {
       await load();
       dispatch({ type: 'SAVE_SUCCESS', selectedId: group.id });
     } catch (saveError) {
-      dispatch({
-        type: 'SAVE_ERROR',
-        error: saveError.response?.status === 409
-          ? 'A group with that name already exists'
-          : getErrorMessage(saveError, 'Failed to create group'),
-      });
+      dispatch({ type: 'SAVE_ERROR', error: getErrorMessage(saveError, 'Failed to create group') });
     }
   }
 
-  async function handleDelete(groupId) {
+  // Runs a change against the server, then reloads the groups; failures show in the banner.
+  async function mutate(action, fallbackMessage) {
     dispatch({ type: 'CLEAR_MUTATION_ERROR' });
     try {
+      await action();
+      await load();
+    } catch (mutationFailure) {
+      dispatch({ type: 'MUTATION_ERROR', error: getErrorMessage(mutationFailure, fallbackMessage) });
+    }
+  }
+
+  const handleDelete = (groupId) =>
+    mutate(async () => {
       await deleteGroup(groupId);
       if (selectedId === groupId) dispatch({ type: 'SELECT_GROUP', id: null });
-      await load();
-    } catch (deleteError) {
-      dispatch({
-        type: 'MUTATION_ERROR',
-        error: getErrorMessage(deleteError, 'Failed to delete group'),
-      });
-    }
-  }
+    }, 'Failed to delete group');
 
-  async function handleAddWord(wordText) {
-    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
-    try {
-      await addWordToGroup(selectedId, wordText);
-      await load();
-    } catch (addError) {
-      dispatch({
-        type: 'MUTATION_ERROR',
-        error: getErrorMessage(addError, 'Failed to add word'),
-      });
-    }
-  }
+  const handleAddWord = (wordText) =>
+    mutate(() => addWordToGroup(selectedId, wordText), 'Failed to add word');
 
-  async function handleRemoveWord(wordId) {
-    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
-    try {
-      await removeWordFromGroup(selectedId, wordId);
-      await load();
-    } catch (removeError) {
-      dispatch({
-        type: 'MUTATION_ERROR',
-        error: getErrorMessage(removeError, 'Failed to remove word'),
-      });
-    }
-  }
+  const handleRemoveWord = (wordId) =>
+    mutate(() => removeWordFromGroup(selectedId, wordId), 'Failed to remove word');
 
   if (loading && groups.length === 0) return <LoadingState label="Loading word groups…" />;
   if (error) return <ErrorBanner error={error} onRetry={load} />;
@@ -197,9 +175,8 @@ export default function GroupManager() {
         {groups.map((group) => (
           <div
             key={group.id}
-            style={styles.groupRow(group.id === selectedId, hoveredGroupId === group.id)}
-            onMouseEnter={() => setHoveredGroupId(group.id)}
-            onMouseLeave={() => setHoveredGroupId(null)}
+            className="pick-row"
+            style={styles.groupRow(group.id === selectedId)}
             onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
           >
             <div style={styles.groupRowName}>
@@ -207,7 +184,7 @@ export default function GroupManager() {
                 {group.group_name}
               </Text>
               <Text size="xs" c="dimmed" style={styles.groupRowCount}>
-                {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
+                {pluralize(group.words.length, 'word')}
               </Text>
             </div>
             <Tooltip label="Delete group">
@@ -224,7 +201,7 @@ export default function GroupManager() {
 
       {selected && (
         <div style={styles.groupDetail}>
-          <div className="sheet reveal" style={{ ...styles.groupDetailPanel, '--i': 1 }}>
+          <div className="sheet reveal" style={{ ...styles.detailPanel, '--i': 1 }}>
             <div className="eyebrow" style={styles.groupDetailLabel}>Selected group</div>
             <div className="display" style={styles.groupDetailTitle}>{selected.group_name}</div>
 
@@ -254,7 +231,7 @@ export default function GroupManager() {
             )}
           </div>
 
-          <div className="sheet reveal" style={{ ...styles.groupSelectPanel, '--i': 2 }}>
+          <div className="sheet reveal" style={{ ...styles.detailPanel, '--i': 2 }}>
             <SelectFromList groupWords={selected.words} onAdd={handleAddWord} onRemove={handleRemoveWord} />
           </div>
         </div>

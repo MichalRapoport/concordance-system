@@ -3,7 +3,17 @@
 const { logger } = require('#utils/logger');
 const { parsePositiveInt } = require('#utils/queryParams');
 const { PG_ERRORS } = require('#utils/constants');
+const { normalizeWord } = require('#utils/textTokenizer');
 const groupService = require('#services/groupService');
+
+const MAX_NAME_LENGTH = 255;
+
+// Returns the trimmed string, or null when it is missing, blank or too long.
+function readRequiredString(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed !== '' && trimmed.length <= MAX_NAME_LENGTH ? trimmed : null;
+}
 
 async function listGroups(req, res) {
   try {
@@ -17,17 +27,16 @@ async function listGroups(req, res) {
 
 async function postGroup(req, res) {
   const { group_name, description } = req.body || {};
-
-  if (!group_name || typeof group_name !== 'string' || group_name.trim() === '') {
-    return res.status(400).json({ ok: false, error: 'group_name is required' });
-  }
-  if (group_name.trim().length > 255) {
-    return res.status(400).json({ ok: false, error: 'group_name must not exceed 255 characters' });
+  const groupName = readRequiredString(group_name);
+  if (groupName === null) {
+    return res
+      .status(400)
+      .json({ ok: false, error: `group_name is required (at most ${MAX_NAME_LENGTH} characters)` });
   }
 
   try {
     const trimmedDescription = typeof description === 'string' ? description.trim() || null : null;
-    const group = await groupService.createGroup({ groupName: group_name.trim(), description: trimmedDescription });
+    const group = await groupService.createGroup({ groupName, description: trimmedDescription });
     return res.status(201).json({ ok: true, group });
   } catch (err) {
     if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
@@ -58,19 +67,21 @@ async function removeGroup(req, res) {
 
 async function postWordToGroup(req, res) {
   const { group_id, word_text } = req.body || {};
-  const groupId = parsePositiveInt(String(group_id ?? ''));
+  const groupId = parsePositiveInt(group_id);
   if (groupId === null) {
     return res.status(400).json({ ok: false, error: 'group_id must be a positive integer' });
   }
-  if (!word_text || typeof word_text !== 'string' || word_text.trim() === '') {
-    return res.status(400).json({ ok: false, error: 'word_text is required' });
-  }
-  if (word_text.trim().length > 255) {
-    return res.status(400).json({ ok: false, error: 'word_text must not exceed 255 characters' });
+  const rawWord = readRequiredString(word_text);
+  // Normalize the same way the tokenizer stored the corpus words.
+  const wordText = rawWord === null ? '' : normalizeWord(rawWord);
+  if (wordText === '') {
+    return res
+      .status(400)
+      .json({ ok: false, error: `word_text is required (at most ${MAX_NAME_LENGTH} characters)` });
   }
 
   try {
-    const result = await groupService.addWordToGroup({ groupId, wordText: word_text.trim().toLowerCase() });
+    const result = await groupService.addWordToGroup({ groupId, wordText });
     if (result?.notFound === 'group') {
       return res.status(404).json({ ok: false, error: 'group not found' });
     }

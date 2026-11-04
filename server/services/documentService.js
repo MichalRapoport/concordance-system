@@ -3,10 +3,8 @@
 const { withTransaction } = require('#config/db');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { ValidationError, NotFoundError, ConflictError } = require('#utils/errors');
-const { PG_ERRORS } = require('#utils/constants');
+const { PG_ERRORS, LIMITS } = require('#utils/constants');
 const repo = require('#repositories/documentRepository');
-
-const MIN_PUBLICATION_YEAR = 0;
 
 function coercePublicationYear(raw) {
   if (raw === undefined || raw === null || raw === '') return null;
@@ -15,9 +13,9 @@ function coercePublicationYear(raw) {
     throw new ValidationError('publication_year must be an integer');
   }
   const currentYear = new Date().getFullYear();
-  if (year < MIN_PUBLICATION_YEAR || year > currentYear) {
+  if (year < LIMITS.PUBLICATION_YEAR_MIN || year > currentYear) {
     throw new ValidationError(
-      `publication_year must be between ${MIN_PUBLICATION_YEAR} and ${currentYear}`
+      `publication_year must be between ${LIMITS.PUBLICATION_YEAR_MIN} and ${currentYear}`
     );
   }
   return year;

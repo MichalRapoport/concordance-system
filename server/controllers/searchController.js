@@ -1,28 +1,12 @@
 'use strict';
 
 const { ValidationError } = require('#utils/errors');
+const { TEXT_FILTER_COLUMNS } = require('#utils/constants');
+const { optionalString, optionalInteger } = require('#utils/validation');
 const { normalizeWord } = require('#utils/textTokenizer');
 const searchService = require('#services/searchService');
-const { TEXT_FILTER_COLUMNS } = require('#repositories/searchRepository');
 
-function readOptionalString(params, key) {
-  const raw = params[key];
-  if (raw === undefined) return null;
-  if (typeof raw !== 'string') throw new ValidationError(`${key} must be a single value`);
-  const trimmed = raw.trim();
-  return trimmed === '' ? null : trimmed;
-}
-
-function readOptionalYear(params, key) {
-  const raw = readOptionalString(params, key);
-  if (raw === null) return null;
-  const year = Number(raw);
-  if (!Number.isInteger(year)) throw new ValidationError(`${key} must be an integer`);
-  return year;
-}
-
-function readGenres(params) {
-  const raw = params.genre;
+function readGenres(raw) {
   if (raw === undefined) return [];
   const values = Array.isArray(raw) ? raw : [raw];
   if (!values.every((value) => typeof value === 'string')) {
@@ -31,22 +15,22 @@ function readGenres(params) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
-function readWord(params) {
-  const raw = readOptionalString(params, 'word');
-  if (raw === null) return null;
-  if (/\s/.test(raw)) throw new ValidationError('word must be a single word');
-  const word = normalizeWord(raw);
+function readWord(raw) {
+  const text = optionalString(raw, 'word');
+  if (text === null) return null;
+  if (/\s/.test(text)) throw new ValidationError('word must be a single word');
+  const word = normalizeWord(text);
   if (word === '') throw new ValidationError('word must contain a letter or digit');
   return word;
 }
 
 function parseSearchFilters(params = {}) {
   const filters = {
-    ...Object.fromEntries(TEXT_FILTER_COLUMNS.map((col) => [col, readOptionalString(params, col)])),
-    genres: readGenres(params),
-    yearFrom: readOptionalYear(params, 'yearFrom'),
-    yearTo: readOptionalYear(params, 'yearTo'),
-    word: readWord(params),
+    ...Object.fromEntries(TEXT_FILTER_COLUMNS.map((col) => [col, optionalString(params[col], col)])),
+    genres: readGenres(params.genre),
+    yearFrom: optionalInteger(params.yearFrom, 'yearFrom'),
+    yearTo: optionalInteger(params.yearTo, 'yearTo'),
+    word: readWord(params.word),
   };
   if (filters.yearFrom !== null && filters.yearTo !== null && filters.yearFrom > filters.yearTo) {
     throw new ValidationError('yearFrom must not be greater than yearTo');

@@ -1,8 +1,8 @@
 'use strict';
 
-const DEFAULT_CONTEXT = 2;
+const { KWIC } = require('#utils/constants');
 
-async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT }) {
+async function fetchKwic(client, { docId, tokenOrder, context = KWIC.DEFAULT_CONTEXT }) {
   const result = await client.query(
     `WITH target AS (
        SELECT line_num FROM occurrences WHERE doc_id = $1 AND token_order = $2
@@ -39,4 +39,4 @@ async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT 
   return { doc_id: docId, token_order: tokenOrder, line_num: result.rows[0].target_line, lines };
 }
 
-module.exports = { DEFAULT_CONTEXT, fetchKwic };
+module.exports = { fetchKwic };

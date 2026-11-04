@@ -1,8 +1,7 @@
 'use strict';
 
 const { logger } = require('#utils/logger');
-const { ValidationError } = require('#utils/errors');
-const { parsePositiveInt } = require('#utils/queryParams');
+const { requirePositiveInt } = require('#utils/validation');
 const documentService = require('#services/documentService');
 
 async function uploadDocument(req, res) {
@@ -16,9 +15,7 @@ async function uploadDocument(req, res) {
 }
 
 async function removeDocument(req, res) {
-  const docId = parsePositiveInt(req.params.id);
-  if (docId === null) throw new ValidationError('invalid document id');
-  await documentService.deleteDocument(docId);
+  await documentService.deleteDocument(requirePositiveInt(req.params.id, 'id'));
   res.json({ ok: true });
 }
 

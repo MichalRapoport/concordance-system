@@ -4,6 +4,7 @@ const { getConnection, closePool } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { NotFoundError } = require('#utils/errors');
 const { findPosition, getBounds } = require('#services/positionService');
+const { parsePositiveInt4, INT4_MAX } = require('#utils/queryParams');
 
 let passed = 0,
   failed = 0;
@@ -137,6 +138,18 @@ async function run() {
       'stepping in paragraph mode returns the sentence of the token'
     );
 
+    // Positions are computed inside one paragraph, but line_in_page still
+    // counts from the top of the page and word_in_sentence from the paragraph start.
+    const row38 = await find({ mode: 'page', tokenOrder: 124 });
+    check(
+      row38.target.text === 'row' && row38.target.page === 2 && row38.target.line === 1,
+      'token 124 on a later page reports page 2, line 1'
+    );
+    check(
+      row38.target.paragraph === 3 && row38.target.word_in_sentence === 112,
+      'and its word number is counted from the start of its paragraph'
+    );
+
     // Out of range
     await expectNotFound(find({ mode: 'page', a: 3, b: 1 }), 'page', 'has 2 pages', 'page 3');
     await expectNotFound(
@@ -180,6 +193,23 @@ async function run() {
       'doc_id',
       'not found',
       'unknown document'
+    );
+
+    // Without a test client the service opens its own read-only snapshot.
+    await expectNotFound(
+      findPosition({ docId: 999999999, mode: 'page', a: 1, b: 1 }),
+      'doc_id',
+      'not found',
+      'unknown document through a pooled snapshot connection'
+    );
+
+    check(
+      parsePositiveInt4(String(INT4_MAX)) === INT4_MAX,
+      'parsePositiveInt4 accepts INTEGER max'
+    );
+    check(
+      [String(INT4_MAX + 1), '99999999999', '0', 'abc'].every((v) => parsePositiveInt4(v) === null),
+      'parsePositiveInt4 rejects values beyond INTEGER and non-positive input'
     );
 
     const empty = await find({ mode: 'page', a: 2, b: 4 });

@@ -4,6 +4,7 @@ import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
 import WordIndex from './components/WordIndex';
+import GroupManager from './components/WordGroups/GroupManager';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
@@ -11,9 +12,10 @@ import { EMPTY_FILTERS } from './search/searchFilters';
 const BACKEND_LABELS = { checking: 'Connecting…', ok: 'Index online', offline: 'Index offline' };
 
 const SECTIONS = [
-  { id: 'search',    numeral: 'I',   label: 'Search the index' },
-  { id: 'load',      numeral: 'II',  label: 'Add a text' },
-  { id: 'wordindex', numeral: 'III', label: 'Word list & index' },
+  { id: 'search',     numeral: 'I',   label: 'Search the index' },
+  { id: 'load',       numeral: 'II',  label: 'Add a text' },
+  { id: 'wordindex',  numeral: 'III', label: 'Word list & index' },
+  { id: 'wordgroups', numeral: 'IV',  label: 'Word groups' },
 ];
 
 function Masthead({ backendStatus }) {
@@ -110,6 +112,10 @@ export default function App() {
 
         {section === 'wordindex' && (
           <WordIndex reloadKey={reloadKey} />
+        )}
+
+        {section === 'wordgroups' && (
+          <GroupManager />
         )}
       </main>
     </Container>

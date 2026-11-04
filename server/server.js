@@ -6,6 +6,7 @@ const { initPool, query, closePool } = require('#config/db');
 const documentRoutes = require('#routes/documentRoutes');
 const wordRoutes = require('#routes/wordRoutes');
 const kwicRoutes = require('#routes/kwicRoutes');
+const groupRoutes = require('#routes/groupRoutes');
 const { logger } = require('#utils/logger');
 
 const app = express();
@@ -33,6 +34,7 @@ app.get('/api/db-health', async (req, res) => {
 app.use('/api/documents', documentRoutes);
 app.use('/api/words', wordRoutes);
 app.use('/api/kwic', kwicRoutes);
+app.use('/api/groups', groupRoutes);
 
 async function start() {
   // Create the pool up front. node-postgres connects lazily, so this

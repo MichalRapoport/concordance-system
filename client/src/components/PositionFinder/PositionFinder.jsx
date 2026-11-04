@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Button, Collapse, Group, Switch } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
 import { AlertCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { useDocumentList, usePosition, usePositionBounds } from '../../hooks/usePosition';
+import { useDocumentList } from '../../hooks/useDocumentList';
+import { usePosition, usePositionBounds } from '../../hooks/usePosition';
 import PositionForm, { MODE_LABELS } from './PositionForm';
 import WordStrip from './WordStrip';
 import WordCard from './WordCard';
@@ -54,7 +55,7 @@ function Kbd({ children }) {
 }
 
 export default function PositionFinder({ reloadKey, onAddDocument }) {
-  const documents = useDocumentList(reloadKey);
+  const { documents, error: documentsError } = useDocumentList(reloadKey);
   const [docId, setDocId] = useState(null);
   const bounds = usePositionBounds(docId);
   const [mode, setMode] = useState('page');
@@ -218,7 +219,14 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
         </div>
       )}
 
-      {!result && documents.length === 0 && (
+      {documentsError && (
+        <div className="pf-error" role="alert">
+          <AlertCircle size={15} />
+          {documentsError}
+        </div>
+      )}
+
+      {!result && !documentsError && documents.length === 0 && (
         <div className="pf-empty reveal" style={{ '--i': 3 }}>
           <div className="pf-empty-glyph">¶</div>
           <div className="display" style={{ fontSize: '1.4rem' }}>

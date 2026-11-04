@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { getErrorMessage, searchDocuments } from '../api/documents';
+import { getErrorMessage } from '../api/documents';
 import { fetchPosition, fetchPositionBounds } from '../api/position';
 
 // Runs one position lookup per `request` object. A new request aborts the one
@@ -14,8 +14,11 @@ export function usePosition(request) {
 
   useEffect(() => {
     if (!request) {
+      // A cleared request may have aborted one in flight, whose `finally`
+      // skips the reset, so clear the loading flag here too.
       setResult(null);
       setError(null);
+      setIsLoading(false);
       return undefined;
     }
     const controller = new AbortController();
@@ -49,6 +52,9 @@ export function usePositionBounds(docId) {
     setBounds(null);
     if (!docId) return undefined;
     const controller = new AbortController();
+    // The bounds only add "/ 40" hints to the inputs; without them the finder
+    // still works and the server reports out-of-range values, so a failure
+    // here is deliberately silent.
     fetchPositionBounds(docId, { signal: controller.signal })
       .then(setBounds)
       .catch(() => {});
@@ -56,18 +62,4 @@ export function usePositionBounds(docId) {
   }, [docId]);
 
   return bounds;
-}
-
-export function useDocumentList(reloadKey) {
-  const [documents, setDocuments] = useState([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    searchDocuments({}, { signal: controller.signal })
-      .then(setDocuments)
-      .catch(() => {});
-    return () => controller.abort();
-  }, [reloadKey]);
-
-  return documents;
 }

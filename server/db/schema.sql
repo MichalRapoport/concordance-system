@@ -1,3 +1,7 @@
+-- Baseline schema: safe to re-run (IF NOT EXISTS / OR REPLACE) and always describes
+-- the current shape for a fresh database. Changes to existing databases go in
+-- db/migrations/NNN_name.sql as well; db/init.js applies each migration once.
+
 CREATE TABLE IF NOT EXISTS documents (
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     file_name        VARCHAR(255) NOT NULL,
@@ -17,14 +21,6 @@ CREATE TABLE IF NOT EXISTS documents (
         publication_year IS NULL
         OR (publication_year >= 0 AND publication_year <= EXTRACT(YEAR FROM now()))
     )
-);
-
--- CREATE TABLE IF NOT EXISTS leaves an existing table's CHECK untouched, so
--- re-create it to bring databases built with the old 1860 lower bound up to date.
-ALTER TABLE documents DROP CONSTRAINT IF EXISTS chk_documents_publication_year;
-ALTER TABLE documents ADD CONSTRAINT chk_documents_publication_year CHECK (
-    publication_year IS NULL
-    OR (publication_year >= 0 AND publication_year <= EXTRACT(YEAR FROM now()))
 );
 
 CREATE TABLE IF NOT EXISTS words (

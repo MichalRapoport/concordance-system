@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useState, useEffect, useRef } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
-import './SelectFromList.css';
+import styles from './SelectFromList.module.css';
 
 export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
@@ -37,7 +37,7 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
 
   return (
     <div>
-      <div className="eyebrow select-from-list-label">Select from list</div>
+      <div className={`eyebrow ${styles.selectFromListLabel}`}>Select from list</div>
       <TextInput
         placeholder="Type to search words…"
         size="sm"
@@ -47,12 +47,12 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
         mb={8}
       />
       {query.trim() && (
-        <div className="sheet select-from-list-results">
+        <div className={`sheet ${styles.selectFromListResults}`}>
           {loading && (
-            <div className="select-word-message">Searching…</div>
+            <div className={styles.selectWordMessage}>Searching…</div>
           )}
           {!loading && results.length === 0 && (
-            <div className="select-word-message">No words starting with "{query.trim()}"</div>
+            <div className={styles.selectWordMessage}>No words starting with "{query.trim()}"</div>
           )}
           {!loading && results.map((word) => {
             const isAdded = addedIds.has(word.word_id);
@@ -61,11 +61,11 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
             return (
               <div
                 key={word.word_id}
-                className="select-word-row"
+                className={styles.selectWordRow}
                 data-added={isAdded ? '' : undefined}
                 onClick={toggle}
               >
-                <Text size="sm" className="select-word-text" data-added={isAdded ? '' : undefined}>
+                <Text size="sm" className={styles.selectWordText} data-added={isAdded ? '' : undefined}>
                   {word.word_text}
                 </Text>
                 {isAdded ? (

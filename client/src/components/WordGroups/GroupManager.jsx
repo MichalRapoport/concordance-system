@@ -6,7 +6,7 @@ import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
 import LoadingState from '../WordIndex/LoadingState';
-import './GroupManager.css';
+import styles from './GroupManager.module.css';
 
 const initialState = {
   groups: [],
@@ -102,10 +102,10 @@ export default function GroupManager() {
   if (error) return <ErrorBanner error={error} onRetry={load} />;
 
   return (
-    <div className="group-manager" data-has-selection={selected ? '' : undefined}>
+    <div className={styles.groupManager} data-has-selection={selected ? '' : undefined}>
       {/* Left: group list */}
       <div className="sheet" style={{ padding: 0 }}>
-        <div className="group-panel-header">
+        <div className={styles.groupPanelHeader}>
           <span className="eyebrow">Groups</span>
           <Tooltip label="New group">
             <ActionIcon
@@ -120,7 +120,7 @@ export default function GroupManager() {
         </div>
 
         {creating && (
-          <div className="group-create-form">
+          <div className={styles.groupCreateForm}>
             <TextInput
               placeholder="Group name…"
               size="xs"
@@ -156,15 +156,15 @@ export default function GroupManager() {
         {groups.map((group) => (
           <div
             key={group.id}
-            className="group-row"
+            className={styles.groupRow}
             data-selected={group.id === selectedId ? '' : undefined}
             onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
           >
-            <div className="group-row-name">
-              <Text size="sm" className="group-row-title" data-selected={group.id === selectedId ? '' : undefined}>
+            <div className={styles.groupRowName}>
+              <Text size="sm" className={styles.groupRowTitle} data-selected={group.id === selectedId ? '' : undefined}>
                 {group.group_name}
               </Text>
-              <Text size="xs" c="dimmed" className="group-row-count">
+              <Text size="xs" c="dimmed" className={styles.groupRowCount}>
                 {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
               </Text>
             </div>
@@ -184,24 +184,24 @@ export default function GroupManager() {
 
       {/* Right: selected group detail */}
       {selected && (
-        <div className="group-detail">
-          <div className="sheet reveal group-detail-panel" style={{ '--i': 1 }}>
-            <div className="eyebrow group-detail-label">Selected group</div>
-            <div className="display group-detail-title">{selected.group_name}</div>
+        <div className={styles.groupDetail}>
+          <div className={`sheet reveal ${styles.groupDetailPanel}`} style={{ '--i': 1 }}>
+            <div className={`eyebrow ${styles.groupDetailLabel}`}>Selected group</div>
+            <div className={`display ${styles.groupDetailTitle}`}>{selected.group_name}</div>
 
             {selected.words.length === 0 ? (
-              <Text size="sm" c="dimmed" className="group-detail-empty">
+              <Text size="sm" c="dimmed" className={styles.groupDetailEmpty}>
                 No words yet — add some below.
               </Text>
             ) : (
-              <div className="group-word-list">
+              <div className={styles.groupWordList}>
                 {selected.words.map((word) => (
                   <Badge
                     key={word.word_id}
                     variant="outline"
                     color="dark"
                     size="md"
-                    className="group-word-badge"
+                    className={styles.groupWordBadge}
                     rightSection={
                       <ActionIcon size="xs" variant="transparent" onClick={() => handleRemoveWord(word.word_id)}>
                         <X size={10} />
@@ -215,7 +215,7 @@ export default function GroupManager() {
             )}
           </div>
 
-          <div className="sheet reveal group-select-panel" style={{ '--i': 2 }}>
+          <div className={`sheet reveal ${styles.groupSelectPanel}`} style={{ '--i': 2 }}>
             <SelectFromList groupWords={selected.words} onAdd={handleAddWord} onRemove={handleRemoveWord} />
           </div>
         </div>

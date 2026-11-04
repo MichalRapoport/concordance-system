@@ -3,7 +3,7 @@
 const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
 const { normalizeWord } = require('#utils/textTokenizer');
-const { searchDocuments: searchDocumentsSvc, getSearchFacets: getSearchFacetsSvc } = require('#services/searchService');
+const searchService = require('#services/searchService');
 
 const TEXT_FILTER_COLUMNS = ['title', 'author', 'composer', 'performer', 'album'];
 
@@ -59,7 +59,7 @@ function parseSearchFilters(params = {}) {
 async function searchDocuments(req, res) {
   try {
     const filters = parseSearchFilters(req.query);
-    const documents = await searchDocumentsSvc(filters);
+    const documents = await searchService.searchDocuments(filters);
     res.json({ ok: true, documents });
   } catch (error) {
     if (error instanceof ValidationError) {
@@ -72,7 +72,7 @@ async function searchDocuments(req, res) {
 
 async function listSearchFacets(req, res) {
   try {
-    const facets = await getSearchFacetsSvc();
+    const facets = await searchService.getSearchFacets();
     res.json({ ok: true, facets });
   } catch (error) {
     logger.error('Loading search facets failed:', error.message);

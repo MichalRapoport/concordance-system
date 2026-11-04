@@ -2,7 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { parsePositiveInt } = require('#utils/queryParams');
-const { listWords: listWordsSvc, getWordIndex: getWordIndexSvc } = require('#services/wordService');
+const wordService = require('#services/wordService');
 
 async function listWords(req, res) {
   const { doc_id } = req.query;
@@ -16,7 +16,7 @@ async function listWords(req, res) {
   }
 
   try {
-    const words = await listWordsSvc({ docId });
+    const words = await wordService.listWords({ docId });
     const response = { ok: true, words };
     if (docId !== undefined) response.doc_id = docId;
     return res.json(response);
@@ -43,7 +43,7 @@ async function getWordIndex(req, res) {
   }
 
   try {
-    const occurrences = await getWordIndexSvc({ wordText, docId });
+    const occurrences = await wordService.getWordIndex({ wordText, docId });
     return res.json({ ok: true, word: wordText, occurrences });
   } catch (err) {
     logger.error('getWordIndex failed:', err.message);

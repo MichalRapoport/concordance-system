@@ -2,7 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
-const { getKwic: getKwicSvc } = require('#services/kwicService');
+const kwicService = require('#services/kwicService');
 
 const DEFAULT_CONTEXT = 2;
 const MAX_CONTEXT = 10;
@@ -27,7 +27,7 @@ async function getKwic(req, res) {
   }
 
   try {
-    const kwic = await getKwicSvc({ docId, tokenOrder, context });
+    const kwic = await kwicService.getKwic({ docId, tokenOrder, context });
     if (!kwic) {
       return res.status(404).json({ ok: false, error: 'occurrence not found' });
     }

@@ -17,7 +17,7 @@
     "dev": "node --watch server.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
-    "test": "node utils/textTokenizer.test.js && node db/schema.test.js && node controllers/documentController.test.js && node controllers/searchController.test.js && node controllers/wordController.test.js && node controllers/kwicController.test.js && node controllers/groupController.test.js"
+    "test": "node __tests__/textTokenizer.test.js && node __tests__/schema.test.js && node __tests__/documentController.test.js && node __tests__/searchController.test.js && node __tests__/wordController.test.js && node __tests__/kwicController.test.js && node __tests__/groupController.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

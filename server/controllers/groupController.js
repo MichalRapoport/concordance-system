@@ -2,17 +2,11 @@
 
 const { logger } = require('#utils/logger');
 const { parsePositiveInt } = require('#utils/queryParams');
-const {
-  listGroups: listGroupsSvc,
-  createGroup: createGroupSvc,
-  deleteGroup: deleteGroupSvc,
-  addWordToGroup: addWordToGroupSvc,
-  removeWordFromGroup: removeWordFromGroupSvc,
-} = require('#services/groupService');
+const groupService = require('#services/groupService');
 
 async function listGroups(req, res) {
   try {
-    const groups = await listGroupsSvc();
+    const groups = await groupService.listGroups();
     return res.json({ ok: true, groups });
   } catch (err) {
     logger.error('listGroups failed:', err.message);
@@ -31,7 +25,7 @@ async function postGroup(req, res) {
   }
 
   try {
-    const group = await createGroupSvc({ groupName: group_name.trim(), description });
+    const group = await groupService.createGroup({ groupName: group_name.trim(), description });
     return res.status(201).json({ ok: true, group });
   } catch (err) {
     if (err.code === '23505') {
@@ -49,7 +43,7 @@ async function removeGroup(req, res) {
   }
 
   try {
-    const deleted = await deleteGroupSvc(groupId);
+    const deleted = await groupService.deleteGroup(groupId);
     if (!deleted) {
       return res.status(404).json({ ok: false, error: 'group not found' });
     }
@@ -74,7 +68,7 @@ async function postWordToGroup(req, res) {
   }
 
   try {
-    const result = await addWordToGroupSvc({ groupId, wordText: word_text.trim().toLowerCase() });
+    const result = await groupService.addWordToGroup({ groupId, wordText: word_text.trim().toLowerCase() });
     if (result?.notFound === 'group') {
       return res.status(404).json({ ok: false, error: 'group not found' });
     }
@@ -97,7 +91,7 @@ async function removeWordFromGroupHandler(req, res) {
   }
 
   try {
-    const removed = await removeWordFromGroupSvc({ groupId, wordId });
+    const removed = await groupService.removeWordFromGroup({ groupId, wordId });
     if (!removed) {
       return res.status(404).json({ ok: false, error: 'word not in group' });
     }

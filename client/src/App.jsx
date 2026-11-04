@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Container } from '@mantine/core';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
@@ -16,7 +16,7 @@ const SECTIONS = [
   { id: 'wordgroups', numeral: 'IV',  label: 'Word groups' },
 ];
 
-function Masthead({ backendStatus }) {
+function Masthead() {
   return (
     <header className="masthead reveal">
       <div>
@@ -26,11 +26,6 @@ function Masthead({ backendStatus }) {
         </h1>
       </div>
       <div className="masthead-meta">
-        {backendStatus !== 'ok' && (
-          <span className="eyebrow">
-            {backendStatus === 'checking' ? 'Connecting…' : 'Index offline'}
-          </span>
-        )}
         <span className="eyebrow">Text retrieval system</span>
       </div>
     </header>
@@ -57,20 +52,12 @@ function SectionNav({ section, onChange }) {
 }
 
 export default function App() {
-  const [backendStatus, setBackendStatus] = useState('checking');
   const [section, setSection] = useState('search');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [reloadKey, setReloadKey] = useState(0);
 
   const facets = useSearchFacets(reloadKey);
   const search = useDocumentSearch(filters, reloadKey);
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((response) => response.json())
-      .then((data) => setBackendStatus(data.status === 'ok' ? 'ok' : 'offline'))
-      .catch(() => setBackendStatus('offline'));
-  }, []);
 
   return (
     <Container
@@ -79,7 +66,7 @@ export default function App() {
       pb={40}
       className={section === 'wordindex' ? 'fill-viewport' : undefined}
     >
-      <Masthead backendStatus={backendStatus} />
+      <Masthead />
       <SectionNav section={section} onChange={setSection} />
 
       <main

@@ -2,13 +2,10 @@
 
 const { logger } = require('#utils/logger');
 const { NotFoundError } = require('#utils/errors');
-const { parsePositiveInt4 } = require('#utils/queryParams');
+const { parsePositiveInt } = require('#utils/queryParams');
 const positionService = require('#services/positionService');
 
-const MODES = {
-  page: ['page', 'line'],
-  paragraph: ['paragraph', 'sentence'],
-};
+const { MODES } = positionService;
 
 function badRequest(res, error, field) {
   return res.status(400).json({ ok: false, error, field });
@@ -26,7 +23,7 @@ function sendError(res, err, what) {
 // GET /api/position?doc_id=1&mode=paragraph&paragraph=3&sentence=2[&word=4]
 // GET /api/position?doc_id=1&mode=page&token_order=87   (step to a known word)
 async function getPosition(req, res) {
-  const docId = parsePositiveInt4(req.query.doc_id);
+  const docId = parsePositiveInt(req.query.doc_id);
   if (docId === null) return badRequest(res, 'doc_id must be a positive integer', 'doc_id');
 
   const mode = req.query.mode ?? 'page';
@@ -40,19 +37,19 @@ async function getPosition(req, res) {
   let word = null;
 
   if (req.query.token_order !== undefined) {
-    tokenOrder = parsePositiveInt4(req.query.token_order);
+    tokenOrder = parsePositiveInt(req.query.token_order);
     if (tokenOrder === null) {
       return badRequest(res, 'token_order must be a positive integer', 'word');
     }
   } else {
-    const [aName, bName] = MODES[mode];
-    a = parsePositiveInt4(req.query[aName]);
+    const [aName, bName] = MODES[mode].params;
+    a = parsePositiveInt(req.query[aName]);
     if (a === null) return badRequest(res, `${aName} must be a positive integer`, aName);
-    b = parsePositiveInt4(req.query[bName]);
+    b = parsePositiveInt(req.query[bName]);
     if (b === null) return badRequest(res, `${bName} must be a positive integer`, bName);
 
     if (req.query.word !== undefined && req.query.word !== '') {
-      word = parsePositiveInt4(req.query.word);
+      word = parsePositiveInt(req.query.word);
       if (word === null) return badRequest(res, 'word must be a positive integer', 'word');
     }
   }
@@ -67,7 +64,7 @@ async function getPosition(req, res) {
 
 // GET /api/position/bounds?doc_id=1
 async function getPositionBounds(req, res) {
-  const docId = parsePositiveInt4(req.query.doc_id);
+  const docId = parsePositiveInt(req.query.doc_id);
   if (docId === null) return badRequest(res, 'doc_id must be a positive integer', 'doc_id');
 
   try {

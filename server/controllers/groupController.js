@@ -136,12 +136,11 @@ async function removeGroup(req, res) {
 }
 
 async function postWordToGroup(req, res) {
-  const groupId = parsePositiveInt(req.params.id);
+  const { group_id, word_text } = req.body || {};
+  const groupId = parsePositiveInt(group_id);
   if (groupId === null) {
-    return res.status(400).json({ ok: false, error: 'id must be a positive integer' });
+    return res.status(400).json({ ok: false, error: 'group_id must be a positive integer' });
   }
-
-  const { word_text } = req.body || {};
   if (!word_text || typeof word_text !== 'string' || word_text.trim() === '') {
     return res.status(400).json({ ok: false, error: 'word_text is required' });
   }
@@ -172,11 +171,11 @@ async function postWordToGroup(req, res) {
 }
 
 async function removeWordFromGroupHandler(req, res) {
-  const groupId = parsePositiveInt(req.params.id);
+  const groupId = parsePositiveInt(req.params.groupId);
   const wordId  = parsePositiveInt(req.params.wordId);
 
   if (groupId === null || wordId === null) {
-    return res.status(400).json({ ok: false, error: 'id and wordId must be positive integers' });
+    return res.status(400).json({ ok: false, error: 'groupId and wordId must be positive integers' });
   }
 
   const client = await getConnection();

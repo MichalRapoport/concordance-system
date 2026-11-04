@@ -17,11 +17,11 @@ export async function deleteGroup(groupId) {
 }
 
 export async function addWordToGroup(groupId, wordText) {
-  const { data } = await axios.post(`/api/groups/${groupId}/words`, { word_text: wordText });
+  const { data } = await axios.post('/api/group-members', { group_id: groupId, word_text: wordText });
 
   return data.word;
 }
 
 export async function removeWordFromGroup(groupId, wordId) {
-  await axios.delete(`/api/groups/${groupId}/words/${wordId}`);
+  await axios.delete(`/api/group-members/${groupId}/${wordId}`);
 }

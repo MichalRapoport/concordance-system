@@ -104,7 +104,7 @@ export default function GroupManager() {
   return (
     <div className={styles.groupManager} data-has-selection={selected ? '' : undefined}>
       {/* Left: group list */}
-      <div className="sheet" style={{ padding: 0 }}>
+      <div className={`sheet ${styles.groupListPanel}`}>
         <div className={styles.groupPanelHeader}>
           <span className="eyebrow">Groups</span>
           <Tooltip label="New group">
@@ -161,7 +161,7 @@ export default function GroupManager() {
             onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
           >
             <div className={styles.groupRowName}>
-              <Text size="sm" className={styles.groupRowTitle} data-selected={group.id === selectedId ? '' : undefined}>
+              <Text size="sm" className={styles.groupRowTitle}>
                 {group.group_name}
               </Text>
               <Text size="xs" c="dimmed" className={styles.groupRowCount}>

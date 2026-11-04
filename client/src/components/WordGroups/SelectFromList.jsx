@@ -65,7 +65,7 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
                 data-added={isAdded ? '' : undefined}
                 onClick={toggle}
               >
-                <Text size="sm" className={styles.selectWordText} data-added={isAdded ? '' : undefined}>
+                <Text size="sm" className={styles.selectWordText}>
                   {word.word_text}
                 </Text>
                 {isAdded ? (

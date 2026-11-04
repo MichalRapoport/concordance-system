@@ -3,11 +3,12 @@ const cors = require('cors');
 require('dotenv').config();
 
 const { initPool, query, closePool } = require('#config/db');
-const documentRoutes = require('#routes/documentRoutes');
-const wordRoutes = require('#routes/wordRoutes');
-const kwicRoutes = require('#routes/kwicRoutes');
-const groupRoutes = require('#routes/groupRoutes');
-const groupMemberRoutes = require('#routes/groupMemberRoutes');
+const { uploadDocument, removeDocument } = require('#controllers/documentController');
+const { searchDocuments, listSearchFacets } = require('#controllers/searchController');
+const { listWords, getWordIndex } = require('#controllers/wordController');
+const { getKwic } = require('#controllers/kwicController');
+const { listGroups, postGroup, removeGroup } = require('#controllers/groupController');
+const { postWordToGroup, removeWordFromGroupHandler } = require('#controllers/groupController');
 const { logger } = require('#utils/logger');
 
 const app = express();
@@ -16,32 +17,38 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
 
-// Basic health check.
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'concordance-system' });
 });
 
-// DB health check — verifies the pool works and the M1 schema is in place.
 app.get('/api/db-health', async (req, res) => {
   try {
     const result = await query('SELECT count(*)::int AS documents FROM documents');
     res.json({ db: 'ok', result: result.rows });
-  } catch (err) {
-    logger.error('DB health check failed:', err.message);
+  } catch (dbError) {
+    logger.error('DB health check failed:', dbError.message);
     res.status(503).json({ db: 'unavailable' });
   }
 });
 
-app.use('/api/documents', documentRoutes);
-app.use('/api/words', wordRoutes);
-app.use('/api/kwic', kwicRoutes);
-app.use('/api/groups', groupRoutes);
-app.use('/api/group-members', groupMemberRoutes);
+app.post('/api/documents', uploadDocument);
+app.get('/api/documents/search', searchDocuments);
+app.get('/api/documents/facets', listSearchFacets);
+app.delete('/api/documents/:id', removeDocument);
+
+app.get('/api/words', listWords);
+app.get('/api/words/:wordText/index', getWordIndex);
+
+app.get('/api/kwic', getKwic);
+
+app.get('/api/groups', listGroups);
+app.post('/api/groups', postGroup);
+app.delete('/api/groups/:id', removeGroup);
+
+app.post('/api/group-members', postWordToGroup);
+app.delete('/api/group-members/:groupId/:wordId', removeWordFromGroupHandler);
 
 async function start() {
-  // Create the pool up front. node-postgres connects lazily, so this
-  // does not fail even if the database is not reachable yet — the first
-  // query will surface any connection error.
   initPool();
   app.listen(PORT, () => {
     logger.info(`Concordance server listening on http://localhost:${PORT}`);
@@ -55,8 +62,8 @@ async function shutdown(signal) {
   logger.info(`Received ${signal}, closing DB pool...`);
   try {
     await closePool();
-  } catch (err) {
-    logger.error('Error while closing DB pool:', err.message);
+  } catch (shutdownError) {
+    logger.error('Error while closing DB pool:', shutdownError.message);
   } finally {
     process.exit(0);
   }

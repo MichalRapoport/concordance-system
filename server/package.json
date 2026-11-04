@@ -8,8 +8,7 @@
     "#config/*": "./config/*.js",
     "#db/*": "./db/*.js",
     "#utils/*": "./utils/*.js",
-    "#controllers/*": "./controllers/*.js",
-    "#routes/*": "./routes/*.js"
+    "#controllers/*": "./controllers/*.js"
   },
   "scripts": {
     "start": "node server.js",

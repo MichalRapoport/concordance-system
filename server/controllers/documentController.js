@@ -2,6 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
+const { PG_ERRORS } = require('#utils/pgErrors');
 const { loadDocument, deleteDocument } = require('#services/documentService');
 
 async function uploadDocument(req, res) {
@@ -17,10 +18,10 @@ async function uploadDocument(req, res) {
     if (error instanceof ValidationError) {
       return res.status(400).json({ ok: false, error: error.message });
     }
-    if (error.code === '23505') {
+    if (error.code === PG_ERRORS.UNIQUE_VIOLATION) {
       return res.status(409).json({ ok: false, error: 'document already loaded (duplicate file_path)' });
     }
-    if (error.code === '22001' || error.code === '23514') {
+    if (error.code === PG_ERRORS.STRING_TOO_LONG || error.code === PG_ERRORS.CHECK_VIOLATION) {
       return res.status(400).json({ ok: false, error: error.message });
     }
     logger.error('Document load failed:', error.message);

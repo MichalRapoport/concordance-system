@@ -2,6 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { parsePositiveInt } = require('#utils/queryParams');
+const { PG_ERRORS } = require('#utils/pgErrors');
 const groupService = require('#services/groupService');
 
 async function listGroups(req, res) {
@@ -28,7 +29,7 @@ async function postGroup(req, res) {
     const group = await groupService.createGroup({ groupName: group_name.trim(), description });
     return res.status(201).json({ ok: true, group });
   } catch (err) {
-    if (err.code === '23505') {
+    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
       return res.status(409).json({ ok: false, error: 'a group with that name already exists' });
     }
     logger.error('postGroup failed:', err.message);

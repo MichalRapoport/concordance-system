@@ -9,7 +9,7 @@ import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
 
-const BACKEND_LABELS = { checking: 'Connecting…', ok: 'Index online', offline: 'Index offline' };
+const BACKEND_LABELS = { checking: 'Connecting…', ok: '', offline: 'Index offline' };
 
 const SECTIONS = [
   { id: 'search',     numeral: 'I',   label: 'Search the index' },

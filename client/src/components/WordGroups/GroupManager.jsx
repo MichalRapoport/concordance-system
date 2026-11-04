@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ActionIcon, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
 import { FolderOpen, Plus, Trash2, X } from 'lucide-react';
-import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groupsApi';
+import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';

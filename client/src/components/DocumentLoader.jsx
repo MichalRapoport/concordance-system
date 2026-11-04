@@ -13,7 +13,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
-import { getErrorMessage } from '../api/documentsApi';
+import { getErrorMessage } from '../api/documents';
 
 const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();

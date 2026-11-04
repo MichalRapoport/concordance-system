@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Button, Loader } from '@mantine/core';
 import { AlertCircle, FileUp, Trash2 } from 'lucide-react';
-import { deleteDocument } from '../api/documentsApi';
+import { deleteDocument } from '../api/documents';
 import NoResults from './NoResults';
 import { hasActiveFilters } from '../search/searchFilters';
 import { pluralize } from '../utils/format';

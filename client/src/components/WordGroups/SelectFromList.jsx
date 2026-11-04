@@ -52,7 +52,7 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
             <div style={styles.selectWordMessage}>Searching…</div>
           )}
           {!loading && results.length === 0 && (
-            <div style={styles.selectWordMessage}>No words starting with "{query.trim()}"</div>
+            <div style={styles.selectWordMessage}>No words starting with &ldquo;{query.trim()}&rdquo;</div>
           )}
           {!loading && results.map((word) => {
             const isAdded = addedIds.has(word.word_id);

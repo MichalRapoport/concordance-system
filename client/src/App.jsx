@@ -5,6 +5,7 @@ import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
 import WordIndex from './components/WordIndex';
 import GroupManager from './components/WordGroups/GroupManager';
+import PositionFinder from './components/PositionFinder/PositionFinder';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
@@ -14,6 +15,7 @@ const SECTIONS = [
   { id: 'load',       numeral: 'II',  label: 'Add a text' },
   { id: 'wordindex',  numeral: 'III', label: 'Word list & index' },
   { id: 'wordgroups', numeral: 'IV',  label: 'Word groups' },
+  { id: 'position',   numeral: 'V',   label: 'Find by position' },
 ];
 
 function Masthead() {
@@ -103,6 +105,10 @@ export default function App() {
 
         {section === 'wordgroups' && (
           <GroupManager />
+        )}
+
+        {section === 'position' && (
+          <PositionFinder reloadKey={reloadKey} onAddDocument={() => setSection('load')} />
         )}
       </main>
     </Container>

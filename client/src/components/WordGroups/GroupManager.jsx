@@ -2,6 +2,7 @@ import { useReducer, useEffect, useCallback, useState } from 'react';
 import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
 import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
 import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
+import { getErrorMessage } from '../../api/documents';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
@@ -63,7 +64,7 @@ export default function GroupManager() {
       const loadedGroups = await fetchGroups();
       dispatch({ type: 'FETCH_SUCCESS', groups: loadedGroups });
     } catch (fetchError) {
-      dispatch({ type: 'FETCH_ERROR', error: fetchError.response?.data?.error || fetchError.message });
+      dispatch({ type: 'FETCH_ERROR', error: getErrorMessage(fetchError, 'Failed to load word groups') });
     }
   }, []);
 
@@ -73,7 +74,7 @@ export default function GroupManager() {
 
   async function handleCreate() {
     const name = newName.trim();
-    if (!name) return;
+    if (!name || saving) return;
     dispatch({ type: 'SAVE_START' });
     try {
       const group = await createGroup(name);
@@ -84,7 +85,7 @@ export default function GroupManager() {
         type: 'SAVE_ERROR',
         error: saveError.response?.status === 409
           ? 'A group with that name already exists'
-          : saveError.response?.data?.error || saveError.message,
+          : getErrorMessage(saveError, 'Failed to create group'),
       });
     }
   }
@@ -98,7 +99,7 @@ export default function GroupManager() {
     } catch (deleteError) {
       dispatch({
         type: 'MUTATION_ERROR',
-        error: deleteError.response?.data?.error || deleteError.message || 'Failed to delete group',
+        error: getErrorMessage(deleteError, 'Failed to delete group'),
       });
     }
   }
@@ -111,7 +112,7 @@ export default function GroupManager() {
     } catch (addError) {
       dispatch({
         type: 'MUTATION_ERROR',
-        error: addError.response?.data?.error || addError.message || 'Failed to add word',
+        error: getErrorMessage(addError, 'Failed to add word'),
       });
     }
   }
@@ -124,7 +125,7 @@ export default function GroupManager() {
     } catch (removeError) {
       dispatch({
         type: 'MUTATION_ERROR',
-        error: removeError.response?.data?.error || removeError.message || 'Failed to remove word',
+        error: getErrorMessage(removeError, 'Failed to remove word'),
       });
     }
   }

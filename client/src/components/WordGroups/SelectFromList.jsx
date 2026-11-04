@@ -1,54 +1,39 @@
 import axios from 'axios';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
 import { styles } from './SelectFromList.styles';
 
+const MAX_RESULTS = 30;
+
 export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [allWords, setAllWords] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [hoveredWordId, setHoveredWordId] = useState(null);
-  const debounceRef = useRef(null);
 
   const addedIds = new Set(groupWords.map((word) => word.word_id));
 
-  const abortRef = useRef(null);
-
+  // The corpus word list is fetched once; each keystroke only filters it locally.
   useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
+    const controller = new AbortController();
+    axios
+      .get('/api/words', { signal: controller.signal })
+      .then(({ data }) => setAllWords(data.words ?? []))
+      .catch((err) => {
+        if (!axios.isCancel(err)) setAllWords([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-
-      setLoading(true);
-      axios
-        .get('/api/words', { signal: controller.signal })
-        .then(({ data }) => {
-          const matched = (data.words ?? []).filter((word) =>
-            word.word_text.startsWith(query.trim().toLowerCase())
-          );
-          setResults(matched.slice(0, 30));
-        })
-        .catch((err) => {
-          if (!axios.isCancel(err)) setResults([]);
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setLoading(false);
-        });
-    }, 200);
-
-    return () => {
-      clearTimeout(debounceRef.current);
-      abortRef.current?.abort();
-    };
-  }, [query]);
+  const prefix = query.trim().toLowerCase();
+  const results = useMemo(
+    () => (prefix ? allWords.filter((word) => word.word_text.startsWith(prefix)).slice(0, MAX_RESULTS) : []),
+    [allWords, prefix]
+  );
 
   return (
     <div>

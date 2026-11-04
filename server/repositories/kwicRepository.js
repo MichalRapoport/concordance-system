@@ -39,4 +39,4 @@ async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT 
   return { doc_id: docId, token_order: tokenOrder, line_num: result.rows[0].target_line, lines };
 }
 
-module.exports = { fetchKwic };
+module.exports = { DEFAULT_CONTEXT, fetchKwic };

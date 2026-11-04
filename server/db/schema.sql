@@ -19,6 +19,14 @@ CREATE TABLE IF NOT EXISTS documents (
     )
 );
 
+-- CREATE TABLE IF NOT EXISTS leaves an existing table's CHECK untouched, so
+-- re-create it to bring databases built with the old 1860 lower bound up to date.
+ALTER TABLE documents DROP CONSTRAINT IF EXISTS chk_documents_publication_year;
+ALTER TABLE documents ADD CONSTRAINT chk_documents_publication_year CHECK (
+    publication_year IS NULL
+    OR (publication_year >= 0 AND publication_year <= EXTRACT(YEAR FROM now()))
+);
+
 CREATE TABLE IF NOT EXISTS words (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     word_text       VARCHAR(255) NOT NULL,

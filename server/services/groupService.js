@@ -1,66 +1,37 @@
 'use strict';
 
-const { getConnection } = require('#config/db');
+const { query } = require('#config/db');
+const { PG_ERRORS } = require('#utils/constants');
 const repo = require('#repositories/groupRepository');
 
+const pool = { query };
+
 async function listGroups() {
-  const client = await getConnection();
-  try {
-    return await repo.fetchGroups(client);
-  } finally {
-    client.release();
-  }
+  return repo.fetchGroups(pool);
 }
 
 async function createGroup({ groupName, description }) {
-  const client = await getConnection();
-  try {
-    return await repo.createGroup(client, { groupName, description });
-  } finally {
-    client.release();
-  }
+  return repo.createGroup(pool, { groupName, description });
 }
 
 async function deleteGroup(groupId) {
-  const client = await getConnection();
-  try {
-    return await repo.deleteGroup(client, { groupId });
-  } finally {
-    client.release();
-  }
+  return repo.deleteGroup(pool, { groupId });
 }
 
 async function addWordToGroup({ groupId, wordText }) {
-  const client = await getConnection();
+  if (!(await repo.groupExists(pool, { groupId }))) return { notFound: 'group' };
   try {
-    await client.query('BEGIN');
-    const groupCheck = await client.query(
-      'SELECT id FROM word_groups WHERE id = $1 FOR UPDATE',
-      [groupId]
-    );
-    if (groupCheck.rowCount === 0) {
-      await client.query('ROLLBACK');
-      return { notFound: 'group' };
-    }
-    const word = await repo.addWordToGroup(client, { groupId, wordText });
-    await client.query('COMMIT');
-    if (!word) return { notFound: 'word' };
-    return { word };
+    const word = await repo.addWordToGroup(pool, { groupId, wordText });
+    return word ? { word } : { notFound: 'word' };
   } catch (err) {
-    try { await client.query('ROLLBACK'); } catch (_) { /* ignore */ }
+    // The group_members FK rejects the insert if the group was deleted after the check.
+    if (err.code === PG_ERRORS.FOREIGN_KEY_VIOLATION) return { notFound: 'group' };
     throw err;
-  } finally {
-    client.release();
   }
 }
 
 async function removeWordFromGroup({ groupId, wordId }) {
-  const client = await getConnection();
-  try {
-    return await repo.removeWordFromGroup(client, { groupId, wordId });
-  } finally {
-    client.release();
-  }
+  return repo.removeWordFromGroup(pool, { groupId, wordId });
 }
 
 module.exports = { listGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup };

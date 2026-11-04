@@ -2,6 +2,7 @@ import axios from 'axios';
 import { useState, useEffect, useRef } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
+import './SelectFromList.css';
 
 export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
@@ -9,12 +10,11 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef(null);
 
-  const addedIds = new Set(groupWords.map((w) => w.word_id));
+  const addedIds = new Set(groupWords.map((word) => word.word_id));
 
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
-
       return;
     }
 
@@ -23,8 +23,8 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
       setLoading(true);
       try {
         const { data } = await axios.get('/api/words');
-        const matched = (data.words ?? []).filter((w) =>
-          w.word_text.startsWith(query.trim().toLowerCase())
+        const matched = (data.words ?? []).filter((word) =>
+          word.word_text.startsWith(query.trim().toLowerCase())
         );
         setResults(matched.slice(0, 30));
       } finally {
@@ -37,61 +37,38 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
 
   return (
     <div>
-      <div className="eyebrow" style={{ marginBottom: 8 }}>Select from list</div>
+      <div className="eyebrow select-from-list-label">Select from list</div>
       <TextInput
         placeholder="Type to search words…"
         size="sm"
         leftSection={<Search size={14} />}
         value={query}
-        onChange={(e) => setQuery(e.currentTarget.value)}
+        onChange={(event) => setQuery(event.currentTarget.value)}
         mb={8}
       />
       {query.trim() && (
-        <div
-          className="sheet"
-          style={{ padding: 0, maxHeight: 220, overflowY: 'auto' }}
-        >
+        <div className="sheet select-from-list-results">
           {loading && (
-            <div style={{ padding: '10px 16px', color: 'var(--ink-soft)', fontSize: 13 }}>
-              Searching…
-            </div>
+            <div className="select-word-message">Searching…</div>
           )}
           {!loading && results.length === 0 && (
-            <div style={{ padding: '10px 16px', color: 'var(--ink-soft)', fontSize: 13 }}>
-              No words starting with "{query.trim()}"
-            </div>
+            <div className="select-word-message">No words starting with "{query.trim()}"</div>
           )}
-          {!loading && results.map((w) => {
-            const already = addedIds.has(w.word_id);
-
-            const toggle = () => already
-              ? onRemove(w.word_id)
-              : onAdd(w.word_text);
+          {!loading && results.map((word) => {
+            const isAdded = addedIds.has(word.word_id);
+            const toggle = () => isAdded ? onRemove(word.word_id) : onAdd(word.word_text);
 
             return (
               <div
-                key={w.word_id}
+                key={word.word_id}
+                className="select-word-row"
+                data-added={isAdded ? '' : undefined}
                 onClick={toggle}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '7px 14px',
-                  borderBottom: '1px dashed var(--rule)',
-                  cursor: 'pointer',
-                  background: already ? 'rgba(195,57,26,0.06)' : undefined,
-                  transition: 'background 150ms',
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--vermilion-wash)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = already ? 'rgba(195,57,26,0.06)' : ''; }}
               >
-                <Text
-                  size="sm"
-                  style={{ fontFamily: 'var(--font-mono)', color: already ? 'var(--ink-soft)' : 'var(--vermilion)', fontWeight: already ? 400 : 600 }}
-                >
-                  {w.word_text}
+                <Text size="sm" className="select-word-text" data-added={isAdded ? '' : undefined}>
+                  {word.word_text}
                 </Text>
-                {already ? (
+                {isAdded ? (
                   <Check size={14} color="var(--vermilion)" />
                 ) : (
                   <Plus size={13} color="var(--ink-soft)" />

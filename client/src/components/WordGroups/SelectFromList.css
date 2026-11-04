@@ -1,0 +1,44 @@
+.select-from-list-label {
+  margin-bottom: 8px;
+}
+
+.select-from-list-results {
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.select-word-message {
+  padding: 10px 16px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.select-word-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  border-bottom: 1px dashed var(--rule);
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.select-word-row[data-added] {
+  background: rgba(195, 57, 26, 0.06);
+}
+
+.select-word-row:hover {
+  background: var(--vermilion-wash);
+}
+
+.select-word-text {
+  font-family: var(--font-mono);
+  color: var(--vermilion);
+  font-weight: 600;
+}
+
+.select-word-text[data-added] {
+  color: var(--ink-soft);
+  font-weight: 400;
+}

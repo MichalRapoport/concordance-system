@@ -33,11 +33,22 @@ async function deleteGroup(groupId) {
 async function addWordToGroup({ groupId, wordText }) {
   const client = await getConnection();
   try {
-    const groupCheck = await client.query('SELECT id FROM word_groups WHERE id = $1', [groupId]);
-    if (groupCheck.rowCount === 0) return { notFound: 'group' };
+    await client.query('BEGIN');
+    const groupCheck = await client.query(
+      'SELECT id FROM word_groups WHERE id = $1 FOR UPDATE',
+      [groupId]
+    );
+    if (groupCheck.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return { notFound: 'group' };
+    }
     const word = await repo.addWordToGroup(client, { groupId, wordText });
+    await client.query('COMMIT');
     if (!word) return { notFound: 'word' };
     return { word };
+  } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (_) { /* ignore */ }
+    throw err;
   } finally {
     client.release();
   }

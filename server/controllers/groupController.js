@@ -26,7 +26,8 @@ async function postGroup(req, res) {
   }
 
   try {
-    const group = await groupService.createGroup({ groupName: group_name.trim(), description });
+    const trimmedDescription = typeof description === 'string' ? description.trim() || null : null;
+    const group = await groupService.createGroup({ groupName: group_name.trim(), description: trimmedDescription });
     return res.status(201).json({ ok: true, group });
   } catch (err) {
     if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {

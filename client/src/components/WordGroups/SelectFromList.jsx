@@ -13,6 +13,8 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
 
   const addedIds = new Set(groupWords.map((word) => word.word_id));
 
+  const abortRef = useRef(null);
+
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
@@ -20,20 +22,32 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
     }
 
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
+    debounceRef.current = setTimeout(() => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       setLoading(true);
-      try {
-        const { data } = await axios.get('/api/words');
-        const matched = (data.words ?? []).filter((word) =>
-          word.word_text.startsWith(query.trim().toLowerCase())
-        );
-        setResults(matched.slice(0, 30));
-      } finally {
-        setLoading(false);
-      }
+      axios
+        .get('/api/words', { signal: controller.signal })
+        .then(({ data }) => {
+          const matched = (data.words ?? []).filter((word) =>
+            word.word_text.startsWith(query.trim().toLowerCase())
+          );
+          setResults(matched.slice(0, 30));
+        })
+        .catch((err) => {
+          if (!axios.isCancel(err)) setResults([]);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
     }, 200);
 
-    return () => clearTimeout(debounceRef.current);
+    return () => {
+      clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+    };
   }, [query]);
 
   return (

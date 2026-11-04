@@ -4,8 +4,7 @@ const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
 const { normalizeWord } = require('#utils/textTokenizer');
 const searchService = require('#services/searchService');
-
-const TEXT_FILTER_COLUMNS = ['title', 'author', 'composer', 'performer', 'album'];
+const { TEXT_FILTER_COLUMNS } = require('#repositories/searchRepository');
 
 function readOptionalString(params, key) {
   const raw = params[key];

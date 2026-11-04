@@ -76,4 +76,4 @@ async function getSearchFacets(db = pool) {
   return { ...textValues, genres: genre, years: { min: minYear, max: maxYear } };
 }
 
-module.exports = { buildSearchQuery, findDocuments, getSearchFacets };
+module.exports = { TEXT_FILTER_COLUMNS, buildSearchQuery, findDocuments, getSearchFacets };

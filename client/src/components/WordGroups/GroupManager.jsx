@@ -1,6 +1,6 @@
 import { useReducer, useEffect, useCallback, useState } from 'react';
-import { ActionIcon, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
-import { FolderOpen, Plus, Trash2, X } from 'lucide-react';
+import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
+import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
 import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
@@ -18,6 +18,7 @@ const initialState = {
   newName: '',
   createError: null,
   saving: false,
+  mutationError: null,
 };
 
 function reducer(state, action) {
@@ -42,6 +43,10 @@ function reducer(state, action) {
       return { ...state, saving: false, creating: false, newName: '', selectedId: action.selectedId };
     case 'SAVE_ERROR':
       return { ...state, saving: false, createError: action.error };
+    case 'MUTATION_ERROR':
+      return { ...state, mutationError: action.error };
+    case 'CLEAR_MUTATION_ERROR':
+      return { ...state, mutationError: null };
     default:
       return state;
   }
@@ -49,7 +54,7 @@ function reducer(state, action) {
 
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { groups, loading, error, selectedId, creating, newName, createError, saving } = state;
+  const { groups, loading, error, selectedId, creating, newName, createError, saving, mutationError } = state;
   const [hoveredGroupId, setHoveredGroupId] = useState(null);
 
   const load = useCallback(async () => {
@@ -85,19 +90,43 @@ export default function GroupManager() {
   }
 
   async function handleDelete(groupId) {
-    await deleteGroup(groupId);
-    if (selectedId === groupId) dispatch({ type: 'SELECT_GROUP', id: null });
-    await load();
+    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
+    try {
+      await deleteGroup(groupId);
+      if (selectedId === groupId) dispatch({ type: 'SELECT_GROUP', id: null });
+      await load();
+    } catch (deleteError) {
+      dispatch({
+        type: 'MUTATION_ERROR',
+        error: deleteError.response?.data?.error || deleteError.message || 'Failed to delete group',
+      });
+    }
   }
 
   async function handleAddWord(wordText) {
-    await addWordToGroup(selectedId, wordText);
-    await load();
+    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
+    try {
+      await addWordToGroup(selectedId, wordText);
+      await load();
+    } catch (addError) {
+      dispatch({
+        type: 'MUTATION_ERROR',
+        error: addError.response?.data?.error || addError.message || 'Failed to add word',
+      });
+    }
   }
 
   async function handleRemoveWord(wordId) {
-    await removeWordFromGroup(selectedId, wordId);
-    await load();
+    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
+    try {
+      await removeWordFromGroup(selectedId, wordId);
+      await load();
+    } catch (removeError) {
+      dispatch({
+        type: 'MUTATION_ERROR',
+        error: removeError.response?.data?.error || removeError.message || 'Failed to remove word',
+      });
+    }
   }
 
   if (loading && groups.length === 0) return <LoadingState label="Loading word groups…" />;
@@ -105,6 +134,18 @@ export default function GroupManager() {
 
   return (
     <div style={styles.groupManager(!!selected)}>
+      {mutationError && (
+        <Alert
+          color="vermilion"
+          variant="outline"
+          icon={<AlertCircle size={16} />}
+          withCloseButton
+          onClose={() => dispatch({ type: 'CLEAR_MUTATION_ERROR' })}
+          style={{ gridColumn: '1 / -1', marginBottom: 8 }}
+        >
+          {mutationError}
+        </Alert>
+      )}
       <div className="sheet" style={styles.groupListPanel}>
         <div style={styles.groupPanelHeader}>
           <span className="eyebrow">Groups</span>

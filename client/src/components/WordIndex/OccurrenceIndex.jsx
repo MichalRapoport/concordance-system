@@ -21,14 +21,20 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
   const [kwicIndex, setKwicIndex]     = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
     const params = docId ? { doc_id: docId } : {};
     axios
-      .get(`/api/words/${encodeURIComponent(word)}/index`, { params })
+      .get(`/api/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
       .then(({ data }) => setOccurrences(data.occurrences ?? []))
-      .catch((err) => setError(err.response?.data?.error || err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!axios.isCancel(err)) setError(err.response?.data?.error || err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [word, docId]);
 
   const hasResults = !loading && !error && occurrences.length > 0;

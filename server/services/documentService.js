@@ -1,6 +1,6 @@
 'use strict';
 
-const { getConnection } = require('#config/db');
+const { withTransaction } = require('#config/db');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { ValidationError } = require('#utils/errors');
 const repo = require('#repositories/documentRepository');
@@ -22,23 +22,6 @@ function coercePublicationYear(raw) {
   return year;
 }
 
-async function runInTransaction(injectedClient, fn) {
-  if (injectedClient) return fn(injectedClient);
-  const client = await getConnection();
-  let releaseError;
-  try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch (rollbackErr) { releaseError = rollbackErr; }
-    throw err;
-  } finally {
-    client.release(releaseError);
-  }
-}
-
 async function loadDocument({ fileName, filePath, content, metadata }, injectedClient = null) {
   metadata = metadata ?? {};
   if (!fileName || !filePath) {
@@ -55,7 +38,7 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
 
   const publicationYear = coercePublicationYear(metadata.publication_year);
 
-  return runInTransaction(injectedClient, async (client) => {
+  return withTransaction(async (client) => {
     const { id: documentId } = await repo.insertDocument(client, {
       fileName, filePath,
       title: metadata.title ?? null,
@@ -95,11 +78,11 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
       pages: lastLine.page_num,
       paragraphs: lastLine.paragraph_num,
     };
-  });
+  }, injectedClient);
 }
 
 async function deleteDocument(docId, injectedClient = null) {
-  return runInTransaction(injectedClient, (client) => repo.deleteDocumentById(client, docId));
+  return withTransaction((client) => repo.deleteDocumentById(client, docId), injectedClient);
 }
 
 module.exports = { loadDocument, deleteDocument };

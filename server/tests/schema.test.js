@@ -1,10 +1,7 @@
 const { getConnection, closePool } = require('#config/db');
+const { PG_ERRORS } = require('#utils/constants');
 
-const NOT_NULL = '23502',
-  UNIQUE = '23505',
-  CHECK = '23514',
-  FOREIGN_KEY = '23503',
-  GENERATED = '428C9';
+const { NOT_NULL_VIOLATION: NOT_NULL, UNIQUE_VIOLATION: UNIQUE, CHECK_VIOLATION: CHECK, FOREIGN_KEY_VIOLATION: FOREIGN_KEY, GENERATED_COLUMN: GENERATED } = PG_ERRORS;
 const fixtureTag = `zt${Date.now().toString(36)}`;
 
 let passed = 0,

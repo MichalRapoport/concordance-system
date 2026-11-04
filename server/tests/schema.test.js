@@ -1,7 +1,5 @@
 const { getConnection, closePool } = require('#config/db');
 const { PG_ERRORS } = require('#utils/constants');
-
-const { NOT_NULL_VIOLATION: NOT_NULL, UNIQUE_VIOLATION: UNIQUE, CHECK_VIOLATION: CHECK, FOREIGN_KEY_VIOLATION: FOREIGN_KEY, GENERATED_COLUMN: GENERATED } = PG_ERRORS;
 const fixtureTag = `zt${Date.now().toString(36)}`;
 
 let passed = 0,
@@ -87,14 +85,14 @@ async function run() {
 
     await expectRejected(
       () => q(`INSERT INTO documents(file_path) VALUES($1)`, [fixturePath('x.txt')]),
-      NOT_NULL,
+      PG_ERRORS.NOT_NULL_VIOLATION,
       'documents.file_name NOT NULL enforced'
     );
 
     await makeDocument(fixturePath('u.txt'));
     await expectRejected(
       () => q(`INSERT INTO documents(file_name,file_path) VALUES('x',$1)`, [fixturePath('u.txt')]),
-      UNIQUE,
+      PG_ERRORS.UNIQUE_VIOLATION,
       'documents.file_path UNIQUE enforced'
     );
 
@@ -103,7 +101,7 @@ async function run() {
         q(`INSERT INTO documents(file_name,file_path,publication_year) VALUES('y',$1,3000)`, [
           fixturePath('y.txt'),
         ]),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'documents.publication_year CHECK rejects a future year (<= current year)'
     );
     await expectRejected(
@@ -111,13 +109,13 @@ async function run() {
         q(`INSERT INTO documents(file_name,file_path,publication_year) VALUES('y',$1,-1)`, [
           fixturePath('y2.txt'),
         ]),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'documents.publication_year CHECK rejects a negative year'
     );
 
     await expectRejected(
       () => q(`INSERT INTO words(word_text,char_length) VALUES($1,3)`, [fixtureWord('gen')]),
-      GENERATED,
+      PG_ERRORS.GENERATED_COLUMN,
       'words.char_length is GENERATED (cannot insert explicitly)'
     );
     const lengthWord = fixtureWord('hello');
@@ -130,24 +128,24 @@ async function run() {
     );
     await expectRejected(
       () => q(`INSERT INTO words(word_text) VALUES('')`),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'words.word_text non-empty CHECK enforced (empty)'
     );
     await expectRejected(
       () => q(`INSERT INTO words(word_text) VALUES('   ')`),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'words.word_text non-empty CHECK enforced (whitespace-only)'
     );
 
     await expectRejected(
       () => q(`INSERT INTO words(stem_text) VALUES('x')`),
-      NOT_NULL,
+      PG_ERRORS.NOT_NULL_VIOLATION,
       'words.word_text NOT NULL enforced'
     );
 
     await expectRejected(
       () => q(`INSERT INTO word_groups(group_name) VALUES('')`),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'word_groups.group_name non-empty CHECK enforced'
     );
 
@@ -182,7 +180,7 @@ async function run() {
     );
     await expectRejected(
       () => q(`DELETE FROM words WHERE id=$1`, [sharedWord]),
-      FOREIGN_KEY,
+      PG_ERRORS.FOREIGN_KEY_VIOLATION,
       'deleting a word still referenced by occurrences is RESTRICTed'
     );
     await q(`DELETE FROM documents WHERE id=$1`, [secondDoc]);
@@ -214,7 +212,7 @@ async function run() {
     ]);
     await expectRejected(
       () => q(`DELETE FROM words WHERE id=$1`, [groupWord]),
-      FOREIGN_KEY,
+      PG_ERRORS.FOREIGN_KEY_VIOLATION,
       'deleting a word used by an expression is RESTRICTed'
     );
     await q(`DELETE FROM expressions WHERE id=$1`, [expression]);
@@ -234,7 +232,7 @@ async function run() {
     await q(`INSERT INTO group_members(group_id,word_id) VALUES($1,$2)`, [dedupGroup, dedupWord]);
     await expectRejected(
       () => q(`INSERT INTO group_members(group_id,word_id) VALUES($1,$2)`, [dedupGroup, dedupWord]),
-      UNIQUE,
+      PG_ERRORS.UNIQUE_VIOLATION,
       'group_members composite PK prevents duplicate membership'
     );
 
@@ -249,7 +247,7 @@ async function run() {
           dedupExpression,
           dedupWord,
         ]),
-      UNIQUE,
+      PG_ERRORS.UNIQUE_VIOLATION,
       'expression_words composite PK prevents duplicate position'
     );
 
@@ -257,17 +255,17 @@ async function run() {
     await expectRejected(
       () =>
         q(`INSERT INTO expressions(expression_text) VALUES($1)`, [`${fixtureTag} unique phrase`]),
-      UNIQUE,
+      PG_ERRORS.UNIQUE_VIOLATION,
       'expressions.expression_text UNIQUE enforced'
     );
     await expectRejected(
       () => q(`INSERT INTO expressions(expression_text) VALUES('   ')`),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'expressions.expression_text non-empty CHECK enforced'
     );
     await expectRejected(
       () => q(`INSERT INTO expressions(expression_text) VALUES('MixedCase Phrase')`),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'expressions.expression_text must be lowercase (CHECK enforced)'
     );
 
@@ -303,7 +301,7 @@ async function run() {
              VALUES($1,$2,5,1,1)`,
           [tokenDoc, tokenWord]
         ),
-      UNIQUE,
+      PG_ERRORS.UNIQUE_VIOLATION,
       'occurrences UNIQUE(doc_id,token_order) enforced'
     );
     const otherTokenDoc = await makeDocument(fixturePath('token2.txt'));
@@ -317,7 +315,7 @@ async function run() {
        VALUES($1,$2,6,99,1)`,
           [tokenDoc, tokenWord]
         ),
-      FOREIGN_KEY,
+      PG_ERRORS.FOREIGN_KEY_VIOLATION,
       'occurrence on a line missing from document_lines rejected'
     );
 
@@ -327,7 +325,7 @@ async function run() {
           `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num,line_in_stanza) VALUES($1,2,1,1,2)`,
           [tokenDoc]
         ),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'line_in_stanza without stanza_num rejected'
     );
     await expectRejected(
@@ -336,7 +334,7 @@ async function run() {
           `INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num,stanza_num) VALUES($1,3,1,1,0)`,
           [tokenDoc]
         ),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'stanza_num=0 rejected'
     );
     await expectRejected(
@@ -344,7 +342,7 @@ async function run() {
         q(`INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,1,1,1)`, [
           tokenDoc,
         ]),
-      UNIQUE,
+      PG_ERRORS.UNIQUE_VIOLATION,
       'document_lines PK(doc_id,line_num) prevents duplicate line'
     );
 
@@ -370,13 +368,13 @@ async function run() {
         q(`INSERT INTO document_lines(doc_id,line_num,page_num,paragraph_num) VALUES($1,50,0,1)`, [
           tokenDoc,
         ]),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'document_lines.page_num must be positive (CHECK enforced)'
     );
     await expectRejected(
       () =>
         q(`INSERT INTO document_lines(doc_id,line_num,paragraph_num) VALUES($1,51,1)`, [tokenDoc]),
-      NOT_NULL,
+      PG_ERRORS.NOT_NULL_VIOLATION,
       'document_lines.page_num is NOT NULL (loader must supply it)'
     );
 
@@ -399,7 +397,7 @@ async function run() {
 
     await expectRejected(
       () => q(`INSERT INTO words(word_text) VALUES($1)`, [fixtureWord('CaseTest')]),
-      CHECK,
+      PG_ERRORS.CHECK_VIOLATION,
       'words.word_text must be lowercase (CHECK enforced)'
     );
 

@@ -1,21 +1,15 @@
+'use strict';
+
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
 const { initPool, query, closePool } = require('#config/db');
-const { uploadDocument, removeDocument } = require('#controllers/documentController');
-const { searchDocuments, listSearchFacets } = require('#controllers/searchController');
-const { listWords, getWordIndex } = require('#controllers/wordController');
-const { getKwic } = require('#controllers/kwicController');
-const { listGroups, postGroup, removeGroup } = require('#controllers/groupController');
-const { postWordToGroup, removeWordFromGroupHandler } = require('#controllers/groupController');
 const { logger } = require('#utils/logger');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-const PORT = process.env.PORT || 3001;
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'concordance-system' });
@@ -31,22 +25,12 @@ app.get('/api/db-health', async (req, res) => {
   }
 });
 
-app.post('/api/documents', uploadDocument);
-app.get('/api/documents/search', searchDocuments);
-app.get('/api/documents/facets', listSearchFacets);
-app.delete('/api/documents/:id', removeDocument);
+app.use('/api/documents', require('#routes/documents'));
+app.use('/api/words', require('#routes/words'));
+app.use('/api/kwic', require('#routes/kwic'));
+app.use('/api/groups', require('#routes/groups'));
 
-app.get('/api/words', listWords);
-app.get('/api/words/:wordText/index', getWordIndex);
-
-app.get('/api/kwic', getKwic);
-
-app.get('/api/groups', listGroups);
-app.post('/api/groups', postGroup);
-app.delete('/api/groups/:id', removeGroup);
-
-app.post('/api/group-members', postWordToGroup);
-app.delete('/api/group-members/:groupId/:wordId', removeWordFromGroupHandler);
+const PORT = process.env.PORT || 3001;
 
 async function start() {
   initPool();

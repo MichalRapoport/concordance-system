@@ -10,7 +10,8 @@
     "#utils/*": "./utils/*.js",
     "#repositories/*": "./repositories/*.js",
     "#services/*": "./services/*.js",
-    "#controllers/*": "./controllers/*.js"
+    "#controllers/*": "./controllers/*.js",
+    "#routes/*": "./routes/*.js"
   },
   "scripts": {
     "start": "node server.js",

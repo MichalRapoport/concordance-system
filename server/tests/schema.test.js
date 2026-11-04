@@ -385,6 +385,7 @@ async function run() {
       'idx_words_word_text',
       'idx_words_stem_text',
       'idx_document_lines_page',
+      'idx_document_lines_paragraph',
       'idx_occurrences_doc_line',
       'idx_occurrences_word',
       'idx_documents_genre',

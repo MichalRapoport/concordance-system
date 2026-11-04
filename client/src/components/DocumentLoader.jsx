@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import axios from 'axios';
 import {
   ActionIcon,
   Alert,
@@ -14,6 +13,7 @@ import {
 } from '@mantine/core';
 import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
 import { getErrorMessage } from '../api/errors';
+import { uploadDocument } from '../api/documents';
 
 const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();
@@ -203,13 +203,9 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
 
     setIsSubmitting(true);
     try {
-      const response = await axios.post('/api/documents', {
-        fileName: file.name,
-        content: file.content,
-        metadata: payload,
-      });
-      setUploaded({ fileName: file.name, summary: response.data.document });
-      onLoaded?.(response.data.document);
+      const summary = await uploadDocument({ fileName: file.name, content: file.content, metadata: payload });
+      setUploaded({ fileName: file.name, summary });
+      onLoaded?.(summary);
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Upload failed.'));
     } finally {

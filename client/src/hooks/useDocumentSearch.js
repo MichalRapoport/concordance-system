@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { isCancel } from '../api/http';
 import { useDebouncedValue } from '@mantine/hooks';
 import { searchDocuments } from '../api/documents';
 import { getErrorMessage } from '../api/errors';
@@ -25,7 +25,7 @@ export function useDocumentSearch(filters, reloadKey) {
     searchDocuments(toSearchParams(debouncedFilters), { signal: controller.signal })
       .then((documents) => setResult({ documents, searchedFilters: debouncedFilters }))
       .catch((requestError) => {
-        if (axios.isCancel(requestError)) return;
+        if (isCancel(requestError)) return;
         setResult({ documents: [], searchedFilters: debouncedFilters });
         setError(getErrorMessage(requestError, 'Search failed.'));
       })

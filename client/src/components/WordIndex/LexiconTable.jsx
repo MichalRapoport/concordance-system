@@ -1,65 +1,53 @@
-import axios from 'axios';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ActionIcon, Badge, Group, Table, Text, TextInput, Tooltip } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
 import { Search, X } from 'lucide-react';
-import EmptyState from './EmptyState';
-import ErrorBanner from './ErrorBanner';
-import LoadingState from './LoadingState';
+import EmptyState from '../common/EmptyState';
+import ErrorBanner from '../common/ErrorBanner';
+import LoadingState from '../common/LoadingState';
 import PaginationControls from '../PaginationControls';
+import { useWords } from '../../hooks/useWords';
+import { pluralize } from '../../utils/format';
 
 const PAGE_SIZE = 50;
+const FILTER_DEBOUNCE_MS = 250;
 
+// The server pages and prefix-filters the list, so only PAGE_SIZE rows ever load.
 export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
-  const [words, setWords]     = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState(null);
-  const [filter, setFilter]   = useState('');
-  const [page, setPage]       = useState(0);
-  const scrollRef             = useRef(null);
+  const [filter, setFilter] = useState('');
+  const [debouncedFilter] = useDebouncedValue(filter, FILTER_DEBOUNCE_MS);
+  const scrollRef = useRef(null);
+  const prefix = debouncedFilter.trim().toLowerCase();
 
-  const fetchWords = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = docId ? { doc_id: docId } : {};
-      const { data } = await axios.get('/api/words', { params });
-      setWords(data.words ?? []);
-      setPage(0);
-    } catch (err) {
-      setError(err.response?.data?.error || err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [docId, reloadKey]); // re-fetches when a doc is uploaded
+  // The page belongs to one (document, reload, prefix) view; any change of view
+  // starts again from page 0 without an extra request for the stale page.
+  const view = `${docId ?? ''}|${reloadKey}|${prefix}`;
+  const [pageState, setPageState] = useState({ view, page: 0 });
+  const page = pageState.view === view ? pageState.page : 0;
+  const setPage = (nextPage) => setPageState({ view, page: nextPage });
 
-  useEffect(() => { fetchWords(); }, [fetchWords]);
+  const { data, error, retry } = useWords({
+    docId,
+    prefix,
+    limit: PAGE_SIZE,
+    offset: page * PAGE_SIZE,
+    reloadKey,
+  });
 
-  const visible = useMemo(
-    () => (filter ? words.filter((w) => w.word_text.startsWith(filter.toLowerCase())) : words),
-    [words, filter]
-  );
-
-  const pageCount = Math.ceil(visible.length / PAGE_SIZE);
+  const pageWords = data?.words ?? [];
+  const total = data?.total ?? 0;
+  const pageCount = Math.ceil(total / PAGE_SIZE);
   const pageStart = page * PAGE_SIZE;
-  const pageWords = useMemo(
-    () => visible.slice(pageStart, pageStart + PAGE_SIZE),
-    [visible, pageStart]
-  );
-
-  // A new filter starts again from the first page (as does a reload, above).
-  const changeFilter = (value) => {
-    setFilter(value);
-    setPage(0);
-  };
 
   // Each new page or filter result starts at the top of the scroll region.
-  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [pageWords]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [data]);
 
-  if (loading) return <LoadingState label="Loading word list…" />;
+  if (error) return <ErrorBanner error={error} onRetry={retry} />;
 
-  if (error) return <ErrorBanner error={error} onRetry={fetchWords} />;
+  // Only the first load replaces the table; later loads keep it (and the input's focus).
+  if (!data) return <LoadingState label="Loading word list…" />;
 
-  if (words.length === 0) {
+  if (total === 0 && !prefix && !filter) {
     return (
       <EmptyState
         icon="📚"
@@ -81,7 +69,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
               filter
                 ? (
                   <Tooltip label="Clear">
-                    <ActionIcon size="xs" variant="subtle" color="dark" onClick={() => changeFilter('')}>
+                    <ActionIcon size="xs" variant="subtle" color="dark" onClick={() => setFilter('')}>
                       <X size={12} />
                     </ActionIcon>
                   </Tooltip>
@@ -89,20 +77,20 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
                 : null
             }
             value={filter}
-            onChange={(e) => changeFilter(e.currentTarget.value)}
+            onChange={(e) => setFilter(e.currentTarget.value)}
             style={{ maxWidth: 240 }}
           />
           <Text size="sm" c="dimmed" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
-            {visible.length.toLocaleString()} {visible.length !== 1 ? 'words' : 'word'}
-            {filter ? ` starting with "${filter}"` : ' total'}
+            {pluralize(total, 'word')}
+            {prefix ? ` starting with "${prefix}"` : ' total'}
           </Text>
         </Group>
       </div>
 
-      {visible.length === 0 ? (
+      {total === 0 ? (
         <EmptyState
           icon="🔍"
-          title={`No words starting with "${filter}"`}
+          title={`No words starting with "${prefix}"`}
           description="Try a shorter prefix or clear the filter"
         />
       ) : (
@@ -147,7 +135,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
             <Group gap="sm" wrap="nowrap">
               <Text size="xs" c="dimmed" style={{ fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
                 {(pageStart + 1).toLocaleString()}–{(pageStart + pageWords.length).toLocaleString()} of{' '}
-                {visible.length.toLocaleString()}
+                {total.toLocaleString()}
               </Text>
               <PaginationControls index={page} total={pageCount} onChange={setPage} label="page" />
             </Group>

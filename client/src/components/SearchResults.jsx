@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Button, Loader, Tooltip } from '@mantine/core';
 import { AlertCircle, FileUp, Trash2 } from 'lucide-react';
-import { styles as iconStyles } from './actionIconStyles';
+import { styles as iconStyles } from './common/actionIconStyles';
 import { deleteDocument } from '../api/documents';
 import { getErrorMessage } from '../api/errors';
 import NoResults from './NoResults';

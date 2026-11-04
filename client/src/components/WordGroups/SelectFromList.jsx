@@ -1,38 +1,24 @@
-import axios from 'axios';
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, TextInput } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
 import { Check, Plus, Search } from 'lucide-react';
-import { fetchWords } from '../../api/words';
+import { useWords } from '../../hooks/useWords';
 import { styles } from './SelectFromList.styles';
 
 const MAX_RESULTS = 30;
+const SEARCH_DEBOUNCE_MS = 200;
 
 export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
-  const [allWords, setAllWords] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [debouncedQuery] = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
+  const prefix = debouncedQuery.trim().toLowerCase();
 
-  const addedIds = new Set(groupWords.map((word) => word.word_id));
+  // The server matches the prefix with an index and returns at most MAX_RESULTS words.
+  const { data, loading, error } = useWords({ prefix, limit: MAX_RESULTS, enabled: prefix !== '' });
+  const results = data?.words ?? [];
 
-  // The corpus word list is fetched once; each keystroke only filters it locally.
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchWords({ signal: controller.signal })
-      .then(setAllWords)
-      .catch((err) => {
-        if (!axios.isCancel(err)) setAllWords([]);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, []);
-
-  const prefix = query.trim().toLowerCase();
-  const results = useMemo(
-    () => (prefix ? allWords.filter((word) => word.word_text.startsWith(prefix)).slice(0, MAX_RESULTS) : []),
-    [allWords, prefix]
-  );
+  const addedIds = useMemo(() => new Set(groupWords.map((word) => word.word_id)), [groupWords]);
+  const isTyping = query.trim().toLowerCase() !== prefix;
 
   return (
     <div>
@@ -47,15 +33,14 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
       />
       {query.trim() && (
         <div className="sheet" style={styles.selectFromListResults}>
-          {loading && (
-            <div style={styles.selectWordMessage}>Searching…</div>
-          )}
-          {!loading && results.length === 0 && (
+          {(loading || isTyping) && <div style={styles.selectWordMessage}>Searching…</div>}
+          {!loading && !isTyping && error && <div style={styles.selectWordMessage}>{error}</div>}
+          {!loading && !isTyping && !error && results.length === 0 && (
             <div style={styles.selectWordMessage}>No words starting with &ldquo;{query.trim()}&rdquo;</div>
           )}
-          {!loading && results.map((word) => {
+          {!loading && !isTyping && results.map((word) => {
             const isAdded = addedIds.has(word.word_id);
-            const toggle = () => isAdded ? onRemove(word.word_id) : onAdd(word.word_text);
+            const toggle = () => (isAdded ? onRemove(word.word_id) : onAdd(word.word_text));
 
             return (
               <div

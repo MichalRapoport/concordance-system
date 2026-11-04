@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { isCancel } from '../api/http';
 import { getErrorMessage } from '../api/errors';
 import { fetchKwic } from '../api/kwic';
 
@@ -24,7 +24,7 @@ export function useKwic(occurrence, context) {
     )
       .then(setKwic)
       .catch((requestError) => {
-        if (axios.isCancel(requestError)) return;
+        if (isCancel(requestError)) return;
         setKwic(null);
         setError(getErrorMessage(requestError, 'Failed to load context.'));
       })

@@ -5,6 +5,7 @@ import { useKwic } from '../../hooks/useKwic';
 import PaginationControls from '../PaginationControls';
 import ErrorBanner from './ErrorBanner';
 import LoadingState from './LoadingState';
+import KwicLines from './KwicLines';
 
 const CONTEXT_OPTIONS = ['1', '2', '3', '5'];
 
@@ -96,48 +97,7 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
             transition: 'opacity 120ms',
           }}
         >
-          {kwic.lines.map((line) => {
-            const isTargetLine = line.line_num === kwic.line_num;
-            return (
-              <div
-                key={line.line_num}
-                data-target-line={isTargetLine || undefined}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '4.5rem minmax(0, 1fr)',
-                  padding: '3px 20px',
-                  background: isTargetLine ? 'var(--vermilion-wash)' : 'transparent',
-                  color: isTargetLine ? 'var(--ink)' : 'var(--ink-soft)',
-                }}
-              >
-                <span
-                  style={{
-                    textAlign: 'right',
-                    paddingRight: 16,
-                    color: 'var(--ink-soft)',
-                    fontSize: 12,
-                  }}
-                >
-                  {line.line_num}
-                </span>
-                <span style={{ overflowWrap: 'anywhere' }}>
-                  {line.tokens.length === 0 && <span style={{ opacity: 0.4 }}>¶</span>}
-                  {line.tokens.map((token, i) => (
-                    <span key={token.token_order}>
-                      {i > 0 && ' '}
-                      {token.is_target ? (
-                        <strong style={{ color: 'var(--vermilion)', textTransform: 'uppercase' }}>
-                          {token.text}
-                        </strong>
-                      ) : (
-                        token.text
-                      )}
-                    </span>
-                  ))}
-                </span>
-              </div>
-            );
-          })}
+          <KwicLines lines={kwic.lines} currentLine={kwic.line_num} />
         </div>
       )}
 

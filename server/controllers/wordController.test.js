@@ -1,9 +1,8 @@
 'use strict';
 
-// seeds inside a rolled-back transaction; calls pure functions directly with the client
 const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#controllers/documentController');
-const { fetchWords, fetchWordOccurrences } = require('#controllers/wordController');
+const { loadDocument } = require('#services/documentService');
+const { fetchWords, fetchWordOccurrences } = require('#repositories/wordRepository');
 
 let passed = 0,
   failed = 0;
@@ -35,16 +34,18 @@ async function run() {
   await client.query('BEGIN');
 
   try {
-    const summary = await loadDocument(client, {
-      fileName: `${tag}.txt`,
-      filePath: `/corpus/${tag}.txt`,
-      content: LYRIC,
-      metadata: { title: 'Test Song', author: 'tester', genre: 'pop', publication_year: 2020 },
-    });
+    const summary = await loadDocument(
+      {
+        fileName: `${tag}.txt`,
+        filePath: `/corpus/${tag}.txt`,
+        content: LYRIC,
+        metadata: { title: 'Test Song', author: 'tester', genre: 'pop', publication_year: 2020 },
+      },
+      client
+    );
     const docId = summary.doc_id;
     check(docId > 0, 'loadDocument returns a positive doc_id');
 
-    // --- fetchWords corpus-wide ---
     const allWords = await fetchWords(client);
     check(Array.isArray(allWords), 'fetchWords returns an array');
     const wordTexts = allWords.map((w) => w.word_text);
@@ -55,7 +56,6 @@ async function run() {
       'every word has frequency >= 1'
     );
 
-    // --- fetchWords filtered by doc_id ---
     const docWords = await fetchWords(client, { docId });
     check(Array.isArray(docWords), 'fetchWords with docId returns array');
     const helloRow = docWords.find((w) => w.word_text === 'hello');
@@ -65,7 +65,6 @@ async function run() {
       'every word has char_length'
     );
 
-    // --- fetchWordOccurrences ---
     const occurrences = await fetchWordOccurrences(client, { wordText: 'hello' });
     check(Array.isArray(occurrences), 'fetchWordOccurrences returns array');
     check(occurrences.length === 2, '"hello" has 2 occurrences');
@@ -78,7 +77,6 @@ async function run() {
     check(typeof occ.token_order === 'number', 'occurrence has token_order');
     check(occ.doc_id === docId, 'occurrence references the seeded document');
 
-    // --- fetchWordOccurrences filtered by doc_id ---
     const docOcc = await fetchWordOccurrences(client, { wordText: 'hello', docId });
     check(docOcc.length === 2, 'doc-filtered occurrences still finds 2');
     check(
@@ -86,36 +84,32 @@ async function run() {
       'all filtered occurrences belong to the requested doc'
     );
 
-    // --- word not found returns empty array ---
     const notFound = await fetchWordOccurrences(client, { wordText: 'xyzzy_not_a_word' });
     check(notFound.length === 0, 'unknown word returns empty occurrences array');
 
-    // --- ordering ---
     check(
       occurrences[0].token_order < occurrences[1].token_order,
       'occurrences are ordered by token_order'
     );
 
-    // --- stanza fields present (lyrics) ---
     check('stanza_num' in occ, 'occurrence includes stanza_num field');
     check('line_in_stanza' in occ, 'occurrence includes line_in_stanza field');
 
-    // --- fetchWords alphabetical ordering ---
     const sorted = [...docWords].sort((a, b) => a.word_text.localeCompare(b.word_text));
     check(
       docWords.every((w, i) => w.word_text === sorted[i].word_text),
       'fetchWords results are ordered alphabetically'
     );
 
-    // --- fetchWords corpus-wide isolation ---
-    // The view (word_frequencies) includes all docs in the DB; seed a second doc
-    // in the same transaction to confirm corpus-wide counts accumulate correctly.
-    const summary2 = await loadDocument(client, {
-      fileName: `${tag}_b.txt`,
-      filePath: `/corpus/${tag}_b.txt`,
-      content: 'Hello universe',
-      metadata: { title: 'Test Song B', author: 'tester' },
-    });
+    const summary2 = await loadDocument(
+      {
+        fileName: `${tag}_b.txt`,
+        filePath: `/corpus/${tag}_b.txt`,
+        content: 'Hello universe',
+        metadata: { title: 'Test Song B', author: 'tester' },
+      },
+      client
+    );
     check(summary2.doc_id > 0, 'second seed document loaded');
 
     const corpusWords = await fetchWords(client);

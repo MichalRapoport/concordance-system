@@ -8,6 +8,8 @@
     "#config/*": "./config/*.js",
     "#db/*": "./db/*.js",
     "#utils/*": "./utils/*.js",
+    "#repositories/*": "./repositories/*.js",
+    "#services/*": "./services/*.js",
     "#controllers/*": "./controllers/*.js"
   },
   "scripts": {

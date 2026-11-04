@@ -1,14 +1,14 @@
 'use strict';
 
 const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#controllers/documentController');
+const { loadDocument } = require('#services/documentService');
 const {
   fetchGroups,
   createGroup,
   deleteGroup,
   addWordToGroup,
   removeWordFromGroup,
-} = require('#controllers/groupController');
+} = require('#repositories/groupRepository');
 
 let passed = 0,
   failed = 0;
@@ -34,21 +34,22 @@ async function run() {
   await client.query('BEGIN');
 
   try {
-    const summary = await loadDocument(client, {
-      fileName: `${tag}.txt`,
-      filePath: `/corpus/${tag}.txt`,
-      content: LYRIC,
-      metadata: { title: 'Group Test Song' },
-    });
+    const summary = await loadDocument(
+      {
+        fileName: `${tag}.txt`,
+        filePath: `/corpus/${tag}.txt`,
+        content: LYRIC,
+        metadata: { title: 'Group Test Song' },
+      },
+      client
+    );
     check(summary.doc_id > 0, 'seed document loaded');
 
-    // --- createGroup ---
     const group = await createGroup(client, { groupName: `greetings_${tag}`, description: 'test group' });
     check(group.id > 0, 'createGroup returns a positive id');
     check(group.group_name === `greetings_${tag}`, 'createGroup returns correct group_name');
     check(group.description === 'test group', 'createGroup stores description');
 
-    // --- createGroup duplicate ---
     let dupError = null;
     await client.query('SAVEPOINT before_dup');
     try {
@@ -59,7 +60,6 @@ async function run() {
     }
     check(dupError?.code === '23505', 'duplicate group_name throws unique constraint error');
 
-    // --- fetchGroups ---
     const groups = await fetchGroups(client);
     check(Array.isArray(groups), 'fetchGroups returns an array');
     const found = groups.find((g) => g.id === group.id);
@@ -67,27 +67,22 @@ async function run() {
     check(Array.isArray(found.words), 'group has a words array');
     check(found.words.length === 0, 'new group has no words');
 
-    // --- addWordToGroup ---
     const added = await addWordToGroup(client, { groupId: group.id, wordText: 'hello' });
     check(added !== null, 'addWordToGroup returns a word object');
     check(added.word_text === 'hello', 'addWordToGroup returns correct word_text');
     check(added.word_id > 0, 'addWordToGroup returns a positive word_id');
 
-    // --- addWordToGroup: word not in corpus ---
     const notFound = await addWordToGroup(client, { groupId: group.id, wordText: 'xyzzy_not_a_word' });
     check(notFound === null, 'addWordToGroup returns null for unknown word');
 
-    // --- addWordToGroup: idempotent (ON CONFLICT DO NOTHING) ---
     const duplicate = await addWordToGroup(client, { groupId: group.id, wordText: 'hello' });
     check(duplicate !== null, 'adding same word twice does not throw');
 
-    // --- fetchGroups shows word ---
     const groupsAfterAdd = await fetchGroups(client);
     const groupWithWord = groupsAfterAdd.find((g) => g.id === group.id);
     check(groupWithWord.words.length === 1, 'fetchGroups shows 1 word after add');
     check(groupWithWord.words[0].word_text === 'hello', 'fetchGroups shows correct word_text');
 
-    // --- words ordered alphabetically ---
     await addWordToGroup(client, { groupId: group.id, wordText: 'world' });
     const groupsAfterTwo = await fetchGroups(client);
     const twoWords = groupsAfterTwo.find((g) => g.id === group.id).words;
@@ -97,7 +92,6 @@ async function run() {
       'words are ordered alphabetically in fetchGroups'
     );
 
-    // --- removeWordFromGroup ---
     const removed = await removeWordFromGroup(client, { groupId: group.id, wordId: added.word_id });
     check(removed === true, 'removeWordFromGroup returns true when word existed');
 
@@ -105,11 +99,9 @@ async function run() {
     const afterRemove = groupsAfterRemove.find((g) => g.id === group.id);
     check(afterRemove.words.length === 1, 'fetchGroups shows 1 word after removal');
 
-    // --- removeWordFromGroup: word not in group ---
     const removedAgain = await removeWordFromGroup(client, { groupId: group.id, wordId: added.word_id });
     check(removedAgain === false, 'removeWordFromGroup returns false when word not in group');
 
-    // --- deleteGroup ---
     const deleted = await deleteGroup(client, { groupId: group.id });
     check(deleted === true, 'deleteGroup returns true when group existed');
 
@@ -117,11 +109,9 @@ async function run() {
     const stillExists = groupsAfterDelete.find((g) => g.id === group.id);
     check(stillExists === undefined, 'fetchGroups no longer includes deleted group');
 
-    // --- deleteGroup: not found ---
     const deletedAgain = await deleteGroup(client, { groupId: group.id });
     check(deletedAgain === false, 'deleteGroup returns false for non-existent group');
 
-    // --- fetchGroups: ordered alphabetically ---
     const groupA = await createGroup(client, { groupName: `aaa_${tag}` });
     const groupZ = await createGroup(client, { groupName: `zzz_${tag}` });
     const ordered = await fetchGroups(client);

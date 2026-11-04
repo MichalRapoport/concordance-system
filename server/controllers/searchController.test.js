@@ -1,16 +1,9 @@
 'use strict';
 
-// Integration test for document search against a live Postgres.
-// Runs inside a single transaction that is always rolled back, so it leaves
-// no rows behind (mirrors documentController.test.js).
 const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#controllers/documentController');
-const {
-  parseSearchFilters,
-  buildSearchQuery,
-  findDocuments,
-  getSearchFacets,
-} = require('#controllers/searchController');
+const { loadDocument } = require('#services/documentService');
+const { parseSearchFilters } = require('#controllers/searchController');
+const { buildSearchQuery, findDocuments, getSearchFacets } = require('#repositories/searchRepository');
 const { ValidationError } = require('#utils/errors');
 
 let passed = 0,
@@ -37,8 +30,6 @@ function expectValidationError(runParse, description) {
   check(error instanceof ValidationError, description);
 }
 
-// A per-run tag keeps fixture metadata and words unique, so assertions are
-// not affected by documents already in the database.
 const tag = `sr${Date.now().toString(36)}`;
 const tagWord = `${tag}word`;
 const rockGenre = `${tag}-rock`;
@@ -82,12 +73,15 @@ async function run() {
   try {
     const load = async (name, content, metadata) =>
       (
-        await loadDocument(client, {
-          fileName: `${tag}-${name}.txt`,
-          filePath: `/corpus/${tag}-${name}.txt`,
-          content,
-          metadata,
-        })
+        await loadDocument(
+          {
+            fileName: `${tag}-${name}.txt`,
+            filePath: `/corpus/${tag}-${name}.txt`,
+            content,
+            metadata,
+          },
+          client
+        )
       ).doc_id;
 
     const morning = await load('morning', `${tagWord} rises\n${tagWord} again, sun`, {
@@ -112,7 +106,6 @@ async function run() {
     const search = async (params) => findDocuments(parseSearchFilters(params), client);
     const searchIds = async (params) => (await search(params)).map((row) => row.id);
 
-    // Metadata filters.
     check(
       sameIds(await searchIds({ title: tag.toUpperCase() }), [morning, night, silent]),
       'title filter is a case-insensitive substring match, ordered by title'
@@ -146,7 +139,6 @@ async function run() {
       'LIKE wildcard "%" in input is matched literally'
     );
 
-    // Word filter.
     const wordResults = await search({ word: `${tagWord.toUpperCase()},` });
     check(
       sameIds(
@@ -182,7 +174,6 @@ async function run() {
       'match_count is null when no word is searched'
     );
 
-    // Facets.
     const facets = await getSearchFacets(client);
     check(
       facets.genres.includes(rockGenre) && facets.genres.includes(popGenre),

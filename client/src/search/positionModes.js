@@ -20,3 +20,7 @@ export const modeTitle = (mode) => POSITION_MODES[mode].labels.join(' · ');
 // [a, b] coordinates of a unit or target in `mode`, e.g. [page, line].
 export const coordsOf = (mode, position) =>
   POSITION_MODES[mode].params.map((param) => position[param]);
+
+// [[label, value], …] pairs of a unit or target in `mode`, e.g. [['Page', 2], ['Line', 5]].
+export const labelledCoords = (mode, position) =>
+  coordsOf(mode, position).map((value, i) => [POSITION_MODES[mode].labels[i], value]);

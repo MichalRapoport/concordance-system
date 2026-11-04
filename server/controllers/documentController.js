@@ -2,7 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
-const { PG_ERRORS } = require('#utils/pgErrors');
+const { PG_ERRORS } = require('#utils/constants');
 const { loadDocument, deleteDocument } = require('#services/documentService');
 
 async function uploadDocument(req, res) {

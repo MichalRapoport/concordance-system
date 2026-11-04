@@ -2,7 +2,7 @@
 
 const { logger } = require('#utils/logger');
 const { parsePositiveInt } = require('#utils/queryParams');
-const { PG_ERRORS } = require('#utils/pgErrors');
+const { PG_ERRORS } = require('#utils/constants');
 const groupService = require('#services/groupService');
 
 async function listGroups(req, res) {

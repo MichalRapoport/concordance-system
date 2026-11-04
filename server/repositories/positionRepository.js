@@ -40,21 +40,32 @@ function positionedTokens(paragraphSql) {
 // The paragraph to compute positions in, from the query parameters ($1 = doc_id).
 const PARAGRAPH_OF = {
   // $2 = page, $3 = line on that page
-  line: `SELECT paragraph_num FROM document_lines
+  page: `SELECT paragraph_num FROM document_lines
           WHERE doc_id = $1 AND page_num = $2
           ORDER BY line_num OFFSET $3 - 1 LIMIT 1`,
   // $2 = paragraph
-  sentence: 'SELECT $2::int',
+  paragraph: 'SELECT $2::int',
   // $2 = token_order
   token: `SELECT l.paragraph_num FROM occurrences o
             JOIN document_lines l ON l.doc_id = o.doc_id AND l.line_num = o.line_num
            WHERE o.doc_id = $1 AND o.token_order = $2`,
 };
 
+// The line or sentence, by its coordinates ($2, $3) in each mode.
 const UNIT_FILTERS = {
-  line: 'page_num = $2 AND line_in_page = $3',
-  sentence: 'paragraph_num = $2 AND sentence_in_paragraph = $3',
+  page: 'page_num = $2 AND line_in_page = $3',
+  paragraph: 'paragraph_num = $2 AND sentence_in_paragraph = $3',
 };
+
+// The line or sentence that holds token $2.
+const UNIT_OF_TOKEN = {
+  page: 'line_num = (SELECT line_num FROM positioned WHERE token_order = $2)',
+  paragraph:
+    'sentence_in_paragraph = (SELECT sentence_in_paragraph FROM positioned WHERE token_order = $2)',
+};
+
+// Legacy `kind` names, until positionService passes `mode`.
+const MODE_OF_KIND = { line: 'page', sentence: 'paragraph' };
 
 function toToken(row) {
   return {
@@ -70,15 +81,30 @@ function toToken(row) {
   };
 }
 
-// Tokens of one line (`kind = 'line'`, a = page, b = line in page) or one
-// sentence (`kind = 'sentence'`, a = paragraph, b = sentence in paragraph).
-async function fetchUnitTokens(client, { docId, kind, a, b }) {
+// Tokens of one line (mode 'page': a = page, b = line on the page) or one
+// sentence (mode 'paragraph': a = paragraph, b = sentence in the paragraph).
+async function fetchUnit(client, { docId, mode, a, b }) {
   const result = await client.query(
-    `${positionedTokens(PARAGRAPH_OF[kind])}
-     SELECT * FROM positioned WHERE ${UNIT_FILTERS[kind]} ORDER BY token_order`,
+    `${positionedTokens(PARAGRAPH_OF[mode])}
+     SELECT * FROM positioned WHERE ${UNIT_FILTERS[mode]} ORDER BY token_order`,
     [docId, a, b]
   );
   return result.rows.map(toToken);
+}
+
+// Tokens of the line or sentence that holds `tokenOrder`, in one query (the
+// paragraph's positions are computed once). Empty if the token does not exist.
+async function fetchUnitOfToken(client, { docId, mode, tokenOrder }) {
+  const result = await client.query(
+    `${positionedTokens(PARAGRAPH_OF.token)}
+     SELECT * FROM positioned WHERE ${UNIT_OF_TOKEN[mode]} ORDER BY token_order`,
+    [docId, tokenOrder]
+  );
+  return result.rows.map(toToken);
+}
+
+async function fetchUnitTokens(client, { docId, kind, a, b }) {
+  return fetchUnit(client, { docId, mode: MODE_OF_KIND[kind], a, b });
 }
 
 async function fetchTokenByOrder(client, { docId, tokenOrder }) {
@@ -106,20 +132,19 @@ async function fetchDocumentSummary(client, docId) {
 // and how many lines are on page `a` (or sentences in paragraph `a`).
 // Paragraph numbers only grow, so the last line's paragraph is the count.
 const UNIT_BOUNDS = {
-  line: `SELECT (SELECT coalesce(max(page_num), 0) FROM document_lines WHERE doc_id = $1)::int AS units,
+  page: `SELECT (SELECT coalesce(max(page_num), 0) FROM document_lines WHERE doc_id = $1)::int AS units,
                 (SELECT count(*) FROM document_lines WHERE doc_id = $1 AND page_num = $2)::int AS size`,
-  sentence: `SELECT (SELECT paragraph_num FROM document_lines WHERE doc_id = $1
-                      ORDER BY line_num DESC LIMIT 1) AS units,
+  paragraph: `SELECT coalesce((SELECT paragraph_num FROM document_lines WHERE doc_id = $1
+                               ORDER BY line_num DESC LIMIT 1), 0) AS units,
                     (SELECT count(DISTINCT o.sentence_num)
                        FROM document_lines l
                        JOIN occurrences o ON o.doc_id = l.doc_id AND o.line_num = l.line_num
                       WHERE l.doc_id = $1 AND l.paragraph_num = $2)::int AS size`,
 };
 
-async function fetchUnitBounds(client, { docId, kind, a }) {
-  const result = await client.query(UNIT_BOUNDS[kind], [docId, a]);
-  const { units, size } = result.rows[0];
-  return { units: units ?? 0, size };
+async function fetchUnitBounds(client, { docId, mode, kind, a }) {
+  const result = await client.query(UNIT_BOUNDS[mode ?? MODE_OF_KIND[kind]], [docId, a]);
+  return result.rows[0];
 }
 
 // Ranges for the input fields: lines on each page, sentences in each
@@ -159,6 +184,8 @@ async function fetchBounds(client, docId) {
 }
 
 module.exports = {
+  fetchUnit,
+  fetchUnitOfToken,
   fetchDocumentSummary,
   fetchUnitBounds,
   fetchUnitTokens,

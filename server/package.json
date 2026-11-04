@@ -16,13 +16,6 @@
     "dev": "node --watch server.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
-    "db:test": "node db/schema.test.js",
-    "test:tokenizer": "node utils/textTokenizer.test.js",
-    "test:loader": "node controllers/documentController.test.js",
-    "test:search": "node controllers/searchController.test.js",
-    "test:words": "node controllers/wordController.test.js",
-    "test:kwic": "node controllers/kwicController.test.js",
-    "test:groups": "node controllers/groupController.test.js",
     "test": "node utils/textTokenizer.test.js && node db/schema.test.js && node controllers/documentController.test.js && node controllers/searchController.test.js && node controllers/wordController.test.js && node controllers/kwicController.test.js && node controllers/groupController.test.js"
   },
   "dependencies": {

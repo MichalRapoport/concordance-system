@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Group, Select, Text } from '@mantine/core';
 import LexiconTable from './LexiconTable';
 import OccurrenceIndex from './OccurrenceIndex';
 

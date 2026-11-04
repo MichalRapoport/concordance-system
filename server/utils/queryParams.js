@@ -18,7 +18,4 @@ function parsePositiveInt(value) {
   return parsed !== null && parsed > 0 ? parsed : null;
 }
 
-// Deprecated alias, removed once its callers use parsePositiveInt.
-const parsePositiveInt4 = parsePositiveInt;
-
-module.exports = { parseNonNegativeInt, parsePositiveInt, parsePositiveInt4, INT4_MAX };
+module.exports = { parseNonNegativeInt, parsePositiveInt, INT4_MAX };

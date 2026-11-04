@@ -2,7 +2,8 @@
 
 const { getConnection } = require('#config/db');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
-const { ValidationError } = require('#utils/errors');
+const { ValidationError, NotFoundError, ConflictError } = require('#utils/errors');
+const { PG_ERRORS } = require('#utils/constants');
 const repo = require('#repositories/documentRepository');
 
 const MIN_PUBLICATION_YEAR = 0;
@@ -39,6 +40,17 @@ async function runInTransaction(injectedClient, fn) {
   }
 }
 
+async function insertDocumentOrConflict(client, document) {
+  try {
+    return await repo.insertDocument(client, document);
+  } catch (err) {
+    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
+      throw new ConflictError('document already loaded (duplicate file_path)');
+    }
+    throw err;
+  }
+}
+
 async function loadDocument({ fileName, filePath, content, metadata }, injectedClient = null) {
   metadata = metadata ?? {};
   if (!fileName || !filePath) {
@@ -56,7 +68,7 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
   const publicationYear = coercePublicationYear(metadata.publication_year);
 
   return runInTransaction(injectedClient, async (client) => {
-    const { id: documentId } = await repo.insertDocument(client, {
+    const { id: documentId } = await insertDocumentOrConflict(client, {
       fileName, filePath,
       title: metadata.title ?? null,
       author: metadata.author ?? null,
@@ -99,7 +111,8 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
 }
 
 async function deleteDocument(docId, injectedClient = null) {
-  return runInTransaction(injectedClient, (client) => repo.deleteDocumentById(client, docId));
+  const deleted = await runInTransaction(injectedClient, (client) => repo.deleteDocumentById(client, docId));
+  if (!deleted) throw new NotFoundError('document not found');
 }
 
 module.exports = { loadDocument, deleteDocument };

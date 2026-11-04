@@ -11,6 +11,7 @@
     "#repositories/*": "./repositories/*.js",
     "#services/*": "./services/*.js",
     "#controllers/*": "./controllers/*.js",
+    "#middleware/*": "./middleware/*.js",
     "#routes/*": "./routes/*.js"
   },
   "scripts": {

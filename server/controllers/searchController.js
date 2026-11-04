@@ -1,6 +1,5 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
 const { normalizeWord } = require('#utils/textTokenizer');
 const searchService = require('#services/searchService');
@@ -56,27 +55,12 @@ function parseSearchFilters(params = {}) {
 }
 
 async function searchDocuments(req, res) {
-  try {
-    const filters = parseSearchFilters(req.query);
-    const documents = await searchService.searchDocuments(filters);
-    res.json({ ok: true, documents });
-  } catch (error) {
-    if (error instanceof ValidationError) {
-      return res.status(400).json({ ok: false, error: error.message });
-    }
-    logger.error('Document search failed:', error.message);
-    res.status(500).json({ ok: false, error: 'document search failed' });
-  }
+  const filters = parseSearchFilters(req.query);
+  res.json({ ok: true, documents: await searchService.searchDocuments(filters) });
 }
 
 async function listSearchFacets(req, res) {
-  try {
-    const facets = await searchService.getSearchFacets();
-    res.json({ ok: true, facets });
-  } catch (error) {
-    logger.error('Loading search facets failed:', error.message);
-    res.status(500).json({ ok: false, error: 'loading search facets failed' });
-  }
+  res.json({ ok: true, facets: await searchService.getSearchFacets() });
 }
 
 module.exports = { searchDocuments, listSearchFacets, parseSearchFilters };

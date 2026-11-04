@@ -1,15 +1,22 @@
 'use strict';
 
 const { Router } = require('express');
-const { listGroups, postGroup, removeGroup, postWordToGroup, removeWordFromGroupHandler } = require('#controllers/groupController');
+const { asyncHandler } = require('#middleware/asyncHandler');
+const {
+  listGroups,
+  createGroup,
+  deleteGroup,
+  addGroupMember,
+  removeGroupMember,
+} = require('#controllers/groupController');
 
 const router = Router();
 
-router.get('/', listGroups);
-router.post('/', postGroup);
-router.delete('/:id', removeGroup);
+router.get('/', asyncHandler(listGroups));
+router.post('/', asyncHandler(createGroup));
+router.delete('/:id', asyncHandler(deleteGroup));
 
-router.post('/members', postWordToGroup);
-router.delete('/members/:groupId/:wordId', removeWordFromGroupHandler);
+router.post('/members', asyncHandler(addGroupMember));
+router.delete('/members/:groupId/:wordId', asyncHandler(removeGroupMember));
 
 module.exports = router;

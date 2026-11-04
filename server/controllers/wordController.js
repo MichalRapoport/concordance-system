@@ -1,54 +1,32 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
+const { ValidationError } = require('#utils/errors');
 const { parsePositiveInt } = require('#utils/queryParams');
 const wordService = require('#services/wordService');
 
+const MAX_WORD_LENGTH = 200;
+
+function readOptionalDocId(query) {
+  if (query.doc_id === undefined) return undefined;
+  const docId = parsePositiveInt(query.doc_id);
+  if (docId === null) throw new ValidationError('doc_id must be a positive integer');
+  return docId;
+}
+
 async function listWords(req, res) {
-  const { doc_id } = req.query;
-  let docId;
-
-  if (doc_id !== undefined) {
-    docId = parsePositiveInt(doc_id);
-    if (docId === null) {
-      return res.status(400).json({ ok: false, error: 'doc_id must be a positive integer' });
-    }
-  }
-
-  try {
-    const words = await wordService.listWords({ docId });
-    const response = { ok: true, words };
-    if (docId !== undefined) response.doc_id = docId;
-    return res.json(response);
-  } catch (err) {
-    logger.error('listWords failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to fetch word list' });
-  }
+  const docId = readOptionalDocId(req.query);
+  const words = await wordService.listWords({ docId });
+  res.json(docId === undefined ? { ok: true, words } : { ok: true, doc_id: docId, words });
 }
 
 async function getWordIndex(req, res) {
   const wordText = req.params.wordText.toLowerCase();
-  const { doc_id } = req.query;
-
-  if (!wordText || wordText.length > 200) {
-    return res.status(400).json({ ok: false, error: 'wordText must be between 1 and 200 characters' });
+  if (!wordText || wordText.length > MAX_WORD_LENGTH) {
+    throw new ValidationError(`wordText must be between 1 and ${MAX_WORD_LENGTH} characters`);
   }
-
-  let docId;
-  if (doc_id !== undefined) {
-    docId = parsePositiveInt(doc_id);
-    if (docId === null) {
-      return res.status(400).json({ ok: false, error: 'doc_id must be a positive integer' });
-    }
-  }
-
-  try {
-    const occurrences = await wordService.getWordIndex({ wordText, docId });
-    return res.json({ ok: true, word: wordText, occurrences });
-  } catch (err) {
-    logger.error('getWordIndex failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to fetch word index' });
-  }
+  const docId = readOptionalDocId(req.query);
+  const occurrences = await wordService.getWordIndex({ wordText, docId });
+  res.json({ ok: true, word: wordText, occurrences });
 }
 
 module.exports = { listWords, getWordIndex };

@@ -19,6 +19,7 @@ async function fetchWords(client, { docId } = {}) {
     `SELECT freq.word_id, freq.word_text, word.char_length, freq.frequency_count
        FROM word_frequencies freq
        JOIN words word ON word.id = freq.word_id
+      WHERE freq.frequency_count > 0
       ORDER BY freq.word_text`
   );
   return result.rows;

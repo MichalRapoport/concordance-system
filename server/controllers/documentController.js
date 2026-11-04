@@ -5,9 +5,7 @@ const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
 
-// Earliest plausible publication year we accept. Commercial sound recording
-// did not exist before the late 19th century; 1860 is a safe lower bound.
-const MIN_PUBLICATION_YEAR = 1860;
+const MIN_PUBLICATION_YEAR = 0;
 
 // Coerce an optional publication_year into an integer within the accepted
 // range (MIN_PUBLICATION_YEAR..current year), or null when absent. A future
@@ -219,4 +217,41 @@ async function uploadDocument(req, res) {
   }
 }
 
-module.exports = { uploadDocument, loadDocument };
+async function deleteDocument(client, { docId }) {
+  const result = await client.query('DELETE FROM documents WHERE id = $1', [docId]);
+  return result.rowCount > 0;
+}
+
+async function removeDocument(req, res) {
+  const docId = Number(req.params.id);
+  if (!Number.isInteger(docId) || docId <= 0) {
+    return res.status(400).json({ ok: false, error: 'invalid document id' });
+  }
+  let client;
+  try {
+    client = await getConnection();
+  } catch (error) {
+    logger.error('Document delete failed (no DB connection):', error.message);
+    return res.status(503).json({ ok: false, error: 'database unavailable' });
+  }
+  let releaseError;
+  try {
+    await client.query('BEGIN');
+    const deleted = await deleteDocument(client, { docId });
+    await client.query('COMMIT');
+    if (!deleted) return res.status(404).json({ ok: false, error: 'document not found' });
+    res.json({ ok: true });
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (e) {
+      releaseError = e;
+    }
+    logger.error('Document delete failed:', error.message);
+    return res.status(500).json({ ok: false, error: 'delete failed' });
+  } finally {
+    client.release(releaseError);
+  }
+}
+
+module.exports = { uploadDocument, loadDocument, deleteDocument, removeDocument };

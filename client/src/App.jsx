@@ -95,6 +95,7 @@ export default function App() {
               {...search}
               onFiltersChange={setFilters}
               onAddDocument={() => setSection('load')}
+              onDocumentDeleted={() => setReloadKey((key) => key + 1)}
             />
           </>
         )}

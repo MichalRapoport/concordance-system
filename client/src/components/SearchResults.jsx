@@ -1,5 +1,7 @@
-import { Alert, Button, Loader } from '@mantine/core';
-import { AlertCircle, FileUp } from 'lucide-react';
+import { useState } from 'react';
+import { ActionIcon, Alert, Button, Loader } from '@mantine/core';
+import { AlertCircle, FileUp, Trash2 } from 'lucide-react';
+import { deleteDocument } from '../api/documentsApi';
 import NoResults from './NoResults';
 import { hasActiveFilters } from '../search/searchFilters';
 import { pluralize } from '../utils/format';
@@ -41,6 +43,7 @@ function LedgerHead({ ranked }) {
       <span>Year</span>
       <span>Genre</span>
       {ranked && <span style={{ textAlign: 'right' }}>Matches</span>}
+      <span />
     </div>
   );
 }
@@ -57,8 +60,20 @@ function SkeletonRows() {
 
 // One index entry. The match bar is relative to the best-matching song, so
 // the ranking reads at a glance.
-function LedgerRow({ doc, index, ranked, maxMatches }) {
+function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
+  const [deleting, setDeleting] = useState(false);
   const stagger = { '--i': Math.min(index, MAX_STAGGER) };
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await deleteDocument(doc.id);
+      onDelete?.();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="ledger-row reveal" style={stagger}>
       <span className="entry-num">{entryNumber(index)}</span>
@@ -80,6 +95,16 @@ function LedgerRow({ doc, index, ranked, maxMatches }) {
           <span className="match-count">{doc.match_count ?? 0}</span>
         </div>
       )}
+      <ActionIcon
+        size="xs"
+        variant="subtle"
+        color="red"
+        loading={deleting}
+        onClick={handleDelete}
+        aria-label="Delete document"
+      >
+        <Trash2 size={13} />
+      </ActionIcon>
     </div>
   );
 }
@@ -91,6 +116,7 @@ export default function SearchResults({
   error,
   onFiltersChange,
   onAddDocument,
+  onDocumentDeleted,
 }) {
   const word = searchedFilters.word.trim();
   const ranked = Boolean(word);
@@ -165,6 +191,7 @@ export default function SearchResults({
                 index={index}
                 ranked={ranked}
                 maxMatches={maxMatches}
+                onDelete={onDocumentDeleted}
               />
             ))
           )}

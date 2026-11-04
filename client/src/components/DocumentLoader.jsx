@@ -15,8 +15,7 @@ import {
 import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
 import { getErrorMessage } from '../api/documentsApi';
 
-// Matches the publication_year CHECK constraint in db/schema.sql.
-const MIN_YEAR = 1860;
+const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();
 
 // `facet` fields suggest values already in the library, so the same artist

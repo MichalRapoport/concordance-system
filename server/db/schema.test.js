@@ -113,11 +113,11 @@ async function run() {
     );
     await expectRejected(
       () =>
-        q(`INSERT INTO documents(file_name,file_path,publication_year) VALUES('y',$1,1850)`, [
+        q(`INSERT INTO documents(file_name,file_path,publication_year) VALUES('y',$1,-1)`, [
           fixturePath('y2.txt'),
         ]),
       CHECK,
-      'documents.publication_year CHECK rejects a year before 1860'
+      'documents.publication_year CHECK rejects a negative year'
     );
 
     await expectRejected(

@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const { uploadDocument } = require('#controllers/documentController');
+const { uploadDocument, removeDocument } = require('#controllers/documentController');
 const { searchDocuments, listSearchFacets } = require('#controllers/searchController');
 
 const router = express.Router();
@@ -18,5 +18,8 @@ router.get('/search', searchDocuments);
 // GET /api/documents/facets — distinct title/author/composer/performer/album/genre
 // values and the publication-year range, used to populate the search filters.
 router.get('/facets', listSearchFacets);
+
+// DELETE /api/documents/:id — remove a document and all its occurrences.
+router.delete('/:id', removeDocument);
 
 module.exports = router;

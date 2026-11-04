@@ -18,41 +18,58 @@ async function withClient(work, existing) {
   }
 }
 
+// Like withClient, but the work sees one consistent snapshot: a text deleted
+// or reloaded halfway through a lookup cannot mix old and new rows. A client
+// passed in by a test is already inside its own transaction.
+async function withSnapshot(work, existing) {
+  if (existing) return work(existing);
+  return withClient(async (client) => {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    try {
+      const result = await work(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
 async function getBounds(docId, existing) {
   const bounds = await withClient((client) => repo.fetchBounds(client, docId), existing);
   if (!bounds) throw new NotFoundError('document not found', 'doc_id');
   return bounds;
 }
 
-// Checks the requested unit against the document's bounds so an out-of-range
-// request gets a message that says what does exist.
-function checkUnitInRange(bounds, mode, a, b) {
+// Checks the requested unit against the document so an out-of-range request
+// gets a message that says what does exist. `units` is the number of pages
+// (or paragraphs) and `size` the lines on page `a` (or sentences in paragraph `a`).
+function checkUnitInRange({ units, size }, mode, a, b) {
   if (mode === 'page') {
-    const page = bounds.pages.find((entry) => entry.page === a);
-    if (!page) {
+    if (a > units) {
       throw new NotFoundError(
-        `Page ${a} does not exist: this text has ${plural(bounds.pages.length, 'page')}.`,
+        `Page ${a} does not exist: this text has ${plural(units, 'page')}.`,
         'page'
       );
     }
-    if (b > page.lines) {
-      throw new NotFoundError(`Page ${a} has only ${plural(page.lines, 'line')}.`, 'line');
+    if (b > size) {
+      throw new NotFoundError(`Page ${a} has only ${plural(size, 'line')}.`, 'line');
     }
     return;
   }
 
-  const paragraph = bounds.paragraphs.find((entry) => entry.paragraph === a);
-  if (!paragraph) {
+  if (a > units) {
     throw new NotFoundError(
-      `Paragraph ${a} does not exist: this text has ${plural(bounds.paragraphs.length, 'paragraph')}.`,
+      `Paragraph ${a} does not exist: this text has ${plural(units, 'paragraph')}.`,
       'paragraph'
     );
   }
-  if (b > paragraph.sentences) {
+  if (b > size) {
     throw new NotFoundError(
-      paragraph.sentences === 0
+      size === 0
         ? `Paragraph ${a} has no words.`
-        : `Paragraph ${a} has only ${plural(paragraph.sentences, 'sentence')}.`,
+        : `Paragraph ${a} has only ${plural(size, 'sentence')}.`,
       'sentence'
     );
   }
@@ -68,24 +85,26 @@ function describeUnit(mode, a, b) {
 // always holds the whole line or sentence, and the target word (if any) with
 // its position in both coordinate systems.
 async function findPosition({ docId, mode, a, b, word = null, tokenOrder = null }, existing) {
-  const bounds = await getBounds(docId, existing);
   const kind = mode === 'page' ? 'line' : 'sentence';
 
-  return withClient(async (client) => {
+  return withSnapshot(async (client) => {
+    const summary = await repo.fetchDocumentSummary(client, docId);
+    if (!summary) throw new NotFoundError('document not found', 'doc_id');
+
     let target = null;
 
     if (tokenOrder !== null) {
       target = await repo.fetchTokenByOrder(client, { docId, tokenOrder });
       if (!target) {
         throw new NotFoundError(
-          `Word #${tokenOrder} does not exist: this text has ${plural(bounds.total_words, 'word')}.`,
+          `Word #${tokenOrder} does not exist: this text has ${plural(summary.total_words, 'word')}.`,
           'word'
         );
       }
       a = mode === 'page' ? target.page : target.paragraph;
       b = mode === 'page' ? target.line : target.sentence;
     } else {
-      checkUnitInRange(bounds, mode, a, b);
+      checkUnitInRange(await repo.fetchUnitBounds(client, { docId, kind, a }), mode, a, b);
     }
 
     const tokens = await repo.fetchUnitTokens(client, { docId, kind, a, b });
@@ -105,7 +124,7 @@ async function findPosition({ docId, mode, a, b, word = null, tokenOrder = null 
 
     const unit = mode === 'page' ? { kind, page: a, line: b } : { kind, paragraph: a, sentence: b };
 
-    return { doc_id: docId, mode, unit, tokens, target, total_words: bounds.total_words };
+    return { doc_id: docId, mode, unit, tokens, target, total_words: summary.total_words };
   }, existing);
 }
 

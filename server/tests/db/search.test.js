@@ -1,24 +1,16 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
+const { createChecker, runSuite } = require('../helpers');
+
+const checker = createChecker();
+const { check } = checker;
+
+const { getConnection } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { parseSearchFilters } = require('#controllers/searchController');
 const { buildSearchQuery, findDocuments, getSearchFacets } = require('#repositories/searchRepository');
 const { ValidationError } = require('#utils/errors');
 
-let passed = 0,
-  failed = 0;
-const failures = [];
-function check(condition, description) {
-  if (condition) {
-    passed++;
-    console.log('  PASS', description);
-  } else {
-    failed++;
-    console.log('  FAIL', description);
-    failures.push(description);
-  }
-}
 
 function expectValidationError(runParse, description) {
   let error = null;
@@ -191,23 +183,10 @@ async function run() {
       facets.years.min <= 1990 && facets.years.max >= 2015,
       `facets year range covers fixtures (got ${facets.years.min}..${facets.years.max})`
     );
-
-    console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
-    if (failures.length) {
-      console.log('\nFAILURES:');
-      failures.forEach((f) => console.log('  -', f));
-    }
   } finally {
     await client.query('ROLLBACK');
     client.release();
   }
 }
 
-run()
-  .then(() => closePool())
-  .then(() => process.exit(failed ? 1 : 0))
-  .catch(async (err) => {
-    console.error('ERROR', err.message);
-    await closePool();
-    process.exit(1);
-  });
+runSuite('search filters and repository', checker, run, { db: true });

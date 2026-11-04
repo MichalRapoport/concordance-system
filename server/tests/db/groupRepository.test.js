@@ -1,6 +1,11 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
+const { createChecker, runSuite } = require('../helpers');
+
+const checker = createChecker();
+const { check } = checker;
+
+const { getConnection } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const {
   fetchGroups,
@@ -10,20 +15,6 @@ const {
   removeWordFromGroup,
 } = require('#repositories/groupRepository');
 
-let passed = 0,
-  failed = 0;
-const failures = [];
-
-function check(condition, description) {
-  if (condition) {
-    passed++;
-    console.log('  PASS', description);
-  } else {
-    failed++;
-    console.log('  FAIL', description);
-    failures.push(description);
-  }
-}
 
 const tag = `m7${Date.now().toString(36)}`;
 
@@ -132,17 +123,6 @@ async function run() {
     await client.query('ROLLBACK');
     client.release();
   }
-
-  console.log(`\ngroup controller: ${passed} passed, ${failed} failed`);
-  if (failures.length) {
-    console.log('Failures:', failures);
-    process.exitCode = 1;
-  }
-
-  await closePool();
 }
 
-run().catch((err) => {
-  console.error('Unexpected error:', err);
-  process.exit(1);
-});
+runSuite('group repository', checker, run, { db: true });

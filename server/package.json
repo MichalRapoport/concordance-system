@@ -19,8 +19,10 @@
     "dev": "node --watch server.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
-    "test": "node tests/textTokenizer.test.js && node tests/schema.test.js && node tests/documentController.test.js && node tests/searchController.test.js && node tests/wordController.test.js && node tests/kwicController.test.js && node tests/groupController.test.js && npm run test:http",
-    "test:http": "node --test --test-concurrency=1 \"tests/http/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "test:http": "node --test --test-concurrency=1 \"tests/http/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:db": "node --test --test-concurrency=1 \"tests/db/*.test.js\""
   },
   "dependencies": {
     "cors": "^2.8.5",

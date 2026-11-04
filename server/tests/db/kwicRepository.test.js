@@ -1,25 +1,15 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
+const { createChecker, runSuite } = require('../helpers');
+
+const checker = createChecker();
+const { check } = checker;
+
+const { getConnection } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { fetchWordOccurrences } = require('#repositories/wordRepository');
 const { fetchKwic } = require('#repositories/kwicRepository');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/validation');
 
-let passed = 0,
-  failed = 0;
-const failures = [];
-
-function check(condition, description) {
-  if (condition) {
-    passed++;
-    console.log('  PASS', description);
-  } else {
-    failed++;
-    console.log('  FAIL', description);
-    failures.push(description);
-  }
-}
 
 const tag = `m4${Date.now().toString(36)}`;
 
@@ -86,34 +76,10 @@ async function run() {
 
     const missing = await fetchKwic(client, { docId, tokenOrder: 999999 });
     check(missing === null, 'unknown token_order returns null');
-
-    check(parsePositiveInt('5') === 5, 'parsePositiveInt accepts plain digits');
-    check(
-      ['0', '', '5abc', '1e3', '0x5', '-1', undefined].every((v) => parsePositiveInt(v) === null),
-      'parsePositiveInt rejects zero, empty and non-decimal input'
-    );
-    check(parsePositiveInt(7) === 7, 'parsePositiveInt accepts an integer from a JSON body');
-    check(
-      [0, -3, 1.5, NaN, Number.MAX_SAFE_INTEGER + 1, null].every((v) => parsePositiveInt(v) === null),
-      'parsePositiveInt rejects non-positive, fractional and unsafe numbers'
-    );
-    check(parseNonNegativeInt('0') === 0, 'parseNonNegativeInt accepts zero');
-    check(parseNonNegativeInt('') === null, 'parseNonNegativeInt rejects an empty string');
   } finally {
     await client.query('ROLLBACK');
     client.release();
   }
-
-  console.log(`\nkwic controller: ${passed} passed, ${failed} failed`);
-  if (failures.length) {
-    console.log('Failures:', failures);
-    process.exitCode = 1;
-  }
-
-  await closePool();
 }
 
-run().catch((err) => {
-  console.error('Unexpected error:', err);
-  process.exit(1);
-});
+runSuite('kwic repository', checker, run, { db: true });

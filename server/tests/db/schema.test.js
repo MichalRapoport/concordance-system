@@ -1,20 +1,14 @@
-const { getConnection, closePool } = require('#config/db');
+'use strict';
+
+const { createChecker, runSuite } = require('../helpers');
+
+const checker = createChecker();
+const { check } = checker;
+
+const { getConnection } = require('#config/db');
 const { PG_ERRORS } = require('#utils/constants');
 const fixtureTag = `zt${Date.now().toString(36)}`;
 
-let passed = 0,
-  failed = 0;
-const failures = [];
-function check(condition, description) {
-  if (condition) {
-    passed++;
-    console.log('  PASS', description);
-  } else {
-    failed++;
-    console.log('  FAIL', description);
-    failures.push(description);
-  }
-}
 
 async function run() {
   const client = await getConnection();
@@ -400,23 +394,10 @@ async function run() {
       PG_ERRORS.CHECK_VIOLATION,
       'words.word_text must be lowercase (CHECK enforced)'
     );
-
-    console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
-    if (failures.length) {
-      console.log('\nFAILURES:');
-      failures.forEach((f) => console.log('  -', f));
-    }
   } finally {
     await client.query('ROLLBACK');
     client.release();
   }
 }
 
-run()
-  .then(() => closePool())
-  .then(() => process.exit(failed ? 1 : 0))
-  .catch(async (err) => {
-    console.error('ERROR', err.message);
-    await closePool();
-    process.exit(1);
-  });
+runSuite('schema', checker, run, { db: true });

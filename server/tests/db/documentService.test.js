@@ -1,22 +1,14 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
+const { createChecker, runSuite } = require('../helpers');
+
+const checker = createChecker();
+const { check } = checker;
+
+const { getConnection } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { ValidationError } = require('#utils/errors');
 
-let passed = 0,
-  failed = 0;
-const failures = [];
-function check(condition, description) {
-  if (condition) {
-    passed++;
-    console.log('  PASS', description);
-  } else {
-    failed++;
-    console.log('  FAIL', description);
-    failures.push(description);
-  }
-}
 
 const tag = `m2${Date.now().toString(36)}`;
 
@@ -184,23 +176,10 @@ async function run() {
       yrRow.rows[0].publication_year === 1999,
       'numeric-string publication_year coerces to integer'
     );
-
-    console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
-    if (failures.length) {
-      console.log('\nFAILURES:');
-      failures.forEach((f) => console.log('  -', f));
-    }
   } finally {
     await client.query('ROLLBACK');
     client.release();
   }
 }
 
-run()
-  .then(() => closePool())
-  .then(() => process.exit(failed ? 1 : 0))
-  .catch(async (err) => {
-    console.error('ERROR', err.message);
-    await closePool();
-    process.exit(1);
-  });
+runSuite('document service', checker, run, { db: true });

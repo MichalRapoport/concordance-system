@@ -1,12 +1,11 @@
-import axios from 'axios';
-import { getErrorMessage } from '../../api/errors';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
-import EmptyState from './EmptyState';
-import ErrorBanner from './ErrorBanner';
-import LoadingState from './LoadingState';
+import EmptyState from '../common/EmptyState';
+import ErrorBanner from '../common/ErrorBanner';
+import LoadingState from '../common/LoadingState';
 import KWICViewer from './KWICViewer';
+import { useWordIndex } from '../../hooks/useWordIndex';
 
 const COL_GROUPS = [
   { label: 'Page / Line',          color: '#3b82f6' },
@@ -15,28 +14,10 @@ const COL_GROUPS = [
 ];
 
 export default function OccurrenceIndex({ word, docId, onBack }) {
-  const [occurrences, setOccurrences] = useState([]);
-  const [loading, setLoading]         = useState(false);
-  const [error, setError]             = useState(null);
-  const [view, setView]               = useState('table');
-  const [kwicIndex, setKwicIndex]     = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    const params = docId ? { doc_id: docId } : {};
-    axios
-      .get(`/api/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
-      .then(({ data }) => setOccurrences(data.occurrences ?? []))
-      .catch((err) => {
-        if (!axios.isCancel(err)) setError(getErrorMessage(err, 'Failed to load occurrences'));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [word, docId]);
+  const { data, loading, error, retry } = useWordIndex(word, docId);
+  const occurrences = data ?? [];
+  const [view, setView]           = useState('table');
+  const [kwicIndex, setKwicIndex] = useState(0);
 
   const hasResults = !loading && !error && occurrences.length > 0;
 
@@ -87,7 +68,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
         </Group>
       </div>
 
-      {error && <ErrorBanner error={error} />}
+      {error && <ErrorBanner error={error} onRetry={retry} />}
 
       {loading && <LoadingState label="Loading index…" />}
 

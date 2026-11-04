@@ -1,115 +1,20 @@
-import { useReducer, useEffect, useCallback } from 'react';
 import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
 import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
-import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
-import { getErrorMessage } from '../../api/errors';
+import { useGroups } from '../../hooks/useGroups';
 import { pluralize } from '../../utils/format';
 import SelectFromList from './SelectFromList';
-import EmptyState from '../WordIndex/EmptyState';
-import ErrorBanner from '../WordIndex/ErrorBanner';
-import LoadingState from '../WordIndex/LoadingState';
+import EmptyState from '../common/EmptyState';
+import ErrorBanner from '../common/ErrorBanner';
+import LoadingState from '../common/LoadingState';
 import { styles } from './GroupManager.styles';
-import { styles as iconStyles } from '../actionIconStyles';
-
-const initialState = {
-  groups: [],
-  loading: false,
-  error: null,
-  selectedId: null,
-  creating: false,
-  newName: '',
-  createError: null,
-  saving: false,
-  mutationError: null,
-};
-
-function reducer(state, action) {
-  switch (action.type) {
-    case 'FETCH_START':
-      return { ...state, loading: true, error: null };
-    case 'FETCH_SUCCESS':
-      return { ...state, loading: false, groups: action.groups };
-    case 'FETCH_ERROR':
-      return { ...state, loading: false, error: action.error };
-    case 'SELECT_GROUP':
-      return { ...state, selectedId: action.id };
-    case 'OPEN_CREATE_FORM':
-      return { ...state, creating: true, newName: '', createError: null };
-    case 'CLOSE_CREATE_FORM':
-      return { ...state, creating: false };
-    case 'SET_NEW_NAME':
-      return { ...state, newName: action.name, createError: null };
-    case 'SAVE_START':
-      return { ...state, saving: true, createError: null };
-    case 'SAVE_SUCCESS':
-      return { ...state, saving: false, creating: false, newName: '', selectedId: action.selectedId };
-    case 'SAVE_ERROR':
-      return { ...state, saving: false, createError: action.error };
-    case 'MUTATION_ERROR':
-      return { ...state, mutationError: action.error };
-    case 'CLEAR_MUTATION_ERROR':
-      return { ...state, mutationError: null };
-    default:
-      return state;
-  }
-}
+import { styles as iconStyles } from '../common/actionIconStyles';
 
 export default function GroupManager() {
-  const [state, dispatch] = useReducer(reducer, initialState);
-  const { groups, loading, error, selectedId, creating, newName, createError, saving, mutationError } = state;
-
-  const load = useCallback(async () => {
-    dispatch({ type: 'FETCH_START' });
-    try {
-      const loadedGroups = await fetchGroups();
-      dispatch({ type: 'FETCH_SUCCESS', groups: loadedGroups });
-    } catch (fetchError) {
-      dispatch({ type: 'FETCH_ERROR', error: getErrorMessage(fetchError, 'Failed to load word groups') });
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  const selected = groups.find((group) => group.id === selectedId) ?? null;
-
-  async function handleCreate() {
-    const name = newName.trim();
-    if (!name || saving) return;
-    dispatch({ type: 'SAVE_START' });
-    try {
-      const group = await createGroup(name);
-      await load();
-      dispatch({ type: 'SAVE_SUCCESS', selectedId: group.id });
-    } catch (saveError) {
-      dispatch({ type: 'SAVE_ERROR', error: getErrorMessage(saveError, 'Failed to create group') });
-    }
-  }
-
-  // Runs a change against the server, then reloads the groups; failures show in the banner.
-  async function mutate(action, fallbackMessage) {
-    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
-    try {
-      await action();
-      await load();
-    } catch (mutationFailure) {
-      dispatch({ type: 'MUTATION_ERROR', error: getErrorMessage(mutationFailure, fallbackMessage) });
-    }
-  }
-
-  const handleDelete = (groupId) =>
-    mutate(async () => {
-      await deleteGroup(groupId);
-      if (selectedId === groupId) dispatch({ type: 'SELECT_GROUP', id: null });
-    }, 'Failed to delete group');
-
-  const handleAddWord = (wordText) =>
-    mutate(() => addWordToGroup(selectedId, wordText), 'Failed to add word');
-
-  const handleRemoveWord = (wordId) =>
-    mutate(() => removeWordFromGroup(selectedId, wordId), 'Failed to remove word');
+  const { groups, loading, error, selectedId, selected, creating, newName, createError, saving, mutationError, actions } =
+    useGroups();
 
   if (loading && groups.length === 0) return <LoadingState label="Loading word groups…" />;
-  if (error) return <ErrorBanner error={error} onRetry={load} />;
+  if (error) return <ErrorBanner error={error} onRetry={actions.reload} />;
 
   return (
     <div style={styles.groupManager(!!selected)}>
@@ -119,7 +24,7 @@ export default function GroupManager() {
           variant="outline"
           icon={<AlertCircle size={16} />}
           withCloseButton
-          onClose={() => dispatch({ type: 'CLEAR_MUTATION_ERROR' })}
+          onClose={actions.clearMutationError}
           style={{ gridColumn: '1 / -1', marginBottom: 8 }}
         >
           {mutationError}
@@ -131,7 +36,7 @@ export default function GroupManager() {
           <Tooltip label="New group">
             <ActionIcon
               {...iconStyles.addAction}
-              onClick={() => dispatch({ type: 'OPEN_CREATE_FORM' })}
+              onClick={actions.openCreateForm}
             >
               <Plus size={14} />
             </ActionIcon>
@@ -146,18 +51,18 @@ export default function GroupManager() {
               value={newName}
               autoFocus
               error={createError}
-              onChange={(event) => dispatch({ type: 'SET_NEW_NAME', name: event.currentTarget.value })}
+              onChange={(event) => actions.setNewName(event.currentTarget.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') handleCreate();
-                if (event.key === 'Escape') dispatch({ type: 'CLOSE_CREATE_FORM' });
+                if (event.key === 'Enter') actions.create();
+                if (event.key === 'Escape') actions.closeCreateForm();
               }}
               mb={createError ? 4 : 6}
             />
             <Group gap="xs">
-              <Button size="xs" loading={saving} disabled={!newName.trim()} onClick={handleCreate}>
+              <Button size="xs" loading={saving} disabled={!newName.trim()} onClick={actions.create}>
                 Save
               </Button>
-              <Button size="xs" variant="subtle" color="dark" onClick={() => dispatch({ type: 'CLOSE_CREATE_FORM' })}>
+              <Button size="xs" variant="subtle" color="dark" onClick={actions.closeCreateForm}>
                 Cancel
               </Button>
             </Group>
@@ -177,7 +82,7 @@ export default function GroupManager() {
             key={group.id}
             className="pick-row"
             style={styles.groupRow(group.id === selectedId)}
-            onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
+            onClick={() => actions.select(group.id)}
           >
             <div style={styles.groupRowName}>
               <Text size="sm" style={styles.groupRowTitle(group.id === selectedId)}>
@@ -190,7 +95,7 @@ export default function GroupManager() {
             <Tooltip label="Delete group">
               <ActionIcon
                 {...iconStyles.deleteAction}
-                onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
+                onClick={(event) => { event.stopPropagation(); actions.remove(group.id); }}
               >
                 <Trash2 size={13} />
               </ActionIcon>
@@ -219,7 +124,7 @@ export default function GroupManager() {
                     size="md"
                     style={styles.groupWordBadge}
                     rightSection={
-                      <ActionIcon {...iconStyles.removeWord} onClick={() => handleRemoveWord(word.word_id)}>
+                      <ActionIcon {...iconStyles.removeWord} onClick={() => actions.removeWord(word.word_id)}>
                         <X size={10} />
                       </ActionIcon>
                     }
@@ -232,7 +137,7 @@ export default function GroupManager() {
           </div>
 
           <div className="sheet reveal" style={{ ...styles.detailPanel, '--i': 2 }}>
-            <SelectFromList groupWords={selected.words} onAdd={handleAddWord} onRemove={handleRemoveWord} />
+            <SelectFromList groupWords={selected.words} onAdd={actions.addWord} onRemove={actions.removeWord} />
           </div>
         </div>
       )}

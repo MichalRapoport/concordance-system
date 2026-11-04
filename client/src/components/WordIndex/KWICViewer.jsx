@@ -3,8 +3,8 @@ import { Group, SegmentedControl, Text } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
 import { useKwic } from '../../hooks/useKwic';
 import PaginationControls from '../PaginationControls';
-import ErrorBanner from './ErrorBanner';
-import LoadingState from './LoadingState';
+import ErrorBanner from '../common/ErrorBanner';
+import LoadingState from '../common/LoadingState';
 
 const CONTEXT_OPTIONS = ['1', '2', '3', '5'];
 

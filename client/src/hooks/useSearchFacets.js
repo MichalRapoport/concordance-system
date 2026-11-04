@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { isCancel } from '../api/http';
 import { fetchSearchFacets } from '../api/documents';
 import { TEXT_FILTER_FIELDS } from '../search/searchFilters';
 
@@ -19,7 +19,7 @@ export function useSearchFacets(reloadKey) {
     fetchSearchFacets({ signal: controller.signal })
       .then((loaded) => setFacets({ ...EMPTY_FACETS, ...loaded }))
       .catch((requestError) => {
-        if (!axios.isCancel(requestError)) setFacets(EMPTY_FACETS);
+        if (!isCancel(requestError)) setFacets(EMPTY_FACETS);
       });
     return () => controller.abort();
   }, [reloadKey]);

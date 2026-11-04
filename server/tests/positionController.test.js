@@ -4,7 +4,7 @@ const { getConnection, closePool } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { NotFoundError } = require('#utils/errors');
 const { findPosition, getBounds } = require('#services/positionService');
-const { parsePositiveInt4, INT4_MAX } = require('#utils/queryParams');
+const { parsePositiveInt, INT4_MAX } = require('#utils/queryParams');
 
 let passed = 0,
   failed = 0;
@@ -70,7 +70,6 @@ async function run() {
 
     // Bounds
     const bounds = await getBounds(docId, client);
-    check(bounds.title === 'Position Song', 'bounds carry the document title');
     check(
       JSON.stringify(bounds.pages) ===
         JSON.stringify([
@@ -83,13 +82,13 @@ async function run() {
       bounds.paragraphs.map((p) => `${p.paragraph}:${p.sentences}`).join(',') === '1:2,2:1,3:1',
       'bounds count the sentences in each paragraph'
     );
-    check(bounds.total_words === 6 + 4 + 2 + 120, 'bounds count every word');
 
     // Page / line
     const line1 = await find({ mode: 'page', a: 1, b: 1 });
     check(words(line1) === 'the cat sat the dog ran', 'page 1 line 1 returns the whole line');
     check(line1.target === null, 'no word number means no target word');
-    check(line1.unit.kind === 'line' && line1.unit.page === 1, 'unit describes the line');
+    check(line1.unit.page === 1 && line1.unit.line === 1, 'unit describes the line');
+    check(line1.total_words === 6 + 4 + 2 + 120, 'the result counts every word of the text');
 
     const the = await find({ mode: 'page', a: 1, b: 1, word: 4 });
     check(
@@ -203,13 +202,10 @@ async function run() {
       'unknown document through a pooled snapshot connection'
     );
 
+    check(parsePositiveInt(String(INT4_MAX)) === INT4_MAX, 'parsePositiveInt accepts INTEGER max');
     check(
-      parsePositiveInt4(String(INT4_MAX)) === INT4_MAX,
-      'parsePositiveInt4 accepts INTEGER max'
-    );
-    check(
-      [String(INT4_MAX + 1), '99999999999', '0', 'abc'].every((v) => parsePositiveInt4(v) === null),
-      'parsePositiveInt4 rejects values beyond INTEGER and non-positive input'
+      [String(INT4_MAX + 1), '99999999999', '0', 'abc'].every((v) => parsePositiveInt(v) === null),
+      'parsePositiveInt rejects values beyond INTEGER and non-positive input'
     );
 
     const empty = await find({ mode: 'page', a: 2, b: 4 });

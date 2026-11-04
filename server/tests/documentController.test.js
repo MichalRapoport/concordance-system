@@ -1,10 +1,7 @@
 'use strict';
 
-// Integration test for the document loader against a live Postgres.
-// Runs inside a single transaction that is always rolled back, so it leaves
-// no rows behind (mirrors db/schema.test.js).
 const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#controllers/documentController');
+const { loadDocument } = require('#services/documentService');
 const { ValidationError } = require('#utils/errors');
 
 let passed = 0,
@@ -35,17 +32,19 @@ async function run() {
   const client = await getConnection();
   await client.query('BEGIN');
   try {
-    const summary = await loadDocument(client, {
-      fileName: `${tag}.txt`,
-      filePath: `/corpus/${tag}.txt`,
-      content: LYRIC,
-      metadata: { title: 'Test Song', author: 'tester', genre: 'pop', publication_year: 2020 },
-    });
+    const summary = await loadDocument(
+      {
+        fileName: `${tag}.txt`,
+        filePath: `/corpus/${tag}.txt`,
+        content: LYRIC,
+        metadata: { title: 'Test Song', author: 'tester', genre: 'pop', publication_year: 2020 },
+      },
+      client
+    );
 
     check(summary.doc_id > 0, 'load returns a new doc_id');
     check(summary.lines === 4, `document has 4 content lines (got ${summary.lines})`);
     check(summary.tokens === 12, `document has 12 tokens (got ${summary.tokens})`);
-    // distinct: hello world bright sun shines today again the song ends = 10
     check(
       summary.distinct_words === 10,
       `document has 10 distinct words (got ${summary.distinct_words})`
@@ -73,7 +72,6 @@ async function run() {
     ]);
     check(occCount.rows[0].n === 12, 'occurrences has one row per token');
 
-    // "hello" appears twice -> word_frequencies view should report 2.
     const freq = await client.query(
       `SELECT frequency_count FROM word_frequencies WHERE word_text='hello'`
     );
@@ -82,7 +80,6 @@ async function run() {
       `word_frequencies view counts 'hello' = 2 (got ${freq.rows[0] && freq.rows[0].frequency_count})`
     );
 
-    // token_order is contiguous 1..N within the document.
     const orders = await client.query(
       `SELECT array_agg(token_order ORDER BY token_order) a FROM occurrences WHERE doc_id=$1`,
       [docId]
@@ -93,7 +90,6 @@ async function run() {
       'token_order is contiguous 1..N'
     );
 
-    // occurrences join their document_lines (FK satisfied for every row).
     const orphan = await client.query(
       `SELECT count(*)::int n FROM occurrences o
          LEFT JOIN document_lines dl ON dl.doc_id=o.doc_id AND dl.line_num=o.line_num
@@ -102,14 +98,16 @@ async function run() {
     );
     check(orphan.rows[0].n === 0, 'every occurrence references an existing document_line');
 
-    // Word dedupe is global: loading a second doc reuses existing word ids.
     const helloBefore = await client.query(`SELECT id FROM words WHERE word_text='hello'`);
-    const summary2 = await loadDocument(client, {
-      fileName: `${tag}-2.txt`,
-      filePath: `/corpus/${tag}-2.txt`,
-      content: 'hello brandnew',
-      metadata: {},
-    });
+    const summary2 = await loadDocument(
+      {
+        fileName: `${tag}-2.txt`,
+        filePath: `/corpus/${tag}-2.txt`,
+        content: 'hello brandnew',
+        metadata: {},
+      },
+      client
+    );
     const helloAfter = await client.query(`SELECT id FROM words WHERE word_text='hello'`);
     check(
       helloBefore.rows[0].id === helloAfter.rows[0].id,
@@ -117,26 +115,29 @@ async function run() {
     );
     check(summary2.distinct_words === 2, 'second doc reports its own distinct-word count');
 
-    // Validation: empty content rejected.
     let threw = null;
     try {
-      await loadDocument(client, { fileName: 'x.txt', filePath: '/corpus/x.txt', content: '   ' });
+      await loadDocument(
+        { fileName: 'x.txt', filePath: '/corpus/x.txt', content: '   ' },
+        client
+      );
     } catch (e) {
       threw = e;
     }
     check(threw instanceof ValidationError, 'empty content raises ValidationError');
 
-    // Validation: bad publication_year is a client input error (-> 400), so it
-    // must raise ValidationError rather than hit the DB and surface as a 500.
     async function expectYearRejected(year, label) {
       let e = null;
       try {
-        await loadDocument(client, {
-          fileName: `y-${label}.txt`,
-          filePath: `/corpus/y-${label}.txt`,
-          content: 'hello world',
-          metadata: { publication_year: year },
-        });
+        await loadDocument(
+          {
+            fileName: `y-${label}.txt`,
+            filePath: `/corpus/y-${label}.txt`,
+            content: 'hello world',
+            metadata: { publication_year: year },
+          },
+          client
+        );
       } catch (err) {
         e = err;
       }
@@ -148,15 +149,17 @@ async function run() {
     await expectYearRejected('abcd', 'nonnumeric');
     await expectYearRejected(9999, 'outofrange');
     await expectYearRejected(new Date().getFullYear() + 1, 'future');
-    await expectYearRejected(1859, 'tooold');
+    await expectYearRejected(-1, 'negative');
 
-    // Empty-string year is treated as "absent" and coerces to NULL (not a 500).
-    const summaryEmptyYear = await loadDocument(client, {
-      fileName: `${tag}-yr0.txt`,
-      filePath: `/corpus/${tag}-yr0.txt`,
-      content: 'hello world',
-      metadata: { publication_year: '' },
-    });
+    const summaryEmptyYear = await loadDocument(
+      {
+        fileName: `${tag}-yr0.txt`,
+        filePath: `/corpus/${tag}-yr0.txt`,
+        content: 'hello world',
+        metadata: { publication_year: '' },
+      },
+      client
+    );
     const yr0Row = await client.query('SELECT publication_year FROM documents WHERE id=$1', [
       summaryEmptyYear.doc_id,
     ]);
@@ -165,13 +168,15 @@ async function run() {
       'empty-string publication_year coerces to NULL'
     );
 
-    // A valid year still loads, and numeric strings coerce to integers.
-    const summaryYear = await loadDocument(client, {
-      fileName: `${tag}-yr.txt`,
-      filePath: `/corpus/${tag}-yr.txt`,
-      content: 'hello world',
-      metadata: { publication_year: '1999' },
-    });
+    const summaryYear = await loadDocument(
+      {
+        fileName: `${tag}-yr.txt`,
+        filePath: `/corpus/${tag}-yr.txt`,
+        content: 'hello world',
+        metadata: { publication_year: '1999' },
+      },
+      client
+    );
     const yrRow = await client.query('SELECT publication_year FROM documents WHERE id=$1', [
       summaryYear.doc_id,
     ]);

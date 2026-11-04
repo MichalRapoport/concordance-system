@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { searchDocuments } from '../api/documentsApi';
+import { searchDocuments } from '../api/documents';
 import { EMPTY_FILTERS, getActiveFilterGroups, toSearchParams } from '../search/searchFilters';
 
 const IDLE = { isLoading: false, suggestions: [], isWordUnknown: false };

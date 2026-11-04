@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { fetchSearchFacets } from '../api/documentsApi';
+import { fetchSearchFacets } from '../api/documents';
 import { TEXT_FILTER_FIELDS } from '../search/searchFilters';
 
 const EMPTY_FACETS = {

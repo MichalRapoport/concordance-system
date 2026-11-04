@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { getErrorMessage } from '../api/documentsApi';
-import { fetchKwic } from '../api/kwicApi';
+import { getErrorMessage } from '../api/documents';
+import { fetchKwic } from '../api/kwic';
 
 // Loads the surrounding lines for one occurrence. A newer request aborts the
 // one in flight, so stepping quickly through occurrences never shows a stale

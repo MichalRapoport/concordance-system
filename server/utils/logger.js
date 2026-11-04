@@ -1,7 +1,9 @@
 'use strict';
 
 const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };
-const configuredLevel = LEVELS[process.env.LOG_LEVEL] ?? LEVELS.info;
+const { env } = require('#config/env');
+
+const configuredLevel = LEVELS[env.logLevel] ?? LEVELS.info;
 
 function emit(level, sink, args) {
   if (LEVELS[level] > configuredLevel) return;

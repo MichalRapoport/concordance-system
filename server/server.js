@@ -1,17 +1,14 @@
 'use strict';
 
-require('dotenv').config();
-
 const app = require('./app');
+const { env } = require('#config/env');
 const { initPool, closePool } = require('#config/db');
 const { logger } = require('#utils/logger');
 
-const PORT = process.env.PORT || 3001;
-
 function start() {
   initPool();
-  app.listen(PORT, () => {
-    logger.info(`Concordance server listening on http://localhost:${PORT}`);
+  app.listen(env.port, () => {
+    logger.info(`Concordance server listening on http://localhost:${env.port}`);
   });
 }
 

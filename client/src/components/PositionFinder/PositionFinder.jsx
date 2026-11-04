@@ -59,12 +59,19 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   const [request, setRequest] = useState(null);
   const [localError, setLocalError] = useState(null);
   const [showContext, setShowContext] = useState(false);
+  // A word picked inside the shown line or sentence. Its tokens already carry
+  // full positions, so moving within the unit needs no request. Tagged with
+  // the result it belongs to, so a new result drops it without an effect.
+  const [selection, setSelection] = useState({ result: null, order: null });
   const cellRefs = useRef({});
 
   const { result, error: requestError, isLoading } = usePosition(request);
   const error = localError ?? requestError;
-  const target = result?.target ?? null;
   const tokens = result?.tokens ?? [];
+  const target =
+    (selection.result === result && tokens.find((t) => t.token_order === selection.order)) ||
+    result?.target ||
+    null;
 
   // Pick the first text by default, and drop a text that has been deleted.
   useEffect(() => {
@@ -72,6 +79,8 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
     if (!docId || !documents.some((doc) => String(doc.id) === docId)) {
       setDocId(String(documents[0].id));
       setRequest(null);
+      setLocalError(null);
+      setFields(EMPTY_FIELDS);
     }
   }, [documents, docId]);
 
@@ -79,10 +88,9 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   // updates the coordinates the user would type to get back here.
   useEffect(() => {
     if (!result) return;
-    const { target: t, mode: resultMode, unit } = result;
-    const [a, b] = coordsOf(resultMode, t ?? unit);
-    setFields({ a, b, word: t ? t[POSITION_MODES[resultMode].wordKey] : '' });
-  }, [result]);
+    const [a, b] = coordsOf(result.mode, target ?? result.unit);
+    setFields({ a, b, word: target ? target[POSITION_MODES[result.mode].wordKey] : '' });
+  }, [result, target]);
 
   // Point at the field that is out of range.
   useEffect(() => {
@@ -107,9 +115,18 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
     });
   };
 
-  const goToToken = (tokenOrder, direction = 'none') => {
+  // Selects a word: locally when it is in the shown unit, otherwise by
+  // fetching its unit. While that fetch is in flight further steps are
+  // ignored, so a held arrow key cannot keep aborting it; it pauses at the
+  // unit boundary for one round trip and then carries on.
+  const selectToken = (tokenOrder, direction = 'none') => {
+    if (isLoading) return;
     setLocalError(null);
-    setRequest({ docId: result.doc_id, mode: result.mode, tokenOrder, direction });
+    if (tokens.some((t) => t.token_order === tokenOrder)) {
+      setSelection({ result, order: tokenOrder });
+    } else {
+      setRequest({ docId: result.doc_id, mode: result.mode, tokenOrder, direction });
+    }
   };
 
   const first = tokens[0]?.token_order;
@@ -122,15 +139,15 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
   const stepWord = (delta) => {
     if (delta < 0 && !canPrevWord) return false;
     if (delta > 0 && !canNextWord) return false;
-    if (!target) goToToken(delta > 0 ? first : last);
-    else goToToken(target.token_order + delta, delta > 0 ? 'forward' : 'back');
+    if (!target) selectToken(delta > 0 ? first : last);
+    else selectToken(target.token_order + delta, delta > 0 ? 'forward' : 'back');
     return true;
   };
 
   const stepUnit = (delta) => {
     if (delta < 0 && !canPrevUnit) return false;
     if (delta > 0 && !canNextUnit) return false;
-    goToToken(delta > 0 ? last + 1 : first - 1, delta > 0 ? 'forward' : 'back');
+    selectToken(delta > 0 ? last + 1 : first - 1, delta > 0 ? 'forward' : 'back');
     return true;
   };
 
@@ -301,7 +318,7 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
             tokens={tokens}
             target={target}
             direction={request?.direction ?? 'none'}
-            onSelect={(tokenOrder) => goToToken(tokenOrder)}
+            onSelect={selectToken}
           />
 
           {target && (

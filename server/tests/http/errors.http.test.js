@@ -59,3 +59,10 @@ test('health endpoints report ok', async () => {
   assert.equal(db.status, 200);
   assert.equal(typeof db.body.documents, 'number');
 });
+
+test('CORS allows only the configured origins', async () => {
+  const allowed = await api.get('/api/health').set('Origin', 'http://localhost:5173');
+  assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:5173');
+  const other = await api.get('/api/health').set('Origin', 'http://evil.example');
+  assert.equal(other.headers['access-control-allow-origin'], undefined);
+});

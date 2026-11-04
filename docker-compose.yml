@@ -1,17 +1,20 @@
+# Credentials come from server/.env so the app and the database never disagree:
+#   docker compose --env-file server/.env up -d
+# Without --env-file the defaults below (matching server/.env.example) apply.
 services:
   postgres:
     image: postgres:16-alpine
     container_name: concordance-postgres
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     environment:
-      POSTGRES_USER: concordance
-      POSTGRES_PASSWORD: concordance
-      POSTGRES_DB: concordance
+      POSTGRES_USER: ${DB_USER:-concordance}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-concordance}
+      POSTGRES_DB: ${DB_NAME:-concordance}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U concordance -d concordance"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10

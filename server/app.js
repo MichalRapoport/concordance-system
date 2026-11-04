@@ -3,13 +3,14 @@
 const express = require('express');
 const cors = require('cors');
 
+const { env } = require('#config/env');
 const { query } = require('#config/db');
 const { asyncHandler } = require('#middleware/asyncHandler');
 const { requestLogger } = require('#middleware/requestLogger');
 const { errorHandler, notFoundHandler } = require('#middleware/errorHandler');
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: env.corsOrigins }));
 app.use(express.json());
 app.use(requestLogger);
 

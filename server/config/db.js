@@ -1,29 +1,15 @@
-const path = require('path');
+'use strict';
+
 const { Pool } = require('pg');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const { env } = require('#config/env');
 const { logger } = require('#utils/logger');
-
-if (!process.env.DB_PASSWORD) {
-  throw new Error('DB_PASSWORD is not set. Copy server/.env.example to server/.env and set it.');
-}
-
-const dbConfig = {
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 5432,
-  user: process.env.DB_USER || 'concordance',
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'concordance',
-};
 
 let pool;
 
 function initPool() {
   if (pool) return pool;
-  pool = new Pool({
-    ...dbConfig,
-    max: 10,
-    idleTimeoutMillis: 30000,
-  });
+  const { poolMax, idleTimeoutMillis, ...connection } = env.db;
+  pool = new Pool({ ...connection, max: poolMax, idleTimeoutMillis });
   pool.on('error', (err) => {
     logger.error('Unexpected idle client error', err.message);
   });
@@ -32,13 +18,35 @@ function initPool() {
 }
 
 async function getConnection() {
-  if (!pool) initPool();
-  return pool.connect();
+  return initPool().connect();
 }
 
 async function query(text, params) {
-  if (!pool) initPool();
-  return pool.query(text, params);
+  return initPool().query(text, params);
+}
+
+// Runs fn(client) inside BEGIN/COMMIT, rolling back on error. When a client is
+// passed in (e.g. a test's outer transaction), fn runs on it without a new transaction.
+async function withTransaction(fn, existingClient = null) {
+  if (existingClient) return fn(existingClient);
+  const client = await getConnection();
+  let releaseError;
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackErr) {
+      // A connection that cannot roll back is broken: destroy it instead of pooling it.
+      releaseError = rollbackErr;
+    }
+    throw err;
+  } finally {
+    client.release(releaseError);
+  }
 }
 
 async function closePool() {
@@ -48,4 +56,4 @@ async function closePool() {
   }
 }
 
-module.exports = { initPool, getConnection, query, closePool, dbConfig };
+module.exports = { initPool, getConnection, query, withTransaction, closePool };

@@ -107,6 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_words_word_text ON words (word_text varchar_patte
 CREATE INDEX IF NOT EXISTS idx_words_stem_text ON words (stem_text);
 
 CREATE INDEX IF NOT EXISTS idx_document_lines_page ON document_lines (doc_id, page_num, line_num);
+CREATE INDEX IF NOT EXISTS idx_document_lines_paragraph ON document_lines (doc_id, paragraph_num, line_num);
 
 CREATE INDEX IF NOT EXISTS idx_occurrences_doc_line ON occurrences (doc_id, line_num);
 CREATE INDEX IF NOT EXISTS idx_occurrences_word ON occurrences (word_id);

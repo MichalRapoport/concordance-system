@@ -41,6 +41,44 @@ async function query(text, params) {
   return pool.query(text, params);
 }
 
+// Runs fn(client) on a pooled connection and releases it afterwards. A
+// client passed as `injected` (tests run inside their own transaction) is
+// used as is and left open.
+async function withConnection(fn, injected = null) {
+  if (injected) return fn(injected);
+  const client = await getConnection();
+  try {
+    return await fn(client);
+  } finally {
+    client.release();
+  }
+}
+
+// Runs fn(client) inside BEGIN/COMMIT, rolling back on error. A client whose
+// ROLLBACK fails is released with that error so the pool discards it.
+// `isolation` (e.g. 'REPEATABLE READ') and `readOnly` tune the transaction.
+async function withTransaction(fn, injected = null, { isolation, readOnly = false } = {}) {
+  if (injected) return fn(injected);
+  const client = await getConnection();
+  let releaseError;
+  try {
+    const modes = [isolation && `ISOLATION LEVEL ${isolation}`, readOnly && 'READ ONLY'];
+    await client.query(['BEGIN', ...modes.filter(Boolean)].join(' '));
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackErr) {
+      releaseError = rollbackErr;
+    }
+    throw err;
+  } finally {
+    client.release(releaseError);
+  }
+}
+
 async function closePool() {
   if (pool) {
     await pool.end();
@@ -48,4 +86,12 @@ async function closePool() {
   }
 }
 
-module.exports = { initPool, getConnection, query, closePool, dbConfig };
+module.exports = {
+  initPool,
+  getConnection,
+  query,
+  withConnection,
+  withTransaction,
+  closePool,
+  dbConfig,
+};

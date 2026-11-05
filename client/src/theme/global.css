@@ -190,7 +190,9 @@ body::after {
   box-shadow: inset 0 -2px 0 var(--vermilion);
 }
 
-.filter-cell .mantine-InputWrapper-label {
+/* Small mono caps above a field; also used outside .filter-cell. */
+.filter-cell .mantine-InputWrapper-label,
+.field-label {
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 500;

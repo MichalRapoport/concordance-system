@@ -29,6 +29,7 @@ app.use('/api/documents', require('#routes/documents'));
 app.use('/api/words', require('#routes/words'));
 app.use('/api/kwic', require('#routes/kwic'));
 app.use('/api/groups', require('#routes/groups'));
+app.use('/api/position', require('#routes/position'));
 
 const PORT = process.env.PORT || 3001;
 

@@ -20,22 +20,6 @@
   white-space: nowrap;
 }
 
-/* ---------- Empty state ---------- */
-
-.pf-empty {
-  margin-top: 28px;
-  border: 1.5px dashed var(--ink-soft);
-  background:
-    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(29, 25, 18, 0.025) 10px 20px),
-    var(--paper);
-}
-
-.pf-empty-glyph {
-  font-family: var(--font-display);
-  color: var(--vermilion);
-  animation: pulse 2.4s ease-in-out infinite;
-}
-
 /* ---------- Result sheet ---------- */
 
 .pf-result {

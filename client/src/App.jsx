@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { Container } from '@mantine/core';
+import { Crosshair, FilePlus, Layers, ListOrdered, Quote, Search } from 'lucide-react';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
 import WordIndex from './components/WordIndex';
 import GroupManager from './components/WordGroups/GroupManager';
 import PositionFinder from './components/PositionFinder/PositionFinder';
+import PhraseSearch from './components/PhraseSearch/PhraseSearch';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
 
+// Short, plain labels with an icon each, so a tab says what it does at a glance.
 const SECTIONS = [
-  { id: 'search',     numeral: 'I',   label: 'Search the index' },
-  { id: 'load',       numeral: 'II',  label: 'Add a text' },
-  { id: 'wordindex',  numeral: 'III', label: 'Word list & index' },
-  { id: 'wordgroups', numeral: 'IV',  label: 'Word groups' },
-  { id: 'position',   numeral: 'V',   label: 'Find by position' },
+  { id: 'search',     icon: Search,      label: 'Search' },
+  { id: 'load',       icon: FilePlus,    label: 'Add text' },
+  { id: 'wordindex',  icon: ListOrdered, label: 'Word index' },
+  { id: 'wordgroups', icon: Layers,      label: 'Word groups' },
+  { id: 'position',   icon: Crosshair,   label: 'By position' },
+  { id: 'phrases',    icon: Quote,       label: 'Phrases' },
 ];
 
 function Masthead() {
@@ -37,7 +41,7 @@ function Masthead() {
 function SectionNav({ section, onChange }) {
   return (
     <nav className="section-nav reveal" style={{ '--i': 1 }} aria-label="Sections">
-      {SECTIONS.map(({ id, numeral, label }) => (
+      {SECTIONS.map(({ id, icon: Icon, label }) => (
         <button
           key={id}
           type="button"
@@ -45,7 +49,7 @@ function SectionNav({ section, onChange }) {
           aria-current={section === id ? 'page' : undefined}
           onClick={() => onChange(id)}
         >
-          <span className="numeral">{numeral}.</span>
+          <Icon size={16} aria-hidden="true" />
           {label}
         </button>
       ))}
@@ -109,6 +113,10 @@ export default function App() {
 
         {section === 'position' && (
           <PositionFinder reloadKey={reloadKey} onAddDocument={() => setSection('load')} />
+        )}
+
+        {section === 'phrases' && (
+          <PhraseSearch reloadKey={reloadKey} onAddDocument={() => setSection('load')} />
         )}
       </main>
     </Container>

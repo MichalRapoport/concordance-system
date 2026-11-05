@@ -1,9 +1,11 @@
 'use strict';
 
+// Invalid input. `field` optionally names the request parameter at fault.
 class ValidationError extends Error {
-  constructor(message) {
+  constructor(message, field = null) {
     super(message);
     this.name = 'ValidationError';
+    this.field = field;
   }
 }
 

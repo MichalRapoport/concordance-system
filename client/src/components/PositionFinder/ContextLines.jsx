@@ -3,6 +3,7 @@ import { useKwic } from '../../hooks/useKwic';
 import KwicLines from '../WordIndex/KwicLines';
 import ErrorBanner from '../WordIndex/ErrorBanner';
 import LoadingState from '../WordIndex/LoadingState';
+import './PositionFinder.css';
 
 // Converts a document-wide line number to "page · line on that page".
 function pageLineLabel(lineNum, pages) {
@@ -16,8 +17,9 @@ function pageLineLabel(lineNum, pages) {
 
 // The two lines before and after the target's line, from the KWIC endpoint.
 // The request is anchored to the line, not the word: stepping along a line
-// keeps the loaded lines and only moves the highlight.
-export default function ContextLines({ docId, target, pages }) {
+// keeps the loaded lines and only moves the highlight. `isTarget` overrides
+// which words are highlighted (by default only the target word).
+export default function ContextLines({ docId, target, pages, isTarget }) {
   const anchorFor = () => ({
     doc_id: docId,
     line_num: target.line_num,
@@ -36,7 +38,7 @@ export default function ContextLines({ docId, target, pages }) {
       <KwicLines
         lines={kwic.lines}
         currentLine={kwic.line_num}
-        isTarget={(token) => token.token_order === target.token_order}
+        isTarget={isTarget ?? ((token) => token.token_order === target.token_order)}
         gutter={(line) => pageLineLabel(line.line_num, pages)}
       />
     </div>

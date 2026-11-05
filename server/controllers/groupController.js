@@ -58,7 +58,8 @@ async function removeGroup(req, res) {
 
 async function postWordToGroup(req, res) {
   const { group_id, word_text } = req.body || {};
-  const groupId = parsePositiveInt(group_id);
+  // JSON bodies carry numbers, while parsePositiveInt expects a string (as URL params are).
+  const groupId = parsePositiveInt(group_id == null ? group_id : String(group_id));
   if (groupId === null) {
     return res.status(400).json({ ok: false, error: 'group_id must be a positive integer' });
   }
@@ -104,4 +105,29 @@ async function removeWordFromGroupHandler(req, res) {
   }
 }
 
-module.exports = { listGroups, postGroup, removeGroup, postWordToGroup, removeWordFromGroupHandler };
+async function getGroupIndex(req, res) {
+  const groupId = parsePositiveInt(req.params.id);
+  if (groupId === null) {
+    return res.status(400).json({ ok: false, error: 'id must be a positive integer' });
+  }
+
+  try {
+    const index = await groupService.getGroupIndex(groupId);
+    if (!index) {
+      return res.status(404).json({ ok: false, error: 'group not found' });
+    }
+    return res.json({ ok: true, ...index });
+  } catch (err) {
+    logger.error('getGroupIndex failed:', err.message);
+    return res.status(500).json({ ok: false, error: 'failed to build group index' });
+  }
+}
+
+module.exports = {
+  listGroups,
+  postGroup,
+  removeGroup,
+  postWordToGroup,
+  removeWordFromGroupHandler,
+  getGroupIndex,
+};

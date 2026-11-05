@@ -59,4 +59,46 @@ async function removeWordFromGroup(client, { groupId, wordId }) {
   return result.rowCount > 0;
 }
 
-module.exports = { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup };
+// The sub-index of one group: its words, alphabetically, each with every place
+// it occurs (text, page, line, paragraph or stanza). A word that never occurs
+// is still listed, with no occurrences. Returns null when the group does not exist.
+async function fetchGroupIndex(client, { groupId }) {
+  const groupResult = await client.query(
+    'SELECT id, group_name, description FROM word_groups WHERE id = $1',
+    [groupId]
+  );
+  if (groupResult.rowCount === 0) return null;
+
+  const wordsResult = await client.query(
+    `SELECT word.id AS word_id, word.word_text,
+            coalesce(
+              json_agg(json_build_object(
+                'doc_id', occ.doc_id,
+                'file_name', doc.file_name,
+                'title', doc.title,
+                'token_order', occ.token_order,
+                'sentence_num', occ.sentence_num,
+                'page_num', line.page_num,
+                'line_num', line.line_num,
+                'paragraph_num', line.paragraph_num,
+                'stanza_num', line.stanza_num,
+                'line_in_stanza', line.line_in_stanza
+              ) ORDER BY occ.doc_id, occ.token_order)
+              FILTER (WHERE occ.id IS NOT NULL),
+              '[]'
+            ) AS occurrences
+       FROM group_members member
+       JOIN words word ON word.id = member.word_id
+       LEFT JOIN occurrences occ ON occ.word_id = word.id
+       LEFT JOIN document_lines line ON line.doc_id = occ.doc_id AND line.line_num = occ.line_num
+       LEFT JOIN documents doc ON doc.id = occ.doc_id
+      WHERE member.group_id = $1
+      GROUP BY word.id, word.word_text
+      ORDER BY word.word_text`,
+    [groupId]
+  );
+
+  return { group: groupResult.rows[0], words: wordsResult.rows };
+}
+
+module.exports = { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup, fetchGroupIndex };

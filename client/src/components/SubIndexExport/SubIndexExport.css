@@ -1,0 +1,69 @@
+/* Export a word group's sub-index. */
+
+.filter-strip.sx-strip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.sx-ext {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.sx-result {
+  margin-top: 28px;
+  overflow: hidden;
+  animation: rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: opacity 120ms;
+}
+
+.sx-result[data-busy] {
+  opacity: 0.5;
+}
+
+.sx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.sx-title {
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.sx-filename {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+/* Exactly the text that goes into the file. */
+.sx-preview {
+  max-height: 60vh;
+  margin: 0;
+  padding: 16px 20px;
+  overflow: auto;
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 760px) {
+  .filter-strip.sx-strip {
+    grid-template-columns: 1fr;
+  }
+  .sx-head,
+  .sx-preview {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

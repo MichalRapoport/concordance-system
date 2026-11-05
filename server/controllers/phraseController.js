@@ -1,24 +1,18 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { NotFoundError, ValidationError } = require('#utils/errors');
+const { badRequest, sendError } = require('#utils/http');
 const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
 const phraseService = require('#services/phraseService');
 
+// Caps the raw text; the service then allows at most 20 words.
 const MAX_QUERY_LENGTH = 500;
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
 
-function badRequest(res, error, field) {
-  return res.status(400).json({ ok: false, error, field });
-}
-
 // GET /api/phrases/search?q=love%20you[&doc_id=1][&limit=25][&offset=0]
 async function searchPhrases(req, res) {
   const { q } = req.query;
-  if (typeof q !== 'string' || q.trim() === '') {
-    return badRequest(res, 'q is required', 'q');
-  }
+  if (typeof q !== 'string') return badRequest(res, 'q is required', 'q');
   if (q.length > MAX_QUERY_LENGTH) {
     return badRequest(res, `q must not exceed ${MAX_QUERY_LENGTH} characters`, 'q');
   }
@@ -41,12 +35,7 @@ async function searchPhrases(req, res) {
     const result = await phraseService.searchPhrase({ text: q, docId, limit, offset });
     return res.json({ ok: true, ...result });
   } catch (err) {
-    if (err instanceof ValidationError) return badRequest(res, err.message, 'q');
-    if (err instanceof NotFoundError) {
-      return res.status(404).json({ ok: false, error: err.message, field: err.field });
-    }
-    logger.error('searchPhrases failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to search phrases' });
+    return sendError(res, err, 'search phrases');
   }
 }
 

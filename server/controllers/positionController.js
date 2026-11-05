@@ -1,23 +1,10 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { NotFoundError } = require('#utils/errors');
+const { badRequest, sendError } = require('#utils/http');
 const { parsePositiveInt } = require('#utils/queryParams');
 const positionService = require('#services/positionService');
 
 const { MODES } = positionService;
-
-function badRequest(res, error, field) {
-  return res.status(400).json({ ok: false, error, field });
-}
-
-function sendError(res, err, what) {
-  if (err instanceof NotFoundError) {
-    return res.status(404).json({ ok: false, error: err.message, field: err.field });
-  }
-  logger.error(`${what} failed:`, err.message);
-  return res.status(500).json({ ok: false, error: `failed to ${what}` });
-}
 
 // GET /api/position?doc_id=1&mode=page&page=2&line=5[&word=3]
 // GET /api/position?doc_id=1&mode=paragraph&paragraph=3&sentence=2[&word=4]

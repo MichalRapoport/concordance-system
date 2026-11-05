@@ -3,6 +3,8 @@
 const { logger } = require('#utils/logger');
 const { parsePositiveInt } = require('#utils/queryParams');
 const { PG_ERRORS } = require('#utils/constants');
+const { badRequest, sendError } = require('#utils/http');
+const { NotFoundError } = require('#utils/errors');
 const groupService = require('#services/groupService');
 
 async function listGroups(req, res) {
@@ -104,4 +106,25 @@ async function removeWordFromGroupHandler(req, res) {
   }
 }
 
-module.exports = { listGroups, postGroup, removeGroup, postWordToGroup, removeWordFromGroupHandler };
+// GET /api/groups/:id/index
+async function getGroupIndex(req, res) {
+  const groupId = parsePositiveInt(req.params.id);
+  if (groupId === null) return badRequest(res, 'id must be a positive integer', 'id');
+
+  try {
+    const index = await groupService.getGroupIndex(groupId);
+    if (!index) throw new NotFoundError('group not found', 'id');
+    return res.json({ ok: true, ...index });
+  } catch (err) {
+    return sendError(res, err, 'build group index');
+  }
+}
+
+module.exports = {
+  listGroups,
+  postGroup,
+  removeGroup,
+  postWordToGroup,
+  removeWordFromGroupHandler,
+  getGroupIndex,
+};

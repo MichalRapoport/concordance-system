@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Container } from '@mantine/core';
-import { Crosshair, FilePlus, Layers, ListOrdered, Quote, Search } from 'lucide-react';
+import { Crosshair, Download, FilePlus, Layers, ListOrdered, Quote, Search } from 'lucide-react';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
@@ -8,6 +8,7 @@ import WordIndex from './components/WordIndex';
 import GroupManager from './components/WordGroups/GroupManager';
 import PositionFinder from './components/PositionFinder/PositionFinder';
 import PhraseSearch from './components/PhraseSearch/PhraseSearch';
+import SubIndexExport from './components/SubIndexExport/SubIndexExport';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
@@ -20,6 +21,7 @@ const SECTIONS = [
   { id: 'wordgroups', icon: Layers,      label: 'Word groups' },
   { id: 'position',   icon: Crosshair,   label: 'By position' },
   { id: 'phrases',    icon: Quote,       label: 'Phrases' },
+  { id: 'export',     icon: Download,    label: 'Export' },
 ];
 
 function Masthead() {
@@ -117,6 +119,10 @@ export default function App() {
 
         {section === 'phrases' && (
           <PhraseSearch reloadKey={reloadKey} onAddDocument={() => setSection('load')} />
+        )}
+
+        {section === 'export' && (
+          <SubIndexExport onManageGroups={() => setSection('wordgroups')} />
         )}
       </main>
     </Container>

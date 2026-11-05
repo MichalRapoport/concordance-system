@@ -63,4 +63,13 @@ async function removeWordFromGroup({ groupId, wordId }) {
   }
 }
 
-module.exports = { listGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup };
+async function getGroupIndex(groupId) {
+  const client = await getConnection();
+  try {
+    return await repo.fetchGroupIndex(client, { groupId });
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { listGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup, getGroupIndex };

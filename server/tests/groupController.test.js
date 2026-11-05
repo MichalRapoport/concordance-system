@@ -8,6 +8,7 @@ const {
   deleteGroup,
   addWordToGroup,
   removeWordFromGroup,
+  fetchGroupIndex,
 } = require('#repositories/groupRepository');
 
 let passed = 0,
@@ -111,6 +112,27 @@ async function run() {
 
     const deletedAgain = await deleteGroup(client, { groupId: group.id });
     check(deletedAgain === false, 'deleteGroup returns false for non-existent group');
+
+    const indexGroup = await createGroup(client, { groupName: `index_${tag}` });
+    const emptyIndex = await fetchGroupIndex(client, { groupId: indexGroup.id });
+    check(emptyIndex.group.group_name === `index_${tag}`, 'fetchGroupIndex returns the group');
+    check(emptyIndex.words.length === 0, 'fetchGroupIndex of an empty group has no words');
+
+    await addWordToGroup(client, { groupId: indexGroup.id, wordText: 'world' });
+    await addWordToGroup(client, { groupId: indexGroup.id, wordText: 'days' });
+    const index = await fetchGroupIndex(client, { groupId: indexGroup.id });
+    check(
+      index.words.map((w) => w.word_text).join(',') === 'days,world',
+      'fetchGroupIndex lists only the group words, alphabetically'
+    );
+    const ours = (word) => word.occurrences.filter((occ) => occ.doc_id === summary.doc_id);
+    const worldHits = ours(index.words[1]);
+    check(worldHits.length === 1, 'fetchGroupIndex finds the seed occurrence of "world"');
+    check(worldHits[0].line_num === 1 && worldHits[0].page_num === 1, 'occurrence carries line and page');
+    check(ours(index.words[0])[0]?.line_num === 2, '"days" is on line 2');
+
+    const missingIndex = await fetchGroupIndex(client, { groupId: 2147483647 });
+    check(missingIndex === null, 'fetchGroupIndex returns null for an unknown group');
 
     const groupA = await createGroup(client, { groupName: `aaa_${tag}` });
     const groupZ = await createGroup(client, { groupName: `zzz_${tag}` });

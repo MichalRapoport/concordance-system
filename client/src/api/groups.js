@@ -25,3 +25,10 @@ export async function addWordToGroup(groupId, wordText) {
 export async function removeWordFromGroup(groupId, wordId) {
   await axios.delete(`/api/groups/members/${groupId}/${wordId}`);
 }
+
+// One group's sub-index: the group, and each of its words with every place it occurs.
+export async function fetchGroupIndex({ groupId }, { signal } = {}) {
+  const { data } = await axios.get(`/api/groups/${groupId}/index`, { signal });
+
+  return data;
+}

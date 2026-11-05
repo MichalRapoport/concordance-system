@@ -1,12 +1,10 @@
 import { pluralize } from '../../utils/format';
 
-const EXTENSION = '.txt';
 // Characters Windows, macOS or Linux refuse in a file name.
 // eslint-disable-next-line no-control-regex
 const FORBIDDEN = /[<>:"/\\|?*\u0000-\u001f]/g;
 
-// Where one occurrence is: the text, then page and line, then the stanza
-// (for a song or poem) or the paragraph (for prose).
+// e.g. "Song 1 — page 1, line 4, stanza 2, line 1 of stanza" (or "paragraph 3" for prose).
 function describeOccurrence(occ) {
   const where = [`page ${occ.page_num}`, `line ${occ.line_num}`];
   if (occ.stanza_num) {
@@ -18,17 +16,17 @@ function describeOccurrence(occ) {
   return `${occ.title || occ.file_name} — ${where.join(', ')}`;
 }
 
+// How many times the group's words occur in all.
+export function countOccurrences(words) {
+  return words.reduce((sum, word) => sum + word.occurrences.length, 0);
+}
+
 // The sub-index as plain text: a short header, then every word of the group
 // alphabetically with the number of times it occurs and where.
 export function formatSubIndex({ group, words }) {
-  const total = words.reduce((sum, word) => sum + word.occurrences.length, 0);
   const lines = [`Sub-index of word group: ${group.group_name}`];
   if (group.description) lines.push(group.description);
-  lines.push(
-    `${pluralize(words.length, 'word')}, ${pluralize(total, 'occurrence')}`,
-    `Exported ${new Date().toLocaleString()}`,
-    ''
-  );
+  lines.push(`${pluralize(words.length, 'word')}, ${pluralize(countOccurrences(words), 'occurrence')}`, '');
 
   for (const word of words) {
     lines.push(`${word.word_text} (${word.occurrences.length})`);
@@ -48,7 +46,7 @@ export function toFileName(name) {
     .trim()
     .replace(/\.txt$/i, '')
     .replace(/[. ]+$/, '');
-  return base ? `${base}${EXTENSION}` : '';
+  return base ? `${base}.txt` : '';
 }
 
 // A starting file name for a group, e.g. "Love words" -> "love-words-index".
@@ -70,5 +68,6 @@ export function downloadText(text, fileName) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Revoking right after click() can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

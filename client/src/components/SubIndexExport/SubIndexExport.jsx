@@ -1,37 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, Select, TextInput } from '@mantine/core';
 import { Download } from 'lucide-react';
 import { fetchGroupIndex, fetchGroups } from '../../api/groups';
-import { getErrorMessage } from '../../api/documents';
 import { useRequest } from '../../hooks/useRequest';
 import { pluralize } from '../../utils/format';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
-import { defaultFileName, downloadText, formatSubIndex, toFileName } from './subIndexFile';
+import { countOccurrences, defaultFileName, downloadText, formatSubIndex, toFileName } from './subIndexFile';
 import './SubIndexExport.css';
 
 const GLYPH = <span className="empty-glyph">↧</span>;
+const LOAD_ONCE = {};
 
 export default function SubIndexExport({ onManageGroups }) {
-  const [groups, setGroups] = useState(null); // null = still loading
-  const [groupsError, setGroupsError] = useState(null);
+  const { result: groups, error: groupsError } = useRequest(
+    fetchGroups,
+    LOAD_ONCE,
+    'Failed to load word groups.'
+  );
   const [groupId, setGroupId] = useState(null);
-  const [fileName, setFileName] = useState('');
-  const [nameEdited, setNameEdited] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetchGroups()
-      .then((loaded) => active && setGroups(loaded))
-      .catch((error) => {
-        if (!active) return;
-        setGroups([]);
-        setGroupsError(getErrorMessage(error, 'Failed to load word groups.'));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const [fileName, setFileName] = useState(''); // what the user typed
 
   const request = useMemo(() => (groupId ? { groupId: Number(groupId) } : null), [groupId]);
   const { result, error, isLoading } = useRequest(
@@ -40,32 +28,26 @@ export default function SubIndexExport({ onManageGroups }) {
     'Failed to build the group index.'
   );
 
-  const groupOptions = useMemo(
-    () =>
-      (groups ?? []).map((group) => ({
-        value: String(group.id),
-        label: `${group.group_name} (${pluralize(group.words.length, 'word')})`,
-      })),
-    [groups]
-  );
+  const groupOptions = (groups ?? []).map((group) => ({
+    value: String(group.id),
+    label: `${group.group_name} (${pluralize(group.words.length, 'word')})`,
+  }));
 
-  // The file is built from what the server sent for the selected group only,
-  // so a result still showing from the previous group is never exported.
+  // Until the user types a name, the file is named after the group.
+  const group = groups?.find((g) => String(g.id) === groupId);
+  const suggestedName = group ? defaultFileName(group.group_name) : '';
+  const finalName = toFileName(fileName || suggestedName);
+
+  // Only the selected group's index, never one still showing from the previous group.
   const index = result && String(result.group.id) === groupId ? result : null;
   const text = useMemo(() => (index ? formatSubIndex(index) : ''), [index]);
-  const total = index ? index.words.reduce((sum, word) => sum + word.occurrences.length, 0) : 0;
-  const finalName = toFileName(fileName);
+  const canExport = Boolean(index?.words.length && finalName);
 
-  const changeGroup = (value) => {
-    setGroupId(value);
-    // Suggest a name from the group until the user types their own.
-    if (!nameEdited) {
-      const group = groups.find((g) => String(g.id) === value);
-      setFileName(group ? defaultFileName(group.group_name) : '');
-    }
-  };
-
-  const canExport = Boolean(index && index.words.length > 0 && finalName && !isLoading);
+  const goToGroups = (
+    <Button variant="outline" color="dark" radius={0} onClick={onManageGroups}>
+      Go to word groups
+    </Button>
+  );
 
   return (
     <div>
@@ -86,26 +68,23 @@ export default function SubIndexExport({ onManageGroups }) {
             <Select
               label="Word group"
               variant="unstyled"
-              placeholder={groups === null ? 'Loading…' : 'Choose a group'}
+              placeholder={groups ? 'Choose a group' : 'Loading…'}
               data={groupOptions}
               value={groupId}
-              onChange={changeGroup}
+              onChange={setGroupId}
               searchable
               nothingFoundMessage="No matching group"
-              disabled={!groups || groups.length === 0}
+              disabled={groupOptions.length === 0}
             />
           </div>
           <div className="filter-cell">
             <TextInput
               label="File name"
               variant="unstyled"
-              placeholder="e.g. colors-index"
+              placeholder={suggestedName || 'e.g. colors-index'}
               value={fileName}
-              onChange={(event) => {
-                setFileName(event.currentTarget.value);
-                setNameEdited(true);
-              }}
-              rightSection={<span className="sx-ext">.txt</span>}
+              onChange={(event) => setFileName(event.currentTarget.value)}
+              rightSection={<span className="sx-mono">.txt</span>}
               rightSectionWidth={40}
             />
           </div>
@@ -123,9 +102,9 @@ export default function SubIndexExport({ onManageGroups }) {
         </div>
       </form>
 
-      {groupsError && <ErrorBanner error={groupsError} />}
+      {groupsError && <ErrorBanner error={groupsError.message} />}
       {error && <ErrorBanner error={error.message} />}
-      {fileName.trim() !== '' && !finalName && (
+      {fileName.trim() !== '' && !toFileName(fileName) && (
         <ErrorBanner error="That file name has no usable characters. Use letters or numbers." />
       )}
 
@@ -137,11 +116,7 @@ export default function SubIndexExport({ onManageGroups }) {
               title="No word groups yet"
               description="Make a word group first, then come back to export its index."
             >
-              {onManageGroups && (
-                <Button variant="outline" color="dark" radius={0} onClick={onManageGroups}>
-                  Go to word groups
-                </Button>
-              )}
+              {goToGroups}
             </EmptyState>
           ) : (
             <EmptyState
@@ -154,15 +129,16 @@ export default function SubIndexExport({ onManageGroups }) {
       )}
 
       {index && (
-        <section className="sheet sx-result" data-busy={isLoading || undefined}>
+        <section className="sheet sx-result">
           <div className="sx-head">
             <div style={{ minWidth: 0 }}>
               <div className="sx-title display">{index.group.group_name}</div>
               <div className="eyebrow" style={{ marginTop: 2 }}>
-                {pluralize(index.words.length, 'word')} · {pluralize(total, 'occurrence')}
+                {pluralize(index.words.length, 'word')} ·{' '}
+                {pluralize(countOccurrences(index.words), 'occurrence')}
               </div>
             </div>
-            {finalName && <div className="sx-filename">{finalName}</div>}
+            {finalName && <div className="sx-mono">{finalName}</div>}
           </div>
 
           {index.words.length === 0 ? (
@@ -171,11 +147,7 @@ export default function SubIndexExport({ onManageGroups }) {
               title="This group has no words"
               description="Add words to it in Word groups, then export it."
             >
-              {onManageGroups && (
-                <Button variant="outline" color="dark" radius={0} onClick={onManageGroups}>
-                  Go to word groups
-                </Button>
-              )}
+              {goToGroups}
             </EmptyState>
           ) : (
             <pre className="sx-preview">{text}</pre>

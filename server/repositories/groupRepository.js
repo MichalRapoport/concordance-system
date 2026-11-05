@@ -70,14 +70,12 @@ async function fetchGroupIndex(client, { groupId }) {
   if (groupResult.rowCount === 0) return null;
 
   const wordsResult = await client.query(
-    `SELECT word.id AS word_id, word.word_text,
+    `SELECT word.word_text,
             coalesce(
               json_agg(json_build_object(
                 'doc_id', occ.doc_id,
                 'file_name', doc.file_name,
                 'title', doc.title,
-                'token_order', occ.token_order,
-                'sentence_num', occ.sentence_num,
                 'page_num', line.page_num,
                 'line_num', line.line_num,
                 'paragraph_num', line.paragraph_num,

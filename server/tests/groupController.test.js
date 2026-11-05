@@ -121,17 +121,15 @@ async function run() {
     await addWordToGroup(client, { groupId: indexGroup.id, wordText: 'world' });
     await addWordToGroup(client, { groupId: indexGroup.id, wordText: 'days' });
     const index = await fetchGroupIndex(client, { groupId: indexGroup.id });
-    check(index.words.length === 2, 'fetchGroupIndex lists every word in the group');
     check(
       index.words.map((w) => w.word_text).join(',') === 'days,world',
-      'fetchGroupIndex orders words alphabetically'
+      'fetchGroupIndex lists only the group words, alphabetically'
     );
     const ours = (word) => word.occurrences.filter((occ) => occ.doc_id === summary.doc_id);
     const worldHits = ours(index.words[1]);
     check(worldHits.length === 1, 'fetchGroupIndex finds the seed occurrence of "world"');
     check(worldHits[0].line_num === 1 && worldHits[0].page_num === 1, 'occurrence carries line and page');
     check(ours(index.words[0])[0]?.line_num === 2, '"days" is on line 2');
-    check(index.words.every((w) => !w.word_text.includes('hello')), 'words outside the group are left out');
 
     const missingIndex = await fetchGroupIndex(client, { groupId: 2147483647 });
     check(missingIndex === null, 'fetchGroupIndex returns null for an unknown group');

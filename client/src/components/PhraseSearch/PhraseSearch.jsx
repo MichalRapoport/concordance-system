@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Button, Select, TextInput } from '@mantine/core';
 import { Search } from 'lucide-react';
+import { searchPhrase } from '../../api/phrases';
 import { useDocumentList } from '../../hooks/useDocumentList';
-import { usePhraseSearch } from '../../hooks/usePhraseSearch';
+import { useRequest } from '../../hooks/useRequest';
 import { pluralize } from '../../utils/format';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
@@ -11,74 +12,50 @@ import PhraseMatch from './PhraseMatch';
 import './PhraseSearch.css';
 
 const PAGE_SIZE = 25;
-// The text picker's value for "every text"; a request carries null instead.
-const ALL_TEXTS = 'all';
-const requestDocId = (value) => (value === ALL_TEXTS ? null : value);
-
-const matchKey = (match) => `${match.doc_id}:${match.start_token}`;
+const GLYPH = <span className="empty-glyph">“ ”</span>;
 
 // Why a search found nothing, in the user's terms.
-function emptyReason(result, docId) {
-  if (result.unknown_words.length > 0) {
-    const quoted = result.unknown_words.map((word) => `“${word}”`).join(', ');
-    return result.unknown_words.length === 1
-      ? `${quoted} is not in any text yet, so the phrase cannot occur.`
-      : `${quoted} are not in any text yet, so the phrase cannot occur.`;
+function emptyReason(result) {
+  const unknown = result.unknown_words;
+  if (unknown.length > 0) {
+    const quoted = unknown.map((word) => `“${word}”`).join(', ');
+    return `${quoted} ${unknown.length === 1 ? 'is' : 'are'} not in any text yet, so the phrase cannot occur.`;
   }
-  if (docId !== null) return 'Not in this text. Try searching all texts.';
+  if (result.doc_id !== null) return 'Not in this text. Try searching all texts.';
   return 'These words never stand next to each other in this order.';
 }
 
 export default function PhraseSearch({ reloadKey, onAddDocument }) {
   const { documents, error: documentsError } = useDocumentList(reloadKey);
   const [text, setText] = useState('');
-  const [docId, setDocId] = useState(ALL_TEXTS);
+  const [docId, setDocId] = useState(null); // null = all texts
   const [request, setRequest] = useState(null);
-  const [localError, setLocalError] = useState(null);
   const [openKey, setOpenKey] = useState(null);
-
-  const { result, error: requestError, isLoading } = usePhraseSearch(request);
-  const error = localError ?? requestError;
-
-  const documentOptions = useMemo(
-    () => [
-      { value: ALL_TEXTS, label: 'All texts' },
-      ...documents.map((doc) => ({ value: String(doc.id), label: doc.title || doc.file_name })),
-    ],
-    [documents]
+  const { result, error, isLoading } = useRequest(
+    searchPhrase,
+    request,
+    'Failed to search for the phrase.'
   );
 
-  // Fall back to all texts when the chosen text was deleted. Adjusting state
-  // while rendering (not in an effect) avoids a frame with a stale choice.
-  if (
-    docId !== ALL_TEXTS &&
-    documents.length > 0 &&
-    !documents.some((d) => String(d.id) === docId)
-  ) {
-    setDocId(ALL_TEXTS);
-  }
+  const documentOptions = useMemo(
+    () => documents.map((doc) => ({ value: String(doc.id), label: doc.title || doc.file_name })),
+    [documents]
+  );
+  // A deleted text is no longer an option, so the picker falls back to all texts.
+  const selectedDocId = documentOptions.some((option) => option.value === docId) ? docId : null;
 
   const search = (changes) => {
     setOpenKey(null);
     setRequest((current) => ({ ...current, offset: 0, ...changes }));
   };
 
-  const submit = () => {
-    if (text.trim().split(/\s+/).length < 2) {
-      return setLocalError('Type at least two words.');
-    }
-    setLocalError(null);
-    search({ q: text.trim(), docId: requestDocId(docId), limit: PAGE_SIZE });
-  };
-
-  // A new text filter re-runs the phrase already searched for.
+  // Picking a text re-runs the phrase already searched for.
   const changeDocument = (value) => {
     setDocId(value);
-    if (request) search({ docId: requestDocId(value) });
+    if (request) search({ docId: value });
   };
 
   const pages = result ? Math.ceil(result.total / PAGE_SIZE) : 0;
-  const page = result ? Math.floor(result.offset / PAGE_SIZE) : 0;
 
   return (
     <div>
@@ -91,7 +68,7 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
         style={{ '--i': 2 }}
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          search({ q: text.trim(), docId: selectedDocId, limit: PAGE_SIZE });
         }}
       >
         <div className="filter-strip ps-strip">
@@ -101,22 +78,20 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
               variant="unstyled"
               placeholder="e.g. love you"
               value={text}
-              onChange={(event) => {
-                setLocalError(null);
-                setText(event.currentTarget.value);
-              }}
+              onChange={(event) => setText(event.currentTarget.value)}
             />
           </div>
           <div className="filter-cell">
             <Select
               label="In"
               variant="unstyled"
+              placeholder="All texts"
               data={documentOptions}
-              value={docId}
+              value={selectedDocId}
               onChange={changeDocument}
               searchable
+              clearable
               nothingFoundMessage="No matching text"
-              allowDeselect={false}
             />
           </div>
           <div className="filter-actions">
@@ -125,7 +100,7 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
               color="dark"
               radius={0}
               loading={isLoading}
-              disabled={documents.length === 0}
+              disabled={documents.length === 0 || text.trim() === ''}
               leftSection={<Search size={15} />}
             >
               Find
@@ -134,32 +109,30 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
         </div>
       </form>
 
-      {error && <ErrorBanner error={error} />}
+      {error && <ErrorBanner error={error.message} />}
       {documentsError && <ErrorBanner error={documentsError} />}
 
-      {!result && !documentsError && documents.length === 0 && (
-        <div className="ps-empty reveal" style={{ '--i': 3 }}>
-          <EmptyState
-            icon={<span className="ps-empty-glyph">“ ”</span>}
-            title="No texts to search yet"
-            description="Load a text first, then come back to find phrases in it."
-          >
-            {onAddDocument && (
-              <Button variant="outline" color="dark" radius={0} onClick={onAddDocument}>
-                Add a text
-              </Button>
-            )}
-          </EmptyState>
-        </div>
-      )}
-
-      {!result && documents.length > 0 && (
-        <div className="ps-empty reveal" style={{ '--i': 3 }}>
-          <EmptyState
-            icon={<span className="ps-empty-glyph">“ ”</span>}
-            title="Type a phrase, press Find"
-            description="Case and punctuation are ignored, but word order matters: “love you” is not “you love”."
-          />
+      {!result && !documentsError && (
+        <div className="empty-panel reveal" style={{ '--i': 3 }}>
+          {documents.length === 0 ? (
+            <EmptyState
+              icon={GLYPH}
+              title="No texts to search yet"
+              description="Load a text first, then come back to find phrases in it."
+            >
+              {onAddDocument && (
+                <Button variant="outline" color="dark" radius={0} onClick={onAddDocument}>
+                  Add a text
+                </Button>
+              )}
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon={GLYPH}
+              title="Type a phrase, press Find"
+              description="Case and punctuation are ignored, but word order matters: “love you” is not “you love”."
+            />
+          )}
         </div>
       )}
 
@@ -175,7 +148,7 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
             </div>
             {pages > 1 && (
               <PaginationControls
-                index={page}
+                index={Math.floor(result.offset / PAGE_SIZE)}
                 total={pages}
                 onChange={(index) => search({ offset: index * PAGE_SIZE })}
                 label="page"
@@ -189,7 +162,7 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
                 <button
                   key={doc.doc_id}
                   type="button"
-                  className="ps-doc-chip"
+                  className="chip ps-doc-chip"
                   title="Show only this text"
                   onClick={() => changeDocument(String(doc.doc_id))}
                 >
@@ -201,24 +174,21 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
           )}
 
           {result.total === 0 ? (
-            <EmptyState
-              icon={<span className="ps-empty-glyph">∅</span>}
-              title="No matches"
-              description={emptyReason(result, request.docId)}
-            />
+            <EmptyState icon={GLYPH} title="No matches" description={emptyReason(result)} />
           ) : (
             <div className="ps-list">
-              {result.matches.map((match) => (
-                <PhraseMatch
-                  key={matchKey(match)}
-                  match={match}
-                  showTitle={result.documents.length > 1}
-                  isOpen={openKey === matchKey(match)}
-                  onToggle={() =>
-                    setOpenKey((key) => (key === matchKey(match) ? null : matchKey(match)))
-                  }
-                />
-              ))}
+              {result.matches.map((match) => {
+                const key = `${match.doc_id}:${match.start_token}`;
+                return (
+                  <PhraseMatch
+                    key={key}
+                    match={match}
+                    showTitle={result.documents.length > 1}
+                    isOpen={openKey === key}
+                    onToggle={() => setOpenKey(openKey === key ? null : key)}
+                  />
+                );
+              })}
             </div>
           )}
 

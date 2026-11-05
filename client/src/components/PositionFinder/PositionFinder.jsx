@@ -227,9 +227,9 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
       {documentsError && <ErrorBanner error={documentsError} />}
 
       {!result && !documentsError && documents.length === 0 && (
-        <div className="pf-empty reveal" style={{ '--i': 3 }}>
+        <div className="empty-panel reveal" style={{ '--i': 3 }}>
           <EmptyState
-            icon={<span className="pf-empty-glyph">¶</span>}
+            icon={<span className="empty-glyph">¶</span>}
             title="No texts to search yet"
             description="Load a text first, then come back to look up its words by position."
           >
@@ -243,9 +243,9 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
       )}
 
       {!result && documents.length > 0 && (
-        <div className="pf-empty reveal" style={{ '--i': 3 }}>
+        <div className="empty-panel reveal" style={{ '--i': 3 }}>
           <EmptyState
-            icon={<span className="pf-empty-glyph">¶</span>}
+            icon={<span className="empty-glyph">¶</span>}
             title="Pick a position, press Find"
             description={
               <>

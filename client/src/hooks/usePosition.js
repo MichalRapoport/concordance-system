@@ -1,47 +1,11 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { getErrorMessage } from '../api/documents';
 import { fetchPosition, fetchPositionBounds } from '../api/position';
+import { useRequest } from './useRequest';
 
-// Runs one position lookup per `request` object. A new request aborts the one
-// in flight, so holding an arrow key never shows a stale word. The previous
-// result stays on screen while the next one loads, and also after an error,
-// so the view never flashes empty. `error.field` names the out-of-range input.
+// One position lookup per `request` object. Holding an arrow key fires many
+// requests; each aborts the last, so a stale word is never shown.
 export function usePosition(request) {
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    if (!request) {
-      // A cleared request may have aborted one in flight, whose `finally`
-      // skips the reset, so clear the loading flag here too.
-      setResult(null);
-      setError(null);
-      setIsLoading(false);
-      return undefined;
-    }
-    const controller = new AbortController();
-    setIsLoading(true);
-    setError(null);
-
-    fetchPosition(request, { signal: controller.signal })
-      .then(setResult)
-      .catch((requestError) => {
-        if (axios.isCancel(requestError)) return;
-        setError({
-          message: getErrorMessage(requestError, 'Failed to find that position.'),
-          field: requestError.response?.data?.field ?? null,
-        });
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [request]);
-
-  return { result, error, isLoading };
+  return useRequest(fetchPosition, request, 'Failed to find that position.');
 }
 
 // Line counts per page and sentence counts per paragraph, for the input ranges.

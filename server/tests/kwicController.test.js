@@ -92,6 +92,11 @@ async function run() {
       ['0', '', '5abc', '1e3', '0x5', '-1', undefined].every((v) => parsePositiveInt(v) === null),
       'parsePositiveInt rejects zero, empty and non-decimal input'
     );
+    check(parsePositiveInt(5) === 5, 'parsePositiveInt accepts a JSON number');
+    check(
+      [1.5, -1, 0, [5], null, true].every((v) => parsePositiveInt(v) === null),
+      'parsePositiveInt rejects non-integer, non-positive and non-number JSON values'
+    );
     check(parseNonNegativeInt('0') === 0, 'parseNonNegativeInt accepts zero');
     check(parseNonNegativeInt('') === null, 'parseNonNegativeInt rejects an empty string');
   } finally {

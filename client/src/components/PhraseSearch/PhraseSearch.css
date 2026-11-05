@@ -1,0 +1,210 @@
+/* Find a phrase. Animations are CSS only, so the global prefers-reduced-motion
+   rule in theme/global.css switches them off. */
+
+/* ---------- Form ---------- */
+
+.filter-strip.ps-strip {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+}
+
+/* ---------- Empty state ---------- */
+
+.ps-empty {
+  margin-top: 28px;
+  border: 1.5px dashed var(--ink-soft);
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(29, 25, 18, 0.025) 10px 20px),
+    var(--paper);
+}
+
+.ps-empty-glyph {
+  font-family: var(--font-display);
+  color: var(--vermilion);
+}
+
+/* ---------- Result sheet ---------- */
+
+.ps-result {
+  margin-top: 28px;
+  overflow: hidden;
+  animation: rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ps-phrase {
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.ps-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ps-doc-chip:hover {
+  background: var(--vermilion-wash);
+}
+
+.ps-doc-count {
+  padding: 0 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* ---------- Concordance ---------- */
+
+/* Every row shares the list's columns (subgrid), so the phrase starts at the
+   same place in every row: where · words before · PHRASE · words after. */
+.ps-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  transition: opacity 120ms;
+}
+
+.ps-result[data-busy] .ps-list {
+  opacity: 0.5;
+}
+
+.ps-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: 0.6ch;
+  padding: 9px 20px;
+  border: 0;
+  border-bottom: 1px dashed var(--rule);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ps-row:hover {
+  background: var(--paper);
+}
+
+.ps-row[aria-expanded='true'] {
+  background: var(--vermilion-wash);
+}
+
+.ps-row:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: -2px;
+}
+
+.ps-where {
+  display: flex;
+  flex-direction: column;
+  max-width: 15rem;
+  padding-right: 16px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.ps-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ps-coords {
+  white-space: nowrap;
+}
+
+.ps-left,
+.ps-hit,
+.ps-right {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Right-aligned and clipped on the left, so the words nearest the phrase
+   stay visible however long the context is. */
+.ps-left {
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  color: var(--ink-soft);
+}
+
+.ps-hit {
+  font-weight: 600;
+  color: var(--vermilion);
+  text-transform: uppercase;
+}
+
+.ps-right {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+}
+
+.ps-break {
+  color: var(--ink-soft);
+  opacity: 0.6;
+}
+
+.ps-context {
+  grid-column: 1 / -1;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.ps-context .pf-context {
+  padding: 0;
+  border-top: 0;
+}
+
+.ps-foot {
+  padding: 10px 20px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 760px) {
+  .filter-strip.ps-strip {
+    grid-template-columns: 1fr;
+  }
+  .ps-list {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .ps-row {
+    padding: 9px 16px;
+    row-gap: 4px;
+  }
+  .ps-where {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    max-width: none;
+  }
+}

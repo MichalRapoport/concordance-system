@@ -1,6 +1,6 @@
 'use strict';
 
-const { withTransaction } = require('#config/db');
+const { withConnection } = require('#config/db');
 const { NotFoundError, ValidationError } = require('#utils/errors');
 const { normalizeWord } = require('#utils/textTokenizer');
 const repo = require('#repositories/phraseRepository');
@@ -19,54 +19,32 @@ function parsePhrase(text) {
     .filter((word) => word !== '');
 }
 
-// Finds the phrase in every text, or in `docId` only. Returns the per-text
-// match counts and one page of matches. Both queries run in one read-only
-// snapshot, so the page always agrees with the counts even while a text is
-// being loaded or deleted.
+// Finds the phrase in every text, or in `docId` only: the per-text match
+// counts and one page of matches.
 async function searchPhrase({ text, docId = null, limit, offset }, injected) {
   const words = parsePhrase(text);
   if (words.length < MIN_WORDS) {
-    throw new ValidationError(`a phrase needs at least ${MIN_WORDS} words`);
+    throw new ValidationError(`a phrase needs at least ${MIN_WORDS} words`, 'q');
   }
   if (words.length > MAX_WORDS) {
-    throw new ValidationError(`a phrase can have at most ${MAX_WORDS} words`);
+    throw new ValidationError(`a phrase can have at most ${MAX_WORDS} words`, 'q');
   }
 
-  return withTransaction(
-    async (client) => {
-      if (docId !== null && !(await repo.documentExists(client, docId))) {
-        throw new NotFoundError('document not found', 'doc_id');
-      }
-
-      const documents = await repo.fetchMatchCounts(client, { words, docId });
-      const total = documents.reduce((sum, doc) => sum + doc.matches, 0);
-
-      const matches =
-        offset < total
-          ? await repo.fetchMatchPage(client, {
-              words,
-              docId,
-              limit,
-              offset,
-              context: CONTEXT_WORDS,
-            })
-          : [];
-      const unknownWords = total === 0 ? await repo.fetchUnknownWords(client, words) : [];
-
-      return {
-        phrase: words.join(' '),
-        words,
-        total,
-        limit,
-        offset,
-        documents,
-        matches,
-        unknown_words: unknownWords,
-      };
-    },
-    injected,
-    { isolation: 'REPEATABLE READ', readOnly: true }
+  const found = await withConnection(
+    (client) => repo.searchPhrase(client, { words, docId, limit, offset, context: CONTEXT_WORDS }),
+    injected
   );
+  if (!found.doc_found) throw new NotFoundError('document not found', 'doc_id');
+
+  return {
+    phrase: words.join(' '),
+    doc_id: docId,
+    total: found.documents.reduce((sum, doc) => sum + doc.matches, 0),
+    offset,
+    documents: found.documents,
+    matches: found.matches,
+    unknown_words: found.unknown_words,
+  };
 }
 
-module.exports = { searchPhrase, parsePhrase, MIN_WORDS, MAX_WORDS };
+module.exports = { searchPhrase, parsePhrase };

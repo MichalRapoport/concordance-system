@@ -75,6 +75,7 @@ async function run() {
       'end_token = start + 1'
     );
     check(loveYou.phrase === 'love you', 'response echoes the normalized phrase');
+    check(loveYou.doc_id === docId, 'response says which text was searched');
     check(
       loveYou.documents.length === 1 && loveYou.documents[0].matches === 4,
       'per-text counts add up to the total'

@@ -80,14 +80,18 @@ export default function Statistics() {
     searchDocuments({}).then((docs) => setDocuments(docs ?? [])).catch(() => {});
   }, []);
 
+  const [fetchKey, setFetchKey] = useState(0);
+
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setError(null);
     fetchStatistics({ docId, freqLimit: 25 })
-      .then(setStats)
-      .catch((fetchError) => setError(getErrorMessage(fetchError, 'Failed to load statistics')))
-      .finally(() => setLoading(false));
-  }, [docId]);
+      .then((data) => { if (!cancelled) setStats(data); })
+      .catch((fetchError) => { if (!cancelled) setError(getErrorMessage(fetchError, 'Failed to load statistics')); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [docId, fetchKey]);
 
   const docOptions = [
     { value: '', label: 'All documents' },
@@ -114,7 +118,7 @@ export default function Statistics() {
       </div>
 
       {loading && <LoadingState label="Loading statistics…" />}
-      {error && <ErrorBanner error={error} onRetry={() => setDocId((prev) => prev)} />}
+      {error && <ErrorBanner error={error} onRetry={() => setFetchKey((key) => key + 1)} />}
 
       {!loading && !error && summary && (
         <>

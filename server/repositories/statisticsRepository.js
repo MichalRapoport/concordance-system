@@ -31,9 +31,12 @@ async function fetchCorpusSummary(client, docId) {
     ),
   ]);
 
-  let documentCount = 1;
+  let documentCount;
   if (docId === undefined) {
     const docRow = await client.query('SELECT count(*)::int AS cnt FROM documents');
+    documentCount = docRow.rows[0].cnt;
+  } else {
+    const docRow = await client.query('SELECT count(*)::int AS cnt FROM documents WHERE id = $1', [docId]);
     documentCount = docRow.rows[0].cnt;
   }
 

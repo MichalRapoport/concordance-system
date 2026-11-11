@@ -1,27 +1,21 @@
 import { useState } from 'react';
 import { Container } from '@mantine/core';
-import { Crosshair, Download, FilePlus, Layers, ListOrdered, Quote, Search } from 'lucide-react';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
 import WordIndex from './components/WordIndex';
 import GroupManager from './components/WordGroups/GroupManager';
-import PositionFinder from './components/PositionFinder/PositionFinder';
-import PhraseSearch from './components/PhraseSearch/PhraseSearch';
-import SubIndexExport from './components/SubIndexExport/SubIndexExport';
+import Statistics from './components/Statistics/Statistics';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
 
-// Short, plain labels with an icon each, so a tab says what it does at a glance.
 const SECTIONS = [
-  { id: 'search',     icon: Search,      label: 'Search' },
-  { id: 'load',       icon: FilePlus,    label: 'Add text' },
-  { id: 'wordindex',  icon: ListOrdered, label: 'Word index' },
-  { id: 'wordgroups', icon: Layers,      label: 'Word groups' },
-  { id: 'position',   icon: Crosshair,   label: 'By position' },
-  { id: 'phrases',    icon: Quote,       label: 'Phrases' },
-  { id: 'export',     icon: Download,    label: 'Export' },
+  { id: 'search',     numeral: 'I',   label: 'Search the index' },
+  { id: 'load',       numeral: 'II',  label: 'Add a text' },
+  { id: 'wordindex',  numeral: 'III', label: 'Word list & index' },
+  { id: 'wordgroups',  numeral: 'IV', label: 'Word groups' },
+  { id: 'statistics',  numeral: 'V',  label: 'Statistics' },
 ];
 
 function Masthead() {
@@ -43,7 +37,7 @@ function Masthead() {
 function SectionNav({ section, onChange }) {
   return (
     <nav className="section-nav reveal" style={{ '--i': 1 }} aria-label="Sections">
-      {SECTIONS.map(({ id, icon: Icon, label }) => (
+      {SECTIONS.map(({ id, numeral, label }) => (
         <button
           key={id}
           type="button"
@@ -51,7 +45,7 @@ function SectionNav({ section, onChange }) {
           aria-current={section === id ? 'page' : undefined}
           onClick={() => onChange(id)}
         >
-          <Icon size={16} aria-hidden="true" />
+          <span className="numeral">{numeral}.</span>
           {label}
         </button>
       ))}
@@ -113,16 +107,8 @@ export default function App() {
           <GroupManager />
         )}
 
-        {section === 'position' && (
-          <PositionFinder reloadKey={reloadKey} onAddDocument={() => setSection('load')} />
-        )}
-
-        {section === 'phrases' && (
-          <PhraseSearch reloadKey={reloadKey} onAddDocument={() => setSection('load')} />
-        )}
-
-        {section === 'export' && (
-          <SubIndexExport onManageGroups={() => setSection('wordgroups')} />
+        {section === 'statistics' && (
+          <Statistics />
         )}
       </main>
     </Container>

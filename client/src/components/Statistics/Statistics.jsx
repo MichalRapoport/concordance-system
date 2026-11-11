@@ -73,11 +73,14 @@ export default function Statistics() {
   const [docId, setDocId] = useState(undefined);
   const [stats, setStats] = useState(null);
   const [documents, setDocuments] = useState([]);
+  const [docsError, setDocsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    searchDocuments({}).then((docs) => setDocuments(docs ?? [])).catch(() => {});
+    searchDocuments({})
+      .then((docs) => setDocuments(docs ?? []))
+      .catch(() => setDocsError(true));
   }, []);
 
   const [fetchKey, setFetchKey] = useState(0);
@@ -114,6 +117,7 @@ export default function Statistics() {
           onChange={(value) => setDocId(value ? Number(value) : undefined)}
           style={{ width: 220 }}
           clearable={false}
+          error={docsError ? 'Could not load document list' : undefined}
         />
       </div>
 

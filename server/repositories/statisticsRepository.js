@@ -27,8 +27,8 @@ async function fetchCorpusSummary(client, docId) {
       params
     ),
     client.query(
-      `SELECT coalesce(sum(max_sent), 0)::bigint AS total_sentences
-         FROM (SELECT max(occ.sentence_num) AS max_sent
+      `SELECT coalesce(sum(distinct_sents), 0)::bigint AS total_sentences
+         FROM (SELECT count(DISTINCT occ.sentence_num) AS distinct_sents
                  FROM occurrences occ ${whereOcc}
                 GROUP BY occ.doc_id) sub`,
       params

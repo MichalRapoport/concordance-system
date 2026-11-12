@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.29.0",
+    "@azure/msal-react": "^5.8.1",
     "@mantine/core": "^8.3.18",
     "@mantine/hooks": "^8.3.18",
     "axios": "^1.7.2",

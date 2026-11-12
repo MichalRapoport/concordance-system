@@ -6,6 +6,7 @@ import { deleteDocument } from '../api/documents';
 import NoResults from './NoResults';
 import { hasActiveFilters } from '../search/searchFilters';
 import { pluralize } from '../utils/format';
+import { useAuthToken } from '../auth/useAuthToken';
 
 const SKELETON_ROWS = 6;
 // Rows past this index appear together, so long lists don't trickle in.
@@ -61,14 +62,14 @@ function SkeletonRows() {
 
 // One index entry. The match bar is relative to the best-matching song, so
 // the ranking reads at a glance.
-function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
+function LedgerRow({ doc, index, ranked, maxMatches, onDelete, getToken }) {
   const [deleting, setDeleting] = useState(false);
   const stagger = { '--i': Math.min(index, MAX_STAGGER) };
 
   async function handleDelete() {
     setDeleting(true);
     try {
-      await deleteDocument(doc.id);
+      await deleteDocument(doc.id, { getToken });
       onDelete?.();
     } finally {
       setDeleting(false);
@@ -121,6 +122,7 @@ export default function SearchResults({
   const ranked = Boolean(word);
   const isFirstLoad = isLoading && documents.length === 0;
   const maxMatches = Math.max(1, ...documents.map((doc) => doc.match_count ?? 0));
+  const { getToken } = useAuthToken();
 
   if (error) {
     return (
@@ -191,6 +193,7 @@ export default function SearchResults({
                 ranked={ranked}
                 maxMatches={maxMatches}
                 onDelete={onDocumentDeleted}
+                getToken={getToken}
               />
             ))
           )}

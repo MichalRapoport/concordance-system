@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Container } from '@mantine/core';
+import { Button, Container } from '@mantine/core';
 import { Crosshair, Download, FilePlus, Layers, ListOrdered, Quote, Search } from 'lucide-react';
+import { useAuthContext } from './auth/AuthContext';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
@@ -12,6 +13,7 @@ import SubIndexExport from './components/SubIndexExport/SubIndexExport';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
+import { apiScopes, isAuthEnabled } from './auth/msalConfig';
 
 // Short, plain labels with an icon each, so a tab says what it does at a glance.
 const SECTIONS = [
@@ -24,6 +26,38 @@ const SECTIONS = [
   { id: 'export',     icon: Download,    label: 'Export' },
 ];
 
+function AuthControls() {
+  const { isAuthenticated, instance, accounts } = useAuthContext();
+
+  if (!isAuthEnabled) return null;
+
+  if (isAuthenticated) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span className="eyebrow" style={{ color: 'var(--ink-soft)' }}>
+          {accounts[0]?.name ?? accounts[0]?.username}
+        </span>
+        <Button
+          size="xs"
+          variant="default"
+          onClick={() => instance.logoutPopup()}
+        >
+          Sign out
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Button
+      size="xs"
+      onClick={() => instance.loginPopup({ scopes: apiScopes })}
+    >
+      Sign in
+    </Button>
+  );
+}
+
 function Masthead() {
   return (
     <header className="masthead reveal">
@@ -33,8 +67,9 @@ function Masthead() {
           Concordance<em>.</em>
         </h1>
       </div>
-      <div className="masthead-meta">
+      <div className="masthead-meta" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <span className="eyebrow">Text retrieval system</span>
+        <AuthControls />
       </div>
     </header>
   );

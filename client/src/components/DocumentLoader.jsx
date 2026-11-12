@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import axios from 'axios';
 import {
   ActionIcon,
   Alert,
@@ -13,7 +12,8 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
-import { getErrorMessage } from '../api/documents';
+import { getErrorMessage, uploadDocument } from '../api/documents';
+import { useAuthToken } from '../auth/useAuthToken';
 
 const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();
@@ -154,6 +154,7 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Ignores a slow read of a file that has since been replaced.
   const latestFile = useRef(null);
+  const { getToken } = useAuthToken();
 
   function readFile(selected) {
     latestFile.current = selected;
@@ -203,13 +204,12 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
 
     setIsSubmitting(true);
     try {
-      const response = await axios.post('/api/documents', {
-        fileName: file.name,
-        content: file.content,
-        metadata: payload,
-      });
-      setUploaded({ fileName: file.name, summary: response.data.document });
-      onLoaded?.(response.data.document);
+      const response = await uploadDocument(
+        { fileName: file.name, content: file.content, metadata: payload },
+        { getToken },
+      );
+      setUploaded({ fileName: file.name, summary: response.document });
+      onLoaded?.(response.document);
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Upload failed.'));
     } finally {

@@ -143,13 +143,11 @@ export default function Statistics() {
             <StatCard label="Total words" value={summary.totalWords} />
             <StatCard label="Total unique words" value={summary.uniqueWords} />
             <StatCard label="Total chars" value={summary.totalChars} />
-            <StatCard label="Total sentences" value={summary.totalSentences} />
             <StatCard label="Total stanzas" value={summary.totalStanzas} />
           </div>
 
           <div style={styles.cardRow}>
             <StatCard variant="avg" label="Avg word length (chars)" value={summary.avgWordLength} />
-            <StatCard variant="avg" label="Avg words per sentence" value={summary.avgSentenceLength} />
             <StatCard variant="avg" label="Avg words per stanza" value={summary.avgStanzaLength} />
           </div>
 

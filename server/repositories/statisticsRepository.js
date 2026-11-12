@@ -9,7 +9,7 @@ async function fetchCorpusSummary(client, docId) {
     ? client.query('SELECT count(*)::int AS document_count FROM documents WHERE id = $1', [docId])
     : client.query('SELECT count(*)::int AS document_count FROM documents');
 
-  const [wordStatsRow, stanzaCountRow, sentenceCountRow, documentCountRow] = await Promise.all([
+  const [wordStatsRow, stanzaCountRow, documentCountRow] = await Promise.all([
     client.query(
       `SELECT count(occ.id)::bigint              AS total_words,
               count(DISTINCT occ.word_id)::int   AS unique_words,
@@ -26,22 +26,14 @@ async function fetchCorpusSummary(client, docId) {
                 GROUP BY dl.doc_id) sub`,
       queryParams
     ),
-    client.query(
-      `SELECT coalesce(sum(distinct_sentences), 0)::bigint AS total_sentences
-         FROM (SELECT count(DISTINCT occ.sentence_num) AS distinct_sentences
-                 FROM occurrences occ ${occurrencesFilter}
-                GROUP BY occ.doc_id) sub`,
-      queryParams
-    ),
     documentCountQuery,
   ]);
 
-  const documentCount  = documentCountRow.rows[0].document_count;
-  const totalWords     = parseInt(wordStatsRow.rows[0].total_words, 10);
-  const totalChars     = parseInt(wordStatsRow.rows[0].total_chars, 10);
-  const totalSentences = parseInt(sentenceCountRow.rows[0].total_sentences, 10);
-  const uniqueWords    = wordStatsRow.rows[0].unique_words;
-  const totalStanzas   = stanzaCountRow.rows[0].total_stanzas;
+  const documentCount = documentCountRow.rows[0].document_count;
+  const totalWords    = parseInt(wordStatsRow.rows[0].total_words, 10);
+  const totalChars    = parseInt(wordStatsRow.rows[0].total_chars, 10);
+  const uniqueWords   = wordStatsRow.rows[0].unique_words;
+  const totalStanzas  = stanzaCountRow.rows[0].total_stanzas;
 
   return {
     documentCount,
@@ -49,10 +41,8 @@ async function fetchCorpusSummary(client, docId) {
     uniqueWords,
     totalChars,
     totalStanzas,
-    totalSentences,
-    avgWordLength:     totalWords     > 0 ? +(totalChars     / totalWords).toFixed(2)     : 0,
-    avgSentenceLength: totalSentences > 0 ? +(totalWords     / totalSentences).toFixed(2) : 0,
-    avgStanzaLength:   totalStanzas   > 0 ? +(totalWords     / totalStanzas).toFixed(2)   : 0,
+    avgWordLength:   totalWords   > 0 ? +(totalChars / totalWords).toFixed(2)   : 0,
+    avgStanzaLength: totalStanzas > 0 ? +(totalWords / totalStanzas).toFixed(2) : 0,
   };
 }
 

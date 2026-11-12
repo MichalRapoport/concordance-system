@@ -10,5 +10,4 @@ dist/
 .DS_Store
 
 # Assignment files
-MISSION_BRIEF.md
 *.pdf

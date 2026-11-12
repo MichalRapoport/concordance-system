@@ -101,9 +101,9 @@ export default function Statistics() {
     ...documents.map((doc) => ({ value: String(doc.id), label: doc.title || doc.file_name })),
   ];
 
-  const { summary, top_words: topWords = [], length_distribution: lengthDist = [] } = stats ?? {};
-  const maxFreq = topWords[0]?.frequency_count ?? 1;
-  const maxOcc = Math.max(...lengthDist.map((item) => item.total_occurrences), 1);
+  const { summary, topWords = [], lengthDistribution: lengthDist = [] } = stats ?? {};
+  const maxFreq = topWords[0]?.frequencyCount ?? 1;
+  const maxOcc = Math.max(...lengthDist.map((item) => item.totalOccurrences), 1);
 
   return (
     <div>
@@ -143,18 +143,18 @@ export default function Statistics() {
       {!loading && !error && summary && (
         <>
           <div style={styles.cardRow}>
-            {docId === undefined && <StatCard label="Total documents" value={summary.document_count} />}
-            <StatCard label="Total words" value={summary.total_words} />
-            <StatCard label="Total unique words" value={summary.unique_words} />
-            <StatCard label="Total chars" value={summary.total_chars} />
-            <StatCard label="Total sentences" value={summary.total_sentences} />
-            <StatCard label="Total stanzas" value={summary.total_stanzas} />
+            {docId === undefined && <StatCard label="Total documents" value={summary.documentCount} />}
+            <StatCard label="Total words" value={summary.totalWords} />
+            <StatCard label="Total unique words" value={summary.uniqueWords} />
+            <StatCard label="Total chars" value={summary.totalChars} />
+            <StatCard label="Total sentences" value={summary.totalSentences} />
+            <StatCard label="Total stanzas" value={summary.totalStanzas} />
           </div>
 
           <div style={styles.cardRow}>
-            <StatCard variant="avg" label="Avg word length (chars)" value={summary.avg_word_length} />
-            <StatCard variant="avg" label="Avg words per sentence" value={summary.avg_sentence_length} />
-            <StatCard variant="avg" label="Avg words per stanza" value={summary.avg_stanza_length} />
+            <StatCard variant="avg" label="Avg word length (chars)" value={summary.avgWordLength} />
+            <StatCard variant="avg" label="Avg words per sentence" value={summary.avgSentenceLength} />
+            <StatCard variant="avg" label="Avg words per stanza" value={summary.avgStanzaLength} />
           </div>
 
           {topWords.length > 0 && (
@@ -163,9 +163,9 @@ export default function Statistics() {
               <div style={styles.hbarGrid}>
                 {topWords.map((word, index) => (
                   <HBar
-                    key={word.word_text}
-                    label={word.word_text}
-                    value={word.frequency_count}
+                    key={word.wordText}
+                    label={word.wordText}
+                    value={word.frequencyCount}
                     max={maxFreq}
                     rank={index + 1}
                   />
@@ -180,9 +180,9 @@ export default function Statistics() {
               <div style={styles.vbarRow}>
                 {lengthDist.map((item) => (
                   <VBar
-                    key={item.char_length}
-                    label={item.char_length}
-                    value={item.total_occurrences}
+                    key={item.charLength}
+                    label={item.charLength}
+                    value={item.totalOccurrences}
                     max={maxOcc}
                   />
                 ))}

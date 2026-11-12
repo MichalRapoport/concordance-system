@@ -40,38 +40,38 @@ async function fetchCorpusSummary(client, docId) {
   const totalWords     = parseInt(tokensRow.rows[0].total_words, 10);
   const totalChars     = parseInt(tokensRow.rows[0].total_chars, 10);
   const totalSentences = parseInt(sentencesRow.rows[0].total_sentences, 10);
-  const { unique_words } = tokensRow.rows[0];
-  const { total_stanzas } = stanzasRow.rows[0];
+  const uniqueWords    = tokensRow.rows[0].unique_words;
+  const totalStanzas   = stanzasRow.rows[0].total_stanzas;
 
   return {
-    document_count:      documentCount,
-    total_words:         totalWords,
-    unique_words,
-    total_chars:         totalChars,
-    total_stanzas,
-    total_sentences:     totalSentences,
-    avg_word_length:     totalWords     > 0 ? +(totalChars     / totalWords).toFixed(2)     : 0,
-    avg_sentence_length: totalSentences > 0 ? +(totalWords     / totalSentences).toFixed(2) : 0,
-    avg_stanza_length:   total_stanzas  > 0 ? +(totalWords     / total_stanzas).toFixed(2)  : 0,
+    documentCount,
+    totalWords,
+    uniqueWords,
+    totalChars,
+    totalStanzas,
+    totalSentences,
+    avgWordLength:     totalWords     > 0 ? +(totalChars     / totalWords).toFixed(2)     : 0,
+    avgSentenceLength: totalSentences > 0 ? +(totalWords     / totalSentences).toFixed(2) : 0,
+    avgStanzaLength:   totalStanzas   > 0 ? +(totalWords     / totalStanzas).toFixed(2)   : 0,
   };
 }
 
 async function fetchTopWords(client, { docId, limit = 25 }) {
   if (docId !== undefined) {
     const result = await client.query(
-      `SELECT w.word_text, w.char_length, count(occ.id)::int AS frequency_count
+      `SELECT w.word_text AS wordText, w.char_length AS charLength, count(occ.id)::int AS frequencyCount
          FROM occurrences occ
          JOIN words w ON w.id = occ.word_id
         WHERE occ.doc_id = $1
         GROUP BY w.id, w.word_text, w.char_length
-        ORDER BY frequency_count DESC
+        ORDER BY frequencyCount DESC
         LIMIT $2`,
       [docId, limit]
     );
     return result.rows;
   }
   const result = await client.query(
-    `SELECT wf.word_text, w.char_length, wf.frequency_count
+    `SELECT wf.word_text AS wordText, w.char_length AS charLength, wf.frequency_count AS frequencyCount
        FROM word_frequencies wf
        JOIN words w ON w.id = wf.word_id
       WHERE wf.frequency_count > 0
@@ -85,9 +85,9 @@ async function fetchTopWords(client, { docId, limit = 25 }) {
 async function fetchLengthDistribution(client, docId) {
   if (docId !== undefined) {
     const result = await client.query(
-      `SELECT w.char_length,
-              count(DISTINCT w.id)::int  AS word_count,
-              count(occ.id)::bigint      AS total_occurrences
+      `SELECT w.char_length AS charLength,
+              count(DISTINCT w.id)::int  AS wordCount,
+              count(occ.id)::bigint      AS totalOccurrences
          FROM occurrences occ
          JOIN words w ON w.id = occ.word_id
         WHERE occ.doc_id = $1
@@ -95,19 +95,19 @@ async function fetchLengthDistribution(client, docId) {
         ORDER BY w.char_length`,
       [docId]
     );
-    return result.rows.map((row) => ({ ...row, total_occurrences: parseInt(row.total_occurrences, 10) }));
+    return result.rows.map((row) => ({ ...row, totalOccurrences: parseInt(row.totalOccurrences, 10) }));
   }
   const result = await client.query(
-    `SELECT w.char_length,
-            count(DISTINCT w.id)::int      AS word_count,
-            sum(wf.frequency_count)::bigint AS total_occurrences
+    `SELECT w.char_length AS charLength,
+            count(DISTINCT w.id)::int      AS wordCount,
+            sum(wf.frequency_count)::bigint AS totalOccurrences
        FROM words w
        JOIN word_frequencies wf ON wf.word_id = w.id
       WHERE wf.frequency_count > 0
       GROUP BY w.char_length
       ORDER BY w.char_length`
   );
-  return result.rows.map((row) => ({ ...row, total_occurrences: parseInt(row.total_occurrences, 10) }));
+  return result.rows.map((row) => ({ ...row, totalOccurrences: parseInt(row.totalOccurrences, 10) }));
 }
 
 module.exports = { fetchCorpusSummary, fetchTopWords, fetchLengthDistribution };

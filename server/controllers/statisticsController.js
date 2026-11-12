@@ -9,16 +9,16 @@ const FREQ_LIMIT_MAX = 100;
 
 async function getStatistics(req, res) {
   try {
-    const docId = optionalPositiveInt(req.query.doc_id, 'doc_id');
+    const docId = optionalPositiveInt(req.query.docId, 'docId');
     let freqLimit = 25;
     if (req.query.freqLimit !== undefined) {
       freqLimit = optionalPositiveInt(req.query.freqLimit, 'freqLimit');
       if (freqLimit > FREQ_LIMIT_MAX) {
-        return res.status(400).json({ ok: false, error: `freq_limit must be at most ${FREQ_LIMIT_MAX}` });
+        return res.status(400).json({ ok: false, error: `freqLimit must be at most ${FREQ_LIMIT_MAX}` });
       }
     }
     const stats = await statisticsService.getStatistics({ docId, freqLimit });
-    return res.json({ ok: true, ...(docId !== undefined && { doc_id: docId }), ...stats });
+    return res.json({ ok: true, ...(docId !== undefined && { docId }), ...stats });
   } catch (err) {
     if (err instanceof ValidationError) return res.status(400).json({ ok: false, error: err.message });
     if (err instanceof NotFoundError) return res.status(404).json({ ok: false, error: err.message });

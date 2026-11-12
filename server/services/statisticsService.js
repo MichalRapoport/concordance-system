@@ -11,10 +11,10 @@ async function getStatistics({ docId, freqLimit = 25 } = {}) {
       repo.fetchTopWords(client, { docId, limit: freqLimit }),
       repo.fetchLengthDistribution(client, docId),
     ]);
-    if (docId !== undefined && summary.document_count === 0) {
+    if (docId !== undefined && summary.documentCount === 0) {
       throw new NotFoundError('document not found');
     }
-    return { summary, top_words: topWords, length_distribution: lengthDistribution };
+    return { summary, topWords, lengthDistribution };
   });
 }
 

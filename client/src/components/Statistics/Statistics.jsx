@@ -6,11 +6,27 @@ import { getErrorMessage } from '../../api/errors';
 import ErrorBanner from '../common/ErrorBanner';
 import LoadingState from '../common/LoadingState';
 
-function StatCard({ label, value }) {
+function StatCard({ label, value, variant = 'total' }) {
+  const isAvg = variant === 'avg';
   return (
-    <div className="sheet" style={{ padding: '16px 20px', minWidth: 120 }}>
-      <div className="eyebrow" style={{ marginBottom: 4, fontSize: 11 }}>{label}</div>
-      <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 400, lineHeight: 1 }}>
+    <div
+      style={{
+        padding: '14px 20px',
+        minWidth: 120,
+        background: 'var(--surface)',
+        border: `1px ${isAvg ? 'dashed' : 'solid'} var(--ink)`,
+        boxShadow: isAvg ? 'none' : '4px 4px 0 var(--ink)',
+      }}
+    >
+      <div className="eyebrow" style={{ marginBottom: 4, fontSize: 11, color: isAvg ? 'var(--ink-soft)' : undefined }}>{label}</div>
+      <div style={{
+        fontFamily: 'var(--font-display)',
+        fontSize: isAvg ? 22 : 26,
+        fontWeight: 400,
+        lineHeight: 1,
+        fontStyle: isAvg ? 'italic' : 'normal',
+        color: isAvg ? 'var(--ink-soft)' : 'var(--ink)',
+      }}>
         {typeof value === 'number' ? value.toLocaleString() : value}
       </div>
     </div>
@@ -109,16 +125,28 @@ export default function Statistics() {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <h2 className="display" style={{ fontSize: 20, margin: 0 }}>Statistics</h2>
-        <Select
-          size="xs"
-          placeholder="All documents"
-          data={docOptions}
-          value={docId !== undefined ? String(docId) : ''}
-          onChange={(value) => setDocId(value ? Number(value) : undefined)}
-          style={{ width: 220 }}
-          clearable={false}
-          error={docsError ? 'Could not load document list' : undefined}
-        />
+        <div className="sheet" style={{ minWidth: 220 }}>
+          <div className="filter-cell" style={{ borderRight: 'none' }}>
+            <Select
+              label="Scope"
+              variant="unstyled"
+              placeholder="All documents"
+              data={docOptions}
+              value={docId !== undefined ? String(docId) : ''}
+              onChange={(value) => setDocId(value ? Number(value) : undefined)}
+              clearable={false}
+              error={docsError ? 'Could not load document list' : undefined}
+              rightSection={
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--ink-soft)', flexShrink: 0 }}>
+                  <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              }
+              rightSectionWidth={28}
+              styles={{
+                input: { paddingRight: 28, cursor: 'pointer', fontWeight: docId !== undefined ? 600 : undefined },
+              }}
+            /></div>
+        </div>
       </div>
 
       {loading && <LoadingState label="Loading statistics…" />}
@@ -127,18 +155,18 @@ export default function Statistics() {
       {!loading && !error && summary && (
         <>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
-            {docId === undefined && <StatCard label="Documents" value={summary.document_count} />}
-            <StatCard label="Total tokens" value={summary.total_tokens} />
-            <StatCard label="Unique words" value={summary.unique_words} />
+            {docId === undefined && <StatCard label="Total documents" value={summary.document_count} />}
+            <StatCard label="Total words" value={summary.total_tokens} />
+            <StatCard label="Total unique words" value={summary.unique_words} />
             <StatCard label="Total chars" value={summary.total_chars} />
-            <StatCard label="Sentences" value={summary.total_sentences} />
-            <StatCard label="Pages" value={summary.total_pages} />
+            <StatCard label="Total sentences" value={summary.total_sentences} />
+            <StatCard label="Total stanzas" value={summary.total_stanzas} />
           </div>
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
-            <StatCard label="Avg word length" value={summary.avg_word_length} />
-            <StatCard label="Avg sentence length" value={summary.avg_sentence_length} />
-            <StatCard label="Avg words / page" value={summary.avg_page_length} />
+            <StatCard variant="avg" label="Avg word length (chars)" value={summary.avg_word_length} />
+            <StatCard variant="avg" label="Avg words per sentence" value={summary.avg_sentence_length} />
+            <StatCard variant="avg" label="Avg words per stanza" value={summary.avg_stanza_length} />
           </div>
 
           {topWords.length > 0 && (

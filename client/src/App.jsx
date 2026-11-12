@@ -21,15 +21,9 @@ const SECTIONS = [
 function Masthead() {
   return (
     <header className="masthead reveal">
-      <div>
-        <div className="eyebrow">A word index for songs &amp; texts</div>
-        <h1 className="masthead-title display">
-          Concordance<em>.</em>
-        </h1>
-      </div>
-      <div className="masthead-meta">
-        <span className="eyebrow">Text retrieval system</span>
-      </div>
+      <h1 className="masthead-title display">
+        Concordance<em>.</em>
+      </h1>
     </header>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Select, Text } from '@mantine/core';
 import { fetchStatistics } from '../../api/statistics';
 import { searchDocuments } from '../../api/documents';
-import { getErrorMessage } from '../../api/errors';
+import { getErrorMessage } from '../../api/documents';
 import ErrorBanner from '../common/ErrorBanner';
 import LoadingState from '../common/LoadingState';
 

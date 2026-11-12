@@ -1,47 +1,47 @@
 'use strict';
 
 async function fetchCorpusSummary(client, docId) {
-  const whereOcc = docId !== undefined ? 'WHERE occ.doc_id = $1' : '';
-  const whereDL  = docId !== undefined ? 'WHERE dl.doc_id = $1' : '';
-  const params   = docId !== undefined ? [docId] : [];
+  const occurrencesFilter  = docId !== undefined ? 'WHERE occ.doc_id = $1' : '';
+  const documentLinesFilter = docId !== undefined ? 'WHERE dl.doc_id = $1' : '';
+  const queryParams        = docId !== undefined ? [docId] : [];
 
-  const docCountQuery = docId !== undefined
-    ? client.query('SELECT count(*)::int AS cnt FROM documents WHERE id = $1', [docId])
-    : client.query('SELECT count(*)::int AS cnt FROM documents');
+  const documentCountQuery = docId !== undefined
+    ? client.query('SELECT count(*)::int AS documentCount FROM documents WHERE id = $1', [docId])
+    : client.query('SELECT count(*)::int AS documentCount FROM documents');
 
-  const [tokensRow, stanzasRow, sentencesRow, docCountRow] = await Promise.all([
+  const [wordStatsRow, stanzaCountRow, sentenceCountRow, documentCountRow] = await Promise.all([
     client.query(
       `SELECT count(occ.id)::bigint              AS total_words,
               count(DISTINCT occ.word_id)::int   AS unique_words,
               coalesce(sum(w.char_length), 0)::bigint AS total_chars
          FROM occurrences occ
          JOIN words w ON w.id = occ.word_id
-         ${whereOcc}`,
-      params
+         ${occurrencesFilter}`,
+      queryParams
     ),
     client.query(
       `SELECT coalesce(sum(distinct_stanzas), 0)::int AS total_stanzas
          FROM (SELECT count(DISTINCT dl.stanza_num) AS distinct_stanzas
-                 FROM document_lines dl ${whereDL}
+                 FROM document_lines dl ${documentLinesFilter}
                 GROUP BY dl.doc_id) sub`,
-      params
+      queryParams
     ),
     client.query(
-      `SELECT coalesce(sum(distinct_sents), 0)::bigint AS total_sentences
-         FROM (SELECT count(DISTINCT occ.sentence_num) AS distinct_sents
-                 FROM occurrences occ ${whereOcc}
+      `SELECT coalesce(sum(distinct_sentences), 0)::bigint AS total_sentences
+         FROM (SELECT count(DISTINCT occ.sentence_num) AS distinct_sentences
+                 FROM occurrences occ ${occurrencesFilter}
                 GROUP BY occ.doc_id) sub`,
-      params
+      queryParams
     ),
-    docCountQuery,
+    documentCountQuery,
   ]);
 
-  const documentCount  = docCountRow.rows[0].cnt;
-  const totalWords     = parseInt(tokensRow.rows[0].total_words, 10);
-  const totalChars     = parseInt(tokensRow.rows[0].total_chars, 10);
-  const totalSentences = parseInt(sentencesRow.rows[0].total_sentences, 10);
-  const uniqueWords    = tokensRow.rows[0].unique_words;
-  const totalStanzas   = stanzasRow.rows[0].total_stanzas;
+  const documentCount  = documentCountRow.rows[0].documentCount;
+  const totalWords     = parseInt(wordStatsRow.rows[0].total_words, 10);
+  const totalChars     = parseInt(wordStatsRow.rows[0].total_chars, 10);
+  const totalSentences = parseInt(sentenceCountRow.rows[0].total_sentences, 10);
+  const uniqueWords    = wordStatsRow.rows[0].unique_words;
+  const totalStanzas   = stanzaCountRow.rows[0].total_stanzas;
 
   return {
     documentCount,

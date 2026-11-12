@@ -41,8 +41,9 @@ async function fetchCorpusSummary(client, docId) {
     uniqueWords,
     totalChars,
     totalStanzas,
-    avgWordLength:   totalWords   > 0 ? +(totalChars / totalWords).toFixed(2)   : 0,
-    avgStanzaLength: totalStanzas > 0 ? +(totalWords / totalStanzas).toFixed(2) : 0,
+    avgWordLength:    totalWords    > 0 ? +(totalChars  / totalWords).toFixed(2)    : 0,
+    avgWordsPerSong:  documentCount > 0 ? +(totalWords  / documentCount).toFixed(2) : 0,
+    avgStanzaLength:  totalStanzas  > 0 ? +(totalWords  / totalStanzas).toFixed(2)  : 0,
   };
 }
 

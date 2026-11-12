@@ -219,7 +219,7 @@ export const mantine = {
     rightSectionWidth: 24,
     clearable: false,
     label: 'Scope',
-    placeholder: 'All documents',
+    placeholder: 'All songs',
   },
 
   hbarWordText: {

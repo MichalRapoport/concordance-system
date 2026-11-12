@@ -97,7 +97,7 @@ export default function Statistics() {
   }, [docId, fetchKey]);
 
   const docOptions = [
-    { value: '', label: 'All documents' },
+    { value: '', label: 'All songs' },
     ...documents.map((doc) => ({ value: String(doc.id), label: doc.title || doc.file_name })),
   ];
 
@@ -139,7 +139,7 @@ export default function Statistics() {
       {!loading && !error && summary && (
         <>
           <div style={styles.cardRow}>
-            {docId === undefined && <StatCard label="Total documents" value={summary.documentCount} />}
+            {docId === undefined && <StatCard label="Total songs" value={summary.documentCount} />}
             <StatCard label="Total words" value={summary.totalWords} />
             <StatCard label="Total unique words" value={summary.uniqueWords} />
             <StatCard label="Total chars" value={summary.totalChars} />
@@ -148,6 +148,7 @@ export default function Statistics() {
 
           <div style={styles.cardRow}>
             <StatCard variant="avg" label="Avg word length (chars)" value={summary.avgWordLength} />
+            {docId === undefined && <StatCard variant="avg" label="Avg words per song" value={summary.avgWordsPerSong} />}
             <StatCard variant="avg" label="Avg words per stanza" value={summary.avgStanzaLength} />
           </div>
 

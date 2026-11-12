@@ -1,0 +1,9 @@
+import axios from 'axios';
+
+export async function fetchStatistics({ docId, freqLimit } = {}) {
+  const params = {};
+  if (docId !== undefined) params.docId = docId;
+  if (freqLimit !== undefined) params.freqLimit = freqLimit;
+  const { data } = await axios.get('/api/statistics', { params });
+  return data;
+}

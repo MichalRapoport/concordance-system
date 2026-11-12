@@ -31,6 +31,7 @@ app.use('/api/kwic', require('#routes/kwic'));
 app.use('/api/groups', require('#routes/groups'));
 app.use('/api/position', require('#routes/position'));
 app.use('/api/phrases', require('#routes/phrases'));
+app.use('/api/statistics', require('#routes/statistics'));
 
 const PORT = process.env.PORT || 3001;
 

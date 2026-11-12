@@ -115,6 +115,33 @@ export const styles = {
     color: 'var(--ink-soft)',
   },
 
+  vbarChartArea: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  vbarYLabel: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: 10,
+    color: 'var(--ink-soft)',
+    writingMode: 'vertical-rl',
+    transform: 'rotate(180deg)',
+    whiteSpace: 'nowrap',
+    letterSpacing: '0.05em',
+    textTransform: 'uppercase',
+  },
+
+  vbarXLabel: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: 10,
+    color: 'var(--ink-soft)',
+    textAlign: 'center',
+    marginTop: 6,
+    letterSpacing: '0.05em',
+    textTransform: 'uppercase',
+  },
+
   vbarRow: {
     display: 'flex',
     gap: 6,
@@ -158,10 +185,6 @@ export const styles = {
     fontFamily: 'var(--font-mono)',
     fontSize: 10,
     color: 'var(--ink-soft)',
-  },
-
-  chartCaption: {
-    fontFamily: 'var(--font-mono)',
   },
 
   errorBanner: {
@@ -238,9 +261,4 @@ export const mantine = {
     size: 'xs',
   },
 
-  chartCaption: {
-    size: 'xs',
-    c: 'dimmed',
-    mt: 8,
-  },
 };

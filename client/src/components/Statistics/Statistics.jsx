@@ -171,20 +171,23 @@ export default function Statistics() {
 
           {lengthDist.length > 0 && (
             <div className="sheet" style={styles.chartSheetLast}>
-              <div className="eyebrow" style={styles.chartEyebrow}>Word-length distribution (occurrences)</div>
-              <div style={styles.vbarRow}>
-                {lengthDist.map((item) => (
-                  <VBar
-                    key={item.charLength}
-                    label={item.charLength}
-                    value={item.totalOccurrences}
-                    max={maxOcc}
-                  />
-                ))}
+              <div className="eyebrow" style={styles.chartEyebrow}>Word-length distribution</div>
+              <div style={styles.vbarChartArea}>
+                <div style={styles.vbarYLabel}>Occurrences</div>
+                <div>
+                  <div style={styles.vbarRow}>
+                    {lengthDist.map((item) => (
+                      <VBar
+                        key={item.charLength}
+                        label={item.charLength}
+                        value={item.totalOccurrences}
+                        max={maxOcc}
+                      />
+                    ))}
+                  </div>
+                  <div style={styles.vbarXLabel}>Character length</div>
+                </div>
               </div>
-              <Text {...mantine.chartCaption} style={styles.chartCaption}>
-                x-axis: character length · y-axis: total occurrences
-              </Text>
             </div>
           )}
         </>

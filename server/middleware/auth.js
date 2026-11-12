@@ -7,6 +7,10 @@ const { logger } = require('#utils/logger');
 const tenantId = process.env.AZURE_TENANT_ID;
 const clientId = process.env.AZURE_CLIENT_ID;
 
+if (!tenantId || !clientId) {
+  logger.warn('AZURE_TENANT_ID / AZURE_CLIENT_ID not set — auth middleware will be skipped');
+}
+
 const jwksClient = tenantId
   ? jwksRsa({
       jwksUri: `https://login.microsoftonline.com/${tenantId}/discovery/v2.0/keys`,
@@ -23,10 +27,7 @@ function getKey(header, callback) {
 }
 
 function requireAuth(req, res, next) {
-  if (!tenantId || !clientId) {
-    logger.warn('AZURE_TENANT_ID / AZURE_CLIENT_ID not set — auth middleware skipped');
-    return next();
-  }
+  if (!tenantId || !clientId) return next();
 
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
@@ -39,11 +40,14 @@ function requireAuth(req, res, next) {
     `https://sts.windows.net/${tenantId}/`,
   ];
 
+  // Accept both `api://<clientId>` (v2 scope-based tokens) and bare `<clientId>` (v1 tokens).
+  const validAudiences = [`api://${clientId}`, clientId];
+
   jwt.verify(
     token,
     getKey,
     {
-      audience: `api://${clientId}`,
+      audience: validAudiences,
       issuer: validIssuers,
       algorithms: ['RS256'],
     },

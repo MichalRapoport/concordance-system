@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
+import { InteractionRequiredAuthError } from '@azure/msal-browser';
 import { useMsal } from '@azure/msal-react';
 import { apiScopes, isAuthEnabled } from './msalConfig';
 
@@ -13,24 +14,27 @@ function MsalAuthContextProvider({ children }) {
   const { instance, accounts } = useMsal();
   const isAuthenticated = accounts.length > 0;
 
-  async function getToken() {
+  const getToken = useCallback(async () => {
     if (!isAuthenticated) return null;
+    const request = { scopes: apiScopes, account: accounts[0] };
     try {
-      const result = await instance.acquireTokenSilent({
-        scopes: apiScopes,
-        account: accounts[0],
-      });
+      const result = await instance.acquireTokenSilent(request);
       return result.accessToken;
-    } catch {
+    } catch (err) {
+      if (err instanceof InteractionRequiredAuthError) {
+        const result = await instance.acquireTokenPopup(request);
+        return result.accessToken;
+      }
       return null;
     }
-  }
+  }, [instance, accounts, isAuthenticated]);
 
-  return (
-    <AuthContext.Provider value={{ getToken, isAuthenticated, instance, accounts }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ getToken, isAuthenticated, instance, accounts }),
+    [getToken, isAuthenticated, instance, accounts],
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 // Outer provider — safe to use whether or not auth is enabled.

@@ -115,6 +115,15 @@ export const styles = {
     color: 'var(--ink-soft)',
   },
 
+  vbarAxisTitle: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: 10,
+    color: 'var(--ink-soft)',
+    letterSpacing: '0.07em',
+    textTransform: 'uppercase',
+    marginBottom: 6,
+  },
+
   vbarRow: {
     display: 'flex',
     gap: 6,

@@ -1,32 +1,35 @@
 import { useEffect, useState } from 'react';
-import { Select, Text } from '@mantine/core';
-import { fetchStatistics } from '../../api/statistics';
-import { searchDocuments } from '../../api/documents';
-import { getErrorMessage } from '../../api/documents';
-import ErrorBanner from '../WordIndex/ErrorBanner';
-import LoadingState from '../WordIndex/LoadingState';
+import { Button, Select, Text } from '@mantine/core';
+import { fetchStatistics } from '@/api/statistics';
+import { searchDocuments, getErrorMessage } from '@/api/documents';
+import { styles } from './Statistics.styles';
+
+function ErrorBanner({ error, onRetry }) {
+  return (
+    <div style={styles.errorBanner}>
+      <svg style={styles.errorIcon} width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M8 5v3.5M8 11h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <div>
+        <div style={styles.errorTitle}>Could not load statistics</div>
+        <div style={styles.errorMessage}>{error}</div>
+        {onRetry && (
+          <Button size="xs" variant="outline" color="red" onClick={onRetry}>
+            Try again
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function StatCard({ label, value, variant = 'total' }) {
   const isAvg = variant === 'avg';
   return (
-    <div
-      style={{
-        padding: '14px 20px',
-        minWidth: 120,
-        background: 'var(--surface)',
-        border: `1px ${isAvg ? 'dashed' : 'solid'} var(--ink)`,
-        boxShadow: '4px 4px 0 var(--ink)',
-      }}
-    >
-      <div className="eyebrow" style={{ marginBottom: 4, fontSize: 11 }}>{label}</div>
-      <div style={{
-        fontFamily: 'var(--font-display)',
-        fontSize: 26,
-        fontWeight: 400,
-        lineHeight: 1,
-        fontStyle: isAvg ? 'italic' : 'normal',
-        color: 'var(--ink)',
-      }}>
+    <div style={styles.card(isAvg)}>
+      <div className="eyebrow" style={styles.cardLabel}>{label}</div>
+      <div style={styles.cardValue(isAvg)}>
         {typeof value === 'number' ? value.toLocaleString() : value}
       </div>
     </div>
@@ -36,32 +39,14 @@ function StatCard({ label, value, variant = 'total' }) {
 function HBar({ label, value, max, rank }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 52px', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-      <Text
-        size="sm"
-        style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          color: rank <= 3 ? 'var(--ink)' : 'var(--ink-soft)',
-        }}
-        title={label}
-      >
+    <div style={styles.hbarRow}>
+      <Text size="sm" style={styles.hbarLabel(rank <= 3)} title={label}>
         {label}
       </Text>
-      <div style={{ background: 'var(--rule)', borderRadius: 2, height: 10, overflow: 'hidden' }}>
-        <div
-          style={{
-            width: `${pct}%`,
-            height: '100%',
-            background: rank === 1 ? 'var(--vermilion)' : 'var(--ink-soft)',
-            transition: 'width 0.3s ease',
-          }}
-        />
+      <div style={styles.hbarTrack}>
+        <div style={styles.hbarFill(pct, rank === 1)} />
       </div>
-      <Text size="xs" style={{ fontFamily: 'var(--font-mono)', textAlign: 'right', color: 'var(--ink-soft)' }}>
+      <Text size="xs" style={styles.hbarCount}>
         {value.toLocaleString()}
       </Text>
     </div>
@@ -71,14 +56,14 @@ function HBar({ label, value, max, rank }) {
 function VBar({ label, value, max }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 32 }}>
-      <Text size="xs" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink-soft)' }}>
+    <div style={styles.vbarCol}>
+      <Text size="xs" style={styles.vbarLabel}>
         {value > 999 ? `${(value / 1000).toFixed(1)}k` : value}
       </Text>
-      <div style={{ width: 20, height: 100, background: 'var(--rule)', borderRadius: 2, display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
-        <div style={{ width: '100%', height: `${pct}%`, background: 'var(--ink-soft)', transition: 'height 0.3s ease' }} />
+      <div style={styles.vbarTrack}>
+        <div style={styles.vbarFill(pct)} />
       </div>
-      <Text size="xs" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink-soft)' }}>
+      <Text size="xs" style={styles.vbarAxisLabel}>
         {label}
       </Text>
     </div>
@@ -92,6 +77,7 @@ export default function Statistics() {
   const [docsError, setDocsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [fetchKey, setFetchKey] = useState(0);
 
   useEffect(() => {
     searchDocuments({})
@@ -99,15 +85,13 @@ export default function Statistics() {
       .catch(() => setDocsError(true));
   }, []);
 
-  const [fetchKey, setFetchKey] = useState(0);
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
     fetchStatistics({ docId, freqLimit: 25 })
       .then((data) => { if (!cancelled) setStats(data); })
-      .catch((fetchError) => { if (!cancelled) setError(getErrorMessage(fetchError, 'Failed to load statistics')); })
+      .catch((fetchError) => { if (!cancelled) setError(getErrorMessage(fetchError, 'Something went wrong. Please try again.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [docId, fetchKey]);
@@ -119,14 +103,14 @@ export default function Statistics() {
 
   const { summary, top_words: topWords = [], length_distribution: lengthDist = [] } = stats ?? {};
   const maxFreq = topWords[0]?.frequency_count ?? 1;
-  const maxOcc  = Math.max(...lengthDist.map((item) => item.total_occurrences), 1);
+  const maxOcc = Math.max(...lengthDist.map((item) => item.total_occurrences), 1);
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
-        <h2 className="display" style={{ fontSize: 20, margin: 0 }}>Statistics</h2>
-        <div className="sheet" style={{ width: 180 }}>
-          <div className="filter-cell" style={{ borderRight: 'none' }}>
+      <div style={styles.header}>
+        <h2 className="display" style={styles.headerTitle}>Statistics</h2>
+        <div className="sheet" style={styles.scopeSheet}>
+          <div className="filter-cell" style={styles.scopeCell}>
             <Select
               label="Scope"
               variant="unstyled"
@@ -142,45 +126,41 @@ export default function Statistics() {
                 </svg>
               }
               rightSectionWidth={24}
-              styles={{
-                input: {
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 15,
-                  color: 'var(--ink)',
-                  paddingRight: 24,
-                  cursor: 'pointer',
-                  fontWeight: docId !== undefined ? 600 : 400,
-                },
-              }}
+              styles={{ input: styles.scopeInput(docId !== undefined) }}
             />
           </div>
         </div>
       </div>
 
-      {loading && <LoadingState label="Loading statistics…" />}
+      {loading && (
+        <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+          <div className="eyebrow">Loading statistics…</div>
+        </div>
+      )}
+
       {error && <ErrorBanner error={error} onRetry={() => setFetchKey((key) => key + 1)} />}
 
       {!loading && !error && summary && (
         <>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
+          <div style={styles.cardRow}>
             {docId === undefined && <StatCard label="Total documents" value={summary.document_count} />}
-            <StatCard label="Total words" value={summary.total_tokens} />
+            <StatCard label="Total words" value={summary.total_words} />
             <StatCard label="Total unique words" value={summary.unique_words} />
             <StatCard label="Total chars" value={summary.total_chars} />
             <StatCard label="Total sentences" value={summary.total_sentences} />
             <StatCard label="Total stanzas" value={summary.total_stanzas} />
           </div>
 
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
+          <div style={styles.cardRow}>
             <StatCard variant="avg" label="Avg word length (chars)" value={summary.avg_word_length} />
             <StatCard variant="avg" label="Avg words per sentence" value={summary.avg_sentence_length} />
             <StatCard variant="avg" label="Avg words per stanza" value={summary.avg_stanza_length} />
           </div>
 
           {topWords.length > 0 && (
-            <div className="sheet" style={{ padding: '20px 24px', marginBottom: 20 }}>
-              <div className="eyebrow" style={{ marginBottom: 14 }}>Top {topWords.length} words by frequency</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div className="sheet" style={styles.chartSheet}>
+              <div className="eyebrow" style={styles.chartEyebrow}>Top {topWords.length} words by frequency</div>
+              <div style={styles.hbarGrid}>
                 {topWords.map((word, index) => (
                   <HBar
                     key={word.word_text}
@@ -195,9 +175,9 @@ export default function Statistics() {
           )}
 
           {lengthDist.length > 0 && (
-            <div className="sheet" style={{ padding: '20px 24px' }}>
-              <div className="eyebrow" style={{ marginBottom: 14 }}>Word-length distribution (occurrences)</div>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', overflowX: 'auto', paddingBottom: 4 }}>
+            <div className="sheet" style={styles.chartSheetLast}>
+              <div className="eyebrow" style={styles.chartEyebrow}>Word-length distribution (occurrences)</div>
+              <div style={styles.vbarRow}>
                 {lengthDist.map((item) => (
                   <VBar
                     key={item.char_length}
@@ -207,7 +187,7 @@ export default function Statistics() {
                   />
                 ))}
               </div>
-              <Text size="xs" c="dimmed" mt={8} style={{ fontFamily: 'var(--font-mono)' }}>
+              <Text size="xs" c="dimmed" mt={8} style={styles.chartCaption}>
                 x-axis: character length · y-axis: total occurrences
               </Text>
             </div>

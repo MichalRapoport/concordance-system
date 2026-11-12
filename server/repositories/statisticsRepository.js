@@ -9,9 +9,9 @@ async function fetchCorpusSummary(client, docId) {
     ? client.query('SELECT count(*)::int AS cnt FROM documents WHERE id = $1', [docId])
     : client.query('SELECT count(*)::int AS cnt FROM documents');
 
-  const [tokensRow, pagesRow, sentencesRow, docCountRow] = await Promise.all([
+  const [tokensRow, stanzasRow, sentencesRow, docCountRow] = await Promise.all([
     client.query(
-      `SELECT count(occ.id)::bigint              AS total_tokens,
+      `SELECT count(occ.id)::bigint              AS total_words,
               count(DISTINCT occ.word_id)::int   AS unique_words,
               coalesce(sum(w.char_length), 0)::bigint AS total_chars
          FROM occurrences occ
@@ -20,8 +20,8 @@ async function fetchCorpusSummary(client, docId) {
       params
     ),
     client.query(
-      `SELECT coalesce(sum(max_page), 0)::int AS total_pages
-         FROM (SELECT max(dl.page_num) AS max_page
+      `SELECT coalesce(sum(distinct_stanzas), 0)::int AS total_stanzas
+         FROM (SELECT count(DISTINCT dl.stanza_num) AS distinct_stanzas
                  FROM document_lines dl ${whereDL}
                 GROUP BY dl.doc_id) sub`,
       params
@@ -36,22 +36,23 @@ async function fetchCorpusSummary(client, docId) {
     docCountQuery,
   ]);
 
-  const documentCount = docCountRow.rows[0].cnt;
-  const totalTokens    = parseInt(tokensRow.rows[0].total_tokens,    10);
-  const totalChars     = parseInt(tokensRow.rows[0].total_chars,     10);
+  const documentCount  = docCountRow.rows[0].cnt;
+  const totalWords     = parseInt(tokensRow.rows[0].total_words, 10);
+  const totalChars     = parseInt(tokensRow.rows[0].total_chars, 10);
   const totalSentences = parseInt(sentencesRow.rows[0].total_sentences, 10);
-  const { unique_words, total_pages } = { ...tokensRow.rows[0], ...pagesRow.rows[0] };
+  const { unique_words } = tokensRow.rows[0];
+  const { total_stanzas } = stanzasRow.rows[0];
 
   return {
-    document_count: documentCount,
-    total_tokens:    totalTokens,
+    document_count:      documentCount,
+    total_words:         totalWords,
     unique_words,
-    total_chars:     totalChars,
-    total_pages,
-    total_sentences: totalSentences,
-    avg_word_length:     totalTokens    > 0 ? +(totalChars    / totalTokens).toFixed(2)    : 0,
-    avg_sentence_length: totalSentences > 0 ? +(totalTokens   / totalSentences).toFixed(2) : 0,
-    avg_page_length:     total_pages    > 0 ? +(totalTokens   / total_pages).toFixed(2)    : 0,
+    total_chars:         totalChars,
+    total_stanzas,
+    total_sentences:     totalSentences,
+    avg_word_length:     totalWords     > 0 ? +(totalChars     / totalWords).toFixed(2)     : 0,
+    avg_sentence_length: totalSentences > 0 ? +(totalWords     / totalSentences).toFixed(2) : 0,
+    avg_stanza_length:   total_stanzas  > 0 ? +(totalWords     / total_stanzas).toFixed(2)  : 0,
   };
 }
 

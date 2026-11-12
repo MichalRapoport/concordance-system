@@ -11,8 +11,8 @@ async function getStatistics(req, res) {
   try {
     const docId = optionalPositiveInt(req.query.doc_id, 'doc_id');
     let freqLimit = 25;
-    if (req.query.freq_limit !== undefined) {
-      freqLimit = optionalPositiveInt(req.query.freq_limit, 'freq_limit');
+    if (req.query.freqLimit !== undefined) {
+      freqLimit = optionalPositiveInt(req.query.freqLimit, 'freqLimit');
       if (freqLimit > FREQ_LIMIT_MAX) {
         return res.status(400).json({ ok: false, error: `freq_limit must be at most ${FREQ_LIMIT_MAX}` });
       }

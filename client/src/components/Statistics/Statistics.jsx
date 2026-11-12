@@ -171,7 +171,7 @@ export default function Statistics() {
 
           {lengthDist.length > 0 && (
             <div className="sheet" style={styles.chartSheetLast}>
-              <div className="eyebrow" style={styles.chartEyebrow}>How often words of each length appear</div>
+              <div className="eyebrow" style={styles.chartEyebrow}>Word length frequency</div>
               <div style={styles.vbarChartArea}>
                 <div style={styles.vbarAxisLabels}>
                   <span style={styles.vbarAxisTitle}>Occurrences</span>

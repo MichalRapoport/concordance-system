@@ -5,7 +5,7 @@ const { ValidationError, NotFoundError } = require('#utils/errors');
 const { logger } = require('#utils/logger');
 const statisticsService = require('#services/statisticsService');
 
-const MAX_TOP_WORDS = 100;
+const TOP_WORDS_LIMIT = 100;
 
 async function getStatistics(req, res) {
   try {
@@ -13,8 +13,8 @@ async function getStatistics(req, res) {
     let freqLimit = 25;
     if (req.query.freqLimit !== undefined) {
       freqLimit = optionalPositiveInt(req.query.freqLimit, 'freqLimit');
-      if (freqLimit > MAX_TOP_WORDS) {
-        return res.status(400).json({ ok: false, error: `freqLimit must be at most ${MAX_TOP_WORDS}` });
+      if (freqLimit > TOP_WORDS_LIMIT) {
+        return res.status(400).json({ ok: false, error: `freqLimit must be at most ${TOP_WORDS_LIMIT}` });
       }
     }
     const stats = await statisticsService.getStatistics({ docId, freqLimit });

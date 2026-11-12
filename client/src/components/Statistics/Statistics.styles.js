@@ -115,13 +115,27 @@ export const styles = {
     color: 'var(--ink-soft)',
   },
 
+  vbarChartArea: {
+    display: 'flex',
+    gap: 10,
+    alignItems: 'stretch',
+  },
+
+  vbarAxisLabels: {
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingBottom: 2,
+  },
+
   vbarAxisTitle: {
     fontFamily: 'var(--font-mono)',
     fontSize: 10,
     color: 'var(--ink-soft)',
     letterSpacing: '0.07em',
     textTransform: 'uppercase',
-    marginBottom: 6,
+    whiteSpace: 'nowrap',
   },
 
   vbarRow: {

@@ -195,4 +195,52 @@ export const styles = {
     color: 'var(--ink)',
     marginBottom: 10,
   },
+
+  loadingState: {
+    textAlign: 'center',
+    padding: '40px 16px',
+  },
+
+  scopeChevron: {
+    color: 'var(--ink)',
+    flexShrink: 0,
+  },
+};
+
+export const mantine = {
+  retryButton: {
+    size: 'xs',
+    variant: 'outline',
+    color: 'red',
+  },
+
+  scopeSelect: {
+    variant: 'unstyled',
+    rightSectionWidth: 24,
+    clearable: false,
+    label: 'Scope',
+    placeholder: 'All documents',
+  },
+
+  hbarWordText: {
+    size: 'sm',
+  },
+
+  hbarCount: {
+    size: 'xs',
+  },
+
+  vbarValue: {
+    size: 'xs',
+  },
+
+  vbarAxisLabel: {
+    size: 'xs',
+  },
+
+  chartCaption: {
+    size: 'xs',
+    c: 'dimmed',
+    mt: 8,
+  },
 };

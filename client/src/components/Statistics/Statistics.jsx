@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Select, Text } from '@mantine/core';
 import { fetchStatistics } from '@/api/statistics';
 import { searchDocuments, getErrorMessage } from '@/api/documents';
-import { styles } from './Statistics.styles';
+import { styles, mantine } from './Statistics.styles';
 
 function ErrorBanner({ error, onRetry }) {
   return (
@@ -15,7 +15,7 @@ function ErrorBanner({ error, onRetry }) {
         <div style={styles.errorTitle}>Could not load statistics</div>
         <div style={styles.errorMessage}>{error}</div>
         {onRetry && (
-          <Button size="xs" variant="outline" color="red" onClick={onRetry}>
+          <Button {...mantine.retryButton} onClick={onRetry}>
             Try again
           </Button>
         )}
@@ -40,13 +40,13 @@ function HBar({ label, value, max, rank }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
     <div style={styles.hbarRow}>
-      <Text size="sm" style={styles.hbarLabel(rank <= 3)} title={label}>
+      <Text {...mantine.hbarWordText} style={styles.hbarLabel(rank <= 3)} title={label}>
         {label}
       </Text>
       <div style={styles.hbarTrack}>
         <div style={styles.hbarFill(pct, rank === 1)} />
       </div>
-      <Text size="xs" style={styles.hbarCount}>
+      <Text {...mantine.hbarCount} style={styles.hbarCount}>
         {value.toLocaleString()}
       </Text>
     </div>
@@ -57,13 +57,13 @@ function VBar({ label, value, max }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
     <div style={styles.vbarCol}>
-      <Text size="xs" style={styles.vbarLabel}>
+      <Text {...mantine.vbarValue} style={styles.vbarLabel}>
         {value > 999 ? `${(value / 1000).toFixed(1)}k` : value}
       </Text>
       <div style={styles.vbarTrack}>
         <div style={styles.vbarFill(pct)} />
       </div>
-      <Text size="xs" style={styles.vbarAxisLabel}>
+      <Text {...mantine.vbarAxisLabel} style={styles.vbarAxisLabel}>
         {label}
       </Text>
     </div>
@@ -112,20 +112,16 @@ export default function Statistics() {
         <div className="sheet" style={styles.scopeSheet}>
           <div className="filter-cell" style={styles.scopeCell}>
             <Select
-              label="Scope"
-              variant="unstyled"
-              placeholder="All documents"
+              {...mantine.scopeSelect}
               data={docOptions}
               value={docId !== undefined ? String(docId) : ''}
               onChange={(value) => setDocId(value ? Number(value) : undefined)}
-              clearable={false}
               error={docsError ? 'Could not load document list' : undefined}
               rightSection={
-                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--ink)', flexShrink: 0 }}>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style={styles.scopeChevron}>
                   <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               }
-              rightSectionWidth={24}
               styles={{ input: styles.scopeInput(docId !== undefined) }}
             />
           </div>
@@ -133,7 +129,7 @@ export default function Statistics() {
       </div>
 
       {loading && (
-        <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+        <div style={styles.loadingState}>
           <div className="eyebrow">Loading statistics…</div>
         </div>
       )}
@@ -187,7 +183,7 @@ export default function Statistics() {
                   />
                 ))}
               </div>
-              <Text size="xs" c="dimmed" mt={8} style={styles.chartCaption}>
+              <Text {...mantine.chartCaption} style={styles.chartCaption}>
                 x-axis: character length · y-axis: total occurrences
               </Text>
             </div>

@@ -15,17 +15,17 @@ function StatCard({ label, value, variant = 'total' }) {
         minWidth: 120,
         background: 'var(--surface)',
         border: `1px ${isAvg ? 'dashed' : 'solid'} var(--ink)`,
-        boxShadow: isAvg ? 'none' : '4px 4px 0 var(--ink)',
+        boxShadow: '4px 4px 0 var(--ink)',
       }}
     >
-      <div className="eyebrow" style={{ marginBottom: 4, fontSize: 11, color: isAvg ? 'var(--ink-soft)' : undefined }}>{label}</div>
+      <div className="eyebrow" style={{ marginBottom: 4, fontSize: 11 }}>{label}</div>
       <div style={{
         fontFamily: 'var(--font-display)',
-        fontSize: isAvg ? 22 : 26,
+        fontSize: 26,
         fontWeight: 400,
         lineHeight: 1,
         fontStyle: isAvg ? 'italic' : 'normal',
-        color: isAvg ? 'var(--ink-soft)' : 'var(--ink)',
+        color: 'var(--ink)',
       }}>
         {typeof value === 'number' ? value.toLocaleString() : value}
       </div>
@@ -125,7 +125,7 @@ export default function Statistics() {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <h2 className="display" style={{ fontSize: 20, margin: 0 }}>Statistics</h2>
-        <div className="sheet" style={{ minWidth: 220 }}>
+        <div className="sheet" style={{ width: 180 }}>
           <div className="filter-cell" style={{ borderRight: 'none' }}>
             <Select
               label="Scope"
@@ -137,15 +137,23 @@ export default function Statistics() {
               clearable={false}
               error={docsError ? 'Could not load document list' : undefined}
               rightSection={
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--ink-soft)', flexShrink: 0 }}>
-                  <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--ink)', flexShrink: 0 }}>
+                  <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               }
-              rightSectionWidth={28}
+              rightSectionWidth={24}
               styles={{
-                input: { paddingRight: 28, cursor: 'pointer', fontWeight: docId !== undefined ? 600 : undefined },
+                input: {
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 15,
+                  color: 'var(--ink)',
+                  paddingRight: 24,
+                  cursor: 'pointer',
+                  fontWeight: docId !== undefined ? 600 : 400,
+                },
               }}
-            /></div>
+            />
+          </div>
         </div>
       </div>
 

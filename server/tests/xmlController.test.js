@@ -7,7 +7,7 @@ const { getConnection, closePool } = require('#config/db');
 const { loadDocument } = require('#services/documentService');
 const { createGroup, addWordToGroup } = require('#repositories/groupRepository');
 const { exportDatabase, importDatabase } = require('#services/xmlService');
-const { escapeXml, buildBackupXml, parseBackupXml } = require('#utils/xmlBuilder');
+const { BACKUP_TABLES, escapeXml, buildBackupXml, parseBackupXml } = require('#utils/xmlBuilder');
 const { ValidationError } = require('#utils/errors');
 const { PG_ERRORS } = require('#utils/constants');
 
@@ -73,6 +73,26 @@ function testFormat() {
     rejectsWithValidationError(xml.replace('  <words/>', '  <words/>\n  <words/>')),
     'rejects a backup with a repeated table section'
   );
+}
+
+// A column added to schema.sql but not to BACKUP_TABLES would silently be
+// left out of every backup.
+async function testTablesMatchSchema(client) {
+  console.log('Backup tables match the schema');
+  for (const { table, columns, hasIdentity } of BACKUP_TABLES) {
+    const { rows } = await client.query(
+      `SELECT column_name, is_identity
+         FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = $1 AND is_generated = 'NEVER'`,
+      [table]
+    );
+    const schemaColumns = rows.map((row) => row.column_name).sort();
+    check(
+      JSON.stringify(schemaColumns) === JSON.stringify([...columns].sort()),
+      `${table}: the backup lists every stored column`
+    );
+    check(rows.some((row) => row.is_identity === 'YES') === hasIdentity, `${table}: hasIdentity is right`);
+  }
 }
 
 async function testRoundTrip(client) {
@@ -180,6 +200,7 @@ async function run() {
   const client = await getConnection();
   await client.query('BEGIN');
   try {
+    await testTablesMatchSchema(client);
     const seeded = await testRoundTrip(client);
     await testBadBackupRollsBack(client, seeded);
   } finally {

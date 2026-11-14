@@ -57,29 +57,25 @@ function ExportPanel() {
 }
 
 function ImportPanel({ onImported }) {
-  const [file, setFile] = useState(null); // { name, content }
+  const [file, setFile] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
   const [counts, setCounts] = useState(null);
   const [error, setError] = useState(null);
 
-  async function chooseFile(selected) {
+  function chooseFile(selected) {
     if (!selected) return;
+    setFile(selected);
     setError(null);
     setCounts(null);
-    try {
-      setFile({ name: selected.name, content: await selected.text() });
-    } catch {
-      setError('Could not read the file.');
-    }
   }
 
   async function handleImport() {
     setIsImporting(true);
     setError(null);
     try {
-      setCounts(await importBackup(file.content));
+      setCounts(await importBackup(await file.text()));
       setFile(null);
-      onImported?.();
+      onImported();
     } catch (importError) {
       setError(getErrorMessage(importError, 'Failed to import the backup.'));
     } finally {
@@ -142,7 +138,7 @@ function ImportPanel({ onImported }) {
           <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="md" mt="sm">
             {RESTORED_STATS.map(({ key, label }) => (
               <div key={key} className="stat">
-                <div className="stat-value">{(counts[key] ?? 0).toLocaleString()}</div>
+                <div className="stat-value">{counts[key].toLocaleString()}</div>
                 <div className="eyebrow">{label}</div>
               </div>
             ))}

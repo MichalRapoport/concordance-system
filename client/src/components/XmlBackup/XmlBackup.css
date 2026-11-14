@@ -1,0 +1,52 @@
+/* Back up the database to XML, or rebuild it from a backup. */
+
+.xb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+
+.xb-panel {
+  padding: 24px;
+}
+
+.xb-title {
+  margin: 6px 0 4px;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.xb-text {
+  margin: 0 0 20px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.xb-file {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.xb-file-name {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.xb-result {
+  margin-top: 20px;
+  animation: rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (max-width: 760px) {
+  .xb-grid {
+    grid-template-columns: 1fr;
+  }
+  .xb-panel {
+    padding: 20px 16px;
+  }
+}

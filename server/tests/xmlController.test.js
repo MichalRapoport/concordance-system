@@ -65,6 +65,14 @@ function testFormat() {
   check(rejectsWithValidationError('<concordance version="1"><words>'), 'rejects malformed XML');
   check(rejectsWithValidationError('<library version="1"/>'), 'rejects a wrong root element');
   check(rejectsWithValidationError('<concordance version="2"/>'), 'rejects an unsupported version');
+  check(
+    rejectsWithValidationError(xml.replace('  <word_groups>', '').replace('  </word_groups>', '')),
+    'rejects a backup with a missing table section'
+  );
+  check(
+    rejectsWithValidationError(xml.replace('  <words/>', '  <words/>\n  <words/>')),
+    'rejects a backup with a repeated table section'
+  );
 }
 
 async function testRoundTrip(client) {
@@ -92,7 +100,6 @@ async function testRoundTrip(client) {
        JOIN words w ON w.word_text = v.word_text`,
     [expression.id]
   );
-
   const firstExport = await exportDatabase(client);
   check(firstExport.includes(`file_name="${tag}.txt"`), 'export contains the seeded document');
   check(firstExport.includes(escapeXml(TRICKY)), 'export contains the escaped metadata');

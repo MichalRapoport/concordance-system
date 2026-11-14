@@ -171,6 +171,14 @@ function parseBackupXml(xmlText) {
   const tables = {};
   for (const { table, rowTag, columns } of BACKUP_TABLES) {
     const section = root[table];
+    // A missing section would silently empty that table; a repeated one parses
+    // as an array and would lose every row of it.
+    if (section === undefined) {
+      throw new ValidationError(`not a complete backup: the <${table}> section is missing`);
+    }
+    if (Array.isArray(section)) {
+      throw new ValidationError(`not a valid backup: the <${table}> section appears more than once`);
+    }
     const rows = (section && typeof section === 'object' && section[rowTag]) || [];
     // A row element with no attributes at all parses as "".
     tables[table] = rows.map((row) => columns.map((column) => row?.[column] ?? null));

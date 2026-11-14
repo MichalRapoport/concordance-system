@@ -66,6 +66,21 @@ function testFormat() {
   check(rejectsWithValidationError('<library version="1"/>'), 'rejects a wrong root element');
   check(rejectsWithValidationError('<concordance version="2"/>'), 'rejects an unsupported version');
   check(
+    rejectsWithValidationError(
+      `<!DOCTYPE c [<!ENTITY x SYSTEM "file:///etc/passwd">]>${xml.replace('<?xml version="1.0" encoding="UTF-8"?>', '')}`
+    ),
+    'rejects external entities (XXE)'
+  );
+  check(
+    rejectsWithValidationError(xml.replace('<group id=', '<group __proto__="x" id=')),
+    'rejects __proto__ attributes (prototype pollution)'
+  );
+  const injected = `x'); DROP TABLE words;--`;
+  check(
+    parseBackupXml(xml.replace(/group_name="[^"]*"/, `group_name="${escapeXml(injected)}"`)).word_groups[0][1] === injected,
+    'SQL in a value is kept as plain data'
+  );
+  check(
     rejectsWithValidationError(xml.replace('  <word_groups>', '').replace('  </word_groups>', '')),
     'rejects a backup with a missing table section'
   );

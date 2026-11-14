@@ -157,7 +157,15 @@ function parseBackupXml(xmlText) {
     throw new ValidationError(`not a valid XML file (line ${line}: ${msg})`);
   }
 
-  const root = parser.parse(xmlText)[ROOT_TAG];
+  // The parser itself refuses external entities (XXE) and names such as
+  // __proto__; report those as a bad file, not a server error.
+  let parsed;
+  try {
+    parsed = parser.parse(xmlText);
+  } catch (err) {
+    throw new ValidationError(`not a valid backup: ${err.message}`);
+  }
+  const root = parsed[ROOT_TAG];
   if (!root || typeof root !== 'object') {
     throw new ValidationError(`not a concordance backup: the root element must be <${ROOT_TAG}>`);
   }

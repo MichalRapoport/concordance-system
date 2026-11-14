@@ -6,6 +6,7 @@ import SearchResults from './components/SearchResults';
 import WordIndex from './components/WordIndex';
 import GroupManager from './components/WordGroups/GroupManager';
 import Statistics from './components/Statistics/Statistics';
+import XmlBackup from './components/XmlBackup/XmlBackup';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
@@ -16,6 +17,7 @@ const SECTIONS = [
   { id: 'wordindex',  numeral: 'III', label: 'Word list & index' },
   { id: 'wordgroups',  numeral: 'IV', label: 'Word groups' },
   { id: 'statistics',  numeral: 'V',  label: 'Statistics' },
+  { id: 'backup',      numeral: 'VI', label: 'Backup' },
 ];
 
 function Masthead() {
@@ -103,6 +105,10 @@ export default function App() {
 
         {section === 'statistics' && (
           <Statistics />
+        )}
+
+        {section === 'backup' && (
+          <XmlBackup onImported={() => setReloadKey((key) => key + 1)} />
         )}
       </main>
     </Container>

@@ -18,12 +18,13 @@
     "dev": "node --watch server.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
-    "test": "node tests/textTokenizer.test.js && node tests/schema.test.js && node tests/documentController.test.js && node tests/searchController.test.js && node tests/wordController.test.js && node tests/kwicController.test.js && node tests/groupController.test.js && node tests/positionController.test.js && node tests/phraseController.test.js"
+    "test": "node tests/textTokenizer.test.js && node tests/schema.test.js && node tests/documentController.test.js && node tests/searchController.test.js && node tests/wordController.test.js && node tests/kwicController.test.js && node tests/groupController.test.js && node tests/positionController.test.js && node tests/phraseController.test.js && node tests/xmlController.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "fast-xml-parser": "^5.12.1",
     "pg": "^8.23.1"
   }
 }

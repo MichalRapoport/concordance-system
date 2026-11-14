@@ -1,26 +1,6 @@
 'use strict';
 
-function buildBulkInsert(table, columns, rows, conflictClause = '') {
-  const values = [];
-  const rowPlaceholders = rows.map((row) => {
-    const columnPlaceholders = row.map((value) => {
-      values.push(value);
-      return `$${values.length}`;
-    });
-    return `(${columnPlaceholders.join(',')})`;
-  });
-  const text =
-    `INSERT INTO ${table} (${columns.join(',')}) VALUES ${rowPlaceholders.join(',')} ${conflictClause}`.trim();
-  return { text, values };
-}
-
-async function bulkInsert(client, table, columns, rows, { batchSize = 1000, conflictClause = '' } = {}) {
-  for (let offset = 0; offset < rows.length; offset += batchSize) {
-    const batch = rows.slice(offset, offset + batchSize);
-    const { text, values } = buildBulkInsert(table, columns, batch, conflictClause);
-    await client.query(text, values);
-  }
-}
+const { bulkInsert } = require('#repositories/bulkInsert');
 
 async function insertDocument(client, { fileName, filePath, title, author, composer, performer, album, publicationYear, genre, source }) {
   const columns = ['file_name', 'file_path', 'title', 'author', 'composer', 'performer', 'album', 'publication_year', 'genre', 'source'];

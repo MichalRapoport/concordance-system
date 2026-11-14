@@ -6,7 +6,8 @@ import { useRequest } from '../../hooks/useRequest';
 import { pluralize } from '../../utils/format';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
-import { countOccurrences, defaultFileName, downloadText, formatSubIndex, toFileName } from './subIndexFile';
+import { downloadText } from '../../utils/download';
+import { countOccurrences, defaultFileName, formatSubIndex, toFileName } from './subIndexFile';
 import './SubIndexExport.css';
 
 const GLYPH = <span className="empty-glyph">↧</span>;

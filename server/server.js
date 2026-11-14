@@ -8,7 +8,8 @@ const { initPool, query, closePool } = require('#config/db');
 const { logger } = require('#utils/logger');
 
 const app = express();
-app.use(cors());
+// Only our client may call the API, so other websites can't read or replace the database.
+app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
@@ -32,6 +33,7 @@ app.use('/api/groups', require('#routes/groups'));
 app.use('/api/position', require('#routes/position'));
 app.use('/api/phrases', require('#routes/phrases'));
 app.use('/api/statistics', require('#routes/statistics'));
+app.use('/api/xml', require('#routes/xml'));
 
 const PORT = process.env.PORT || 3001;
 

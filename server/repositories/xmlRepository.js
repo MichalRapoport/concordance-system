@@ -3,7 +3,10 @@
 // Table and column names come from BACKUP_TABLES (utils/xmlBuilder.js), never
 // from the request, so they are safe to put into the SQL text.
 
-const { bulkInsert } = require('#repositories/documentRepository');
+const { bulkInsert } = require('#repositories/bulkInsert');
+
+// PostgreSQL allows at most 65535 bind parameters in one statement.
+const MAX_PARAMETERS = 65535;
 
 async function fetchTable(client, { table, columns, orderBy }) {
   const result = await client.query(
@@ -12,12 +15,20 @@ async function fetchTable(client, { table, columns, orderBy }) {
   return result.rows;
 }
 
+// Identity sequences are moved by resetIdentity after the rows are restored.
 async function truncateTables(client, tables) {
-  await client.query(`TRUNCATE ${tables.join(', ')} RESTART IDENTITY CASCADE`);
+  await client.query(`TRUNCATE ${tables.join(', ')} CASCADE`);
 }
 
+// Inserts as many rows per statement as the parameter limit allows. Row
+// triggers fire at the end of their statement, so trg_sync_expression_text
+// sees every word of an expression at once and rebuilds its full text, never
+// a half-built one that could clash with another expression's (UNIQUE).
 async function insertRows(client, { table, columns, hasIdentity }, rows) {
-  await bulkInsert(client, table, columns, rows, { overridingSystemValue: hasIdentity });
+  await bulkInsert(client, table, columns, rows, {
+    batchSize: Math.floor(MAX_PARAMETERS / columns.length),
+    overridingSystemValue: hasIdentity,
+  });
 }
 
 // Moves the table's identity sequence past the largest imported id, so the
@@ -29,14 +40,4 @@ async function resetIdentity(client, table) {
   );
 }
 
-// The trigger rebuilds expression_text after each expression_words row.
-// While a restore is inserting, an expression can be half built, and its
-// partial text could clash with another expression's (UNIQUE). The backup
-// already holds the final text, so the trigger is paused for the restore.
-async function setExpressionTextSync(client, enabled) {
-  await client.query(
-    `ALTER TABLE expression_words ${enabled ? 'ENABLE' : 'DISABLE'} TRIGGER trg_sync_expression_text`
-  );
-}
-
-module.exports = { fetchTable, truncateTables, insertRows, resetIdentity, setExpressionTextSync };
+module.exports = { fetchTable, truncateTables, insertRows, resetIdentity };

@@ -30,7 +30,6 @@ async function importDatabase(xmlText, injectedClient = null) {
 
   return withTransaction(async (client) => {
     await repo.truncateTables(client, BACKUP_TABLES.map(({ table }) => table));
-    await repo.setExpressionTextSync(client, false);
 
     const counts = {};
     for (const tableDef of BACKUP_TABLES) {
@@ -39,8 +38,6 @@ async function importDatabase(xmlText, injectedClient = null) {
       if (tableDef.hasIdentity) await repo.resetIdentity(client, tableDef.table);
       counts[tableDef.table] = rows.length;
     }
-
-    await repo.setExpressionTextSync(client, true);
     return counts;
   }, injectedClient);
 }

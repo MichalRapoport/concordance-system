@@ -100,6 +100,18 @@ async function testRoundTrip(client) {
        JOIN words w ON w.word_text = v.word_text`,
     [expression.id]
   );
+  // Its words are the start of the first one's: restoring must never leave
+  // "hello world" half built as "hello", which would clash (UNIQUE).
+  const { rows: [prefixExpression] } = await client.query(
+    'INSERT INTO expressions (expression_text) VALUES ($1) RETURNING id',
+    [`hello ${tag}`]
+  );
+  await client.query(
+    `INSERT INTO expression_words (expression_id, position, word_id)
+     SELECT $1, 1, id FROM words WHERE word_text = 'hello'`,
+    [prefixExpression.id]
+  );
+
   const firstExport = await exportDatabase(client);
   check(firstExport.includes(`file_name="${tag}.txt"`), 'export contains the seeded document');
   check(firstExport.includes(escapeXml(TRICKY)), 'export contains the escaped metadata');
@@ -130,6 +142,7 @@ async function testRoundTrip(client) {
     [expression.id]
   );
   check(restoredExpression?.expression_text === 'hello world', 'expression text matches its words');
+  check(counts.expressions >= 2, 'expressions that share leading words both restore');
 
   const { rows: [{ max_id: maxGroupId }] } = await client.query('SELECT max(id) AS max_id FROM word_groups');
   const newGroup = await createGroup(client, { groupName: `after_import_${tag}` });

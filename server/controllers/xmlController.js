@@ -8,7 +8,7 @@ const xmlService = require('#services/xmlService');
 // (integrity violation, e.g. an occurrence of a missing word) mean the backup
 // itself is wrong, not the server.
 function isBadBackupData(err) {
-  return typeof err.code === 'string' && /^2[23]/.test(err.code);
+  return /^2[23]/.test(err.code);
 }
 
 async function exportXml(req, res) {

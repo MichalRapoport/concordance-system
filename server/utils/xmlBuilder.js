@@ -105,14 +105,13 @@ function escapeXml(value) {
   return String(value).replace(/[&<>"'\n\r\t]/g, (char) => ESCAPES[char]);
 }
 
-function formatValue(value) {
-  return value instanceof Date ? value.toISOString() : String(value);
-}
-
 function toAttributes(columns, row) {
   return columns
     .filter((column) => row[column] !== null && row[column] !== undefined)
-    .map((column) => ` ${column}="${escapeXml(formatValue(row[column]))}"`)
+    .map((column) => {
+      const value = row[column];
+      return ` ${column}="${escapeXml(value instanceof Date ? value.toISOString() : value)}"`;
+    })
     .join('');
 }
 

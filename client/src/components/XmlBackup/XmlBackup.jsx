@@ -104,7 +104,7 @@ function ImportPanel({ onImported }) {
       {file && (
         <>
           <Group gap="sm" wrap="nowrap" className="xb-file">
-            <FileCode size={22} strokeWidth={1.5} color="var(--vermilion)" />
+            <FileCode size={22} strokeWidth={1.5} color="var(--accent)" />
             <div className="xb-file-name">{file.name}</div>
           </Group>
           <Alert
@@ -132,7 +132,7 @@ function ImportPanel({ onImported }) {
 
       {counts && (
         <div className="xb-result">
-          <div className="eyebrow" style={{ color: 'var(--vermilion)' }}>
+          <div className="eyebrow" style={{ color: 'var(--accent)' }}>
             Database restored
           </div>
           <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="md" mt="sm">

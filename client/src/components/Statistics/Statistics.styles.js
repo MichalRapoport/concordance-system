@@ -8,11 +8,6 @@ export const styles = {
     gap: 12,
   },
 
-  headerTitle: {
-    fontSize: 20,
-    margin: 0,
-  },
-
   scopeSheet: {
     width: 180,
   },
@@ -41,8 +36,9 @@ export const styles = {
     padding: '14px 20px',
     minWidth: 120,
     background: 'var(--surface)',
-    border: `1px ${isAvg ? 'dashed' : 'solid'} var(--ink)`,
-    boxShadow: 'var(--hard-shadow)',
+    border: `1px ${isAvg ? 'dashed' : 'solid'} var(--rule)`,
+    borderRadius: 'var(--radius)',
+    boxShadow: 'var(--shadow)',
   }),
 
   cardLabel: {
@@ -105,7 +101,7 @@ export const styles = {
   hbarFill: (pct, isFirst) => ({
     width: `${pct}%`,
     height: '100%',
-    background: isFirst ? 'var(--vermilion)' : 'var(--ink-soft)',
+    background: isFirst ? 'var(--accent)' : 'var(--ink-soft)',
     transition: 'width 0.3s ease',
   }),
 
@@ -188,14 +184,14 @@ export const styles = {
     alignItems: 'flex-start',
     gap: 12,
     padding: '14px 18px',
-    background: 'var(--vermilion-wash)',
-    border: '1px solid var(--vermilion)',
+    background: 'var(--accent-wash)',
+    border: '1px solid var(--accent)',
     marginBottom: 20,
   },
 
   errorIcon: {
     flexShrink: 0,
-    color: 'var(--vermilion)',
+    color: 'var(--accent)',
     marginTop: 2,
   },
 
@@ -205,7 +201,7 @@ export const styles = {
     fontWeight: 600,
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
-    color: 'var(--vermilion)',
+    color: 'var(--accent)',
     marginBottom: 4,
   },
 

@@ -122,14 +122,14 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
                   style={{ cursor: 'pointer' }}
                   onClick={() => onSelectWord(w.word_text)}
                 >
-                  <Table.Td style={{ color: 'var(--vermilion)', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
+                  <Table.Td style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
                     {w.word_text}
                   </Table.Td>
                   <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>
                     {w.char_length}
                   </Table.Td>
                   <Table.Td ta="right">
-                    <Badge variant="outline" color="dark" size="sm" style={{ fontFamily: 'var(--font-mono)' }}>
+                    <Badge variant="light" color="gray" size="sm" style={{ fontFamily: 'var(--font-mono)' }}>
                       {w.frequency_count}
                     </Badge>
                   </Table.Td>

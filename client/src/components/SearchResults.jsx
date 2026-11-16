@@ -126,7 +126,7 @@ export default function SearchResults({
     return (
       <Alert
         mt="xl"
-        color="vermilion"
+        color="brand"
         variant="outline"
         title="The search could not be run"
         icon={<AlertCircle size={18} />}

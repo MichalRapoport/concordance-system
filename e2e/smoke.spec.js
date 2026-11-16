@@ -10,7 +10,8 @@ const fs = require('fs');
 const { test, expect } = require('@playwright/test');
 
 const API = 'http://localhost:3001/api';
-const LYRICS = path.join(__dirname, 'fixtures', 'smoke-lyrics.txt');
+const LYRICS_FILE = 'smoke-lyrics.txt';
+const LYRICS = path.join(__dirname, 'fixtures', LYRICS_FILE);
 const WORD = 'zorblaxquint';
 
 const runTag = Date.now().toString(36);
@@ -29,16 +30,21 @@ async function openSection(page, label) {
 
 test.describe.configure({ mode: 'serial' });
 
-test.afterAll(async ({ request }) => {
+// Removes this test's texts and groups, including ones a failed earlier run
+// left behind, which would otherwise change the counts the test checks.
+async function removeTestData(request) {
   const groups = (await (await request.get(`${API}/groups`)).json()).groups ?? [];
-  for (const group of groups.filter((g) => g.group_name === GROUP)) {
+  for (const group of groups.filter((g) => g.group_name.startsWith('smoke-'))) {
     await request.delete(`${API}/groups/${group.id}`);
   }
   const docs = (await (await request.get(`${API}/documents/search`)).json()).documents ?? [];
-  for (const doc of docs.filter((d) => d.title === TITLE)) {
+  for (const doc of docs.filter((d) => d.file_name === LYRICS_FILE)) {
     await request.delete(`${API}/documents/${doc.id}`);
   }
-});
+}
+
+test.beforeAll(async ({ request }) => removeTestData(request));
+test.afterAll(async ({ request }) => removeTestData(request));
 
 test('every section opens from the sidebar', async ({ page }) => {
   const pageErrors = [];
@@ -69,7 +75,11 @@ test('load -> index -> KWIC -> group -> export XML -> re-import', async ({ page 
   // 1. Load lyrics.
   await openSection(page, 'Add text');
   await page.locator('input[type="file"]').setInputFiles(LYRICS);
-  await page.getByLabel('Title').fill(TITLE);
+  // Reading the file fills Title from its name; wait for that before replacing it.
+  const titleInput = page.getByLabel('Title');
+  await expect(titleInput).not.toHaveValue('');
+  await titleInput.fill(TITLE);
+  await expect(titleInput).toHaveValue(TITLE);
   await page.getByRole('button', { name: 'Enter into the index' }).click();
   await expect(page.getByText('Every word is now searchable.')).toBeVisible();
 

@@ -39,7 +39,7 @@
 }
 
 .ps-doc-chip:hover {
-  background: var(--vermilion-wash);
+  background: var(--accent-wash);
 }
 
 .ps-doc-count {
@@ -85,11 +85,11 @@
 }
 
 .ps-row[aria-expanded='true'] {
-  background: var(--vermilion-wash);
+  background: var(--accent-wash);
 }
 
 .ps-row:focus-visible {
-  outline: 2px solid var(--vermilion);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -134,7 +134,7 @@
 
 .ps-hit {
   font-weight: 600;
-  color: var(--vermilion);
+  color: var(--accent);
   text-transform: uppercase;
 }
 

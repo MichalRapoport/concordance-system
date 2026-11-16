@@ -3,6 +3,8 @@ import { AppShell } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import Navbar from './components/Layout/Navbar';
 import Sidebar from './components/Layout/Sidebar';
+import PageHeader from './components/Layout/PageHeader';
+import SummaryCards from './components/SummaryCards';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
@@ -51,8 +53,11 @@ export default function App() {
 
       <AppShell.Main className={fillsViewport ? 'fill-viewport' : undefined}>
         <div key={section} className={`app-content${fillsViewport ? ' fill-column' : ''}`}>
+          <PageHeader section={section} />
+
           {section === 'search' && (
             <>
+              <SummaryCards facets={facets} reloadKey={reloadKey} />
               <SearchFilters filters={filters} facets={facets} onChange={setFilters} />
               <SearchResults
                 {...search}

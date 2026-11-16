@@ -85,7 +85,7 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
                   {word.word_text}
                 </Text>
                 {isAdded ? (
-                  <Check size={14} color="var(--vermilion)" />
+                  <Check size={14} color="var(--accent)" />
                 ) : (
                   <Plus size={13} color="var(--ink-soft)" />
                 )}

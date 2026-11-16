@@ -109,7 +109,7 @@ export default function Statistics() {
   return (
     <div>
       <div style={styles.header}>
-        <h2 className="display" style={styles.headerTitle}>Statistics</h2>
+        <span className="eyebrow">Word counts, top words and word lengths</span>
         <div className="sheet" style={styles.scopeSheet}>
           <div className="filter-cell" style={styles.scopeCell}>
             <Select

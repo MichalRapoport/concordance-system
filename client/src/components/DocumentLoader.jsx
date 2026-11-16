@@ -59,10 +59,10 @@ function FileDropArea({ file, onFile, onClear }) {
         justify="space-between"
         wrap="nowrap"
         p="md"
-        style={{ border: '1px solid var(--ink)', background: 'var(--paper)' }}
+        style={{ border: '1px solid var(--rule)', borderRadius: 12, background: 'var(--paper)' }}
       >
         <Group gap="md" wrap="nowrap" miw={0}>
-          <FileText size={28} strokeWidth={1.5} color="var(--vermilion)" />
+          <FileText size={28} strokeWidth={1.5} color="var(--accent)" />
           <div style={{ minWidth: 0 }}>
             <div className="display" style={{ fontSize: '1.2rem', overflowWrap: 'anywhere' }}>
               {file.name}
@@ -102,7 +102,7 @@ function FileDropArea({ file, onFile, onClear }) {
             if (dropped) onFile(dropped);
           }}
         >
-          <UploadCloud size={32} strokeWidth={1.5} color="var(--vermilion)" />
+          <UploadCloud size={32} strokeWidth={1.5} color="var(--accent)" />
           <div className="dropzone-title">Drop a .txt file, or click to browse</div>
           <div style={{ color: 'var(--ink-soft)', fontSize: 14 }}>
             One lyric line per line. A blank line starts a new stanza.
@@ -116,7 +116,7 @@ function FileDropArea({ file, onFile, onClear }) {
 function UploadSuccess({ fileName, summary, onAddAnother, onViewSearch }) {
   return (
     <div className="sheet reveal" style={{ '--i': 2, padding: '40px 32px', maxWidth: 820 }}>
-      <div className="eyebrow" style={{ color: 'var(--vermilion)' }}>
+      <div className="eyebrow" style={{ color: 'var(--accent)' }}>
         Entered into the index
       </div>
       <h2 className="display" style={{ fontSize: '2.25rem', margin: '8px 0 4px', lineHeight: 1.1 }}>
@@ -226,14 +226,14 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
       <div className="loader-grid">
         <div className="loader-column">
           <div className="eyebrow">
-            <span style={{ color: 'var(--vermilion)' }}>01</span> · The text
+            <span style={{ color: 'var(--accent)' }}>01</span> · The text
           </div>
           <FileDropArea file={file} onFile={readFile} onClear={clearFile} />
         </div>
 
         <div className="loader-column">
           <div className="eyebrow">
-            <span style={{ color: 'var(--vermilion)' }}>02</span> · Details — optional, but they
+            <span style={{ color: 'var(--accent)' }}>02</span> · Details — optional, but they
             make it findable
           </div>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="sm">
@@ -277,7 +277,7 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
       </div>
 
       {error && (
-        <Alert mt="lg" color="vermilion" variant="outline" icon={<AlertCircle size={18} />}>
+        <Alert mt="lg" color="brand" variant="outline" icon={<AlertCircle size={18} />}>
           {error}
         </Alert>
       )}

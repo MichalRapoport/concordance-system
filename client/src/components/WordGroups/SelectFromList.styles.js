@@ -20,11 +20,11 @@ export const styles = {
     borderBottom: '1px dashed var(--rule)',
     cursor: 'pointer',
     transition: 'background 150ms',
-    background: isAdded ? 'rgba(195, 57, 26, 0.06)' : isHovered ? 'var(--vermilion-wash)' : 'transparent',
+    background: isAdded ? 'var(--accent-hover)' : isHovered ? 'var(--accent-wash)' : 'transparent',
   }),
   selectWordText: (isAdded) => ({
     fontFamily: 'var(--font-mono)',
-    color: isAdded ? 'var(--ink-soft)' : 'var(--vermilion)',
+    color: isAdded ? 'var(--ink-soft)' : 'var(--accent)',
     fontWeight: isAdded ? 400 : 600,
   }),
 };

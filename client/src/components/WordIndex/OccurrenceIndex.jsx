@@ -60,7 +60,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
           <div>
             <Group gap="xs" align="baseline">
               <span style={{ color: 'var(--ink-soft)', fontSize: 13 }}>Positional index for</span>
-              <code className="display" style={{ fontSize: '1.1rem', color: 'var(--vermilion)' }}>
+              <code className="display" style={{ fontSize: '1.1rem', color: 'var(--accent)' }}>
                 {word}
               </code>
             </Group>

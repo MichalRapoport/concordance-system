@@ -136,7 +136,7 @@ export default function GroupManager() {
     <div style={styles.groupManager(!!selected)}>
       {mutationError && (
         <Alert
-          color="vermilion"
+          color="brand"
           variant="outline"
           icon={<AlertCircle size={16} />}
           withCloseButton

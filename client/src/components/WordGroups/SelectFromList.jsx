@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { api, isCancel } from '../../services/api';
 import { useState, useEffect, useRef } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
@@ -28,8 +28,8 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
       abortRef.current = controller;
 
       setLoading(true);
-      axios
-        .get('/api/words', { signal: controller.signal })
+      api
+        .get('/words', { signal: controller.signal })
         .then(({ data }) => {
           const matched = (data.words ?? []).filter((word) =>
             word.word_text.startsWith(query.trim().toLowerCase())
@@ -37,7 +37,7 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
           setResults(matched.slice(0, 30));
         })
         .catch((err) => {
-          if (!axios.isCancel(err)) setResults([]);
+          if (!isCancel(err)) setResults([]);
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);

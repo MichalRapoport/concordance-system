@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import axios from 'axios';
+import { api, getErrorMessage } from '../services/api';
 import {
   ActionIcon,
   Alert,
@@ -13,7 +13,6 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
-import { getErrorMessage } from '../api/documents';
 
 const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();
@@ -203,7 +202,7 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
 
     setIsSubmitting(true);
     try {
-      const response = await axios.post('/api/documents', {
+      const response = await api.post('/documents', {
         fileName: file.name,
         content: file.content,
         metadata: payload,

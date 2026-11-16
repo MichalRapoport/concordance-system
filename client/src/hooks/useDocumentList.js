@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { getErrorMessage, searchDocuments } from '../api/documents';
+import { isCancel, getErrorMessage } from '../services/api';
+import { searchDocuments } from '../api/documents';
 
 // Every loaded text, for pickers. Reloads when `reloadKey` changes (a text was
 // added or deleted). A failed load is reported, so an empty list is never
@@ -15,7 +15,7 @@ export function useDocumentList(reloadKey) {
     searchDocuments({}, { signal: controller.signal })
       .then(setDocuments)
       .catch((requestError) => {
-        if (!axios.isCancel(requestError)) {
+        if (!isCancel(requestError)) {
           setError(getErrorMessage(requestError, 'Failed to load the texts.'));
         }
       });

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button, Select, Text } from '@mantine/core';
 import { fetchStatistics } from '@/api/statistics';
-import { searchDocuments, getErrorMessage } from '@/api/documents';
+import { searchDocuments } from '@/api/documents';
 import { styles, mantine } from './Statistics.styles';
+import { getErrorMessage } from '@/services/api';
 
 function ErrorBanner({ error, onRetry }) {
   return (

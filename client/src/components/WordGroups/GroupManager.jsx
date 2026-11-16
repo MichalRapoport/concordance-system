@@ -152,6 +152,7 @@ export default function GroupManager() {
           <Tooltip label="New group">
             <ActionIcon
               {...iconStyles.addAction}
+              aria-label="New group"
               onClick={() => dispatch({ type: 'OPEN_CREATE_FORM' })}
             >
               <Plus size={14} />

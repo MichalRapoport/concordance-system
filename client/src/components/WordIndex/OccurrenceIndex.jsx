@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { api, isCancel } from '../../services/api';
 import { useState, useEffect } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
@@ -25,11 +25,11 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
     setLoading(true);
     setError(null);
     const params = docId ? { doc_id: docId } : {};
-    axios
-      .get(`/api/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
+    api
+      .get(`/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
       .then(({ data }) => setOccurrences(data.occurrences ?? []))
       .catch((err) => {
-        if (!axios.isCancel(err)) setError(err.response?.data?.error || err.message);
+        if (!isCancel(err)) setError(err.response?.data?.error || err.message);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

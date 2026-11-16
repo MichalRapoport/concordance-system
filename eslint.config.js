@@ -21,6 +21,16 @@ module.exports = [
     },
   },
 
+  // End-to-end tests (Playwright): Node.js, CommonJS.
+  {
+    files: ['e2e/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'commonjs',
+      globals: { ...globals.node },
+    },
+  },
+
   // Server: Node.js, CommonJS.
   {
     files: ['server/**/*.js'],

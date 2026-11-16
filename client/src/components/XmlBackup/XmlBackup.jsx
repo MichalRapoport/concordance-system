@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Alert, Button, FileButton, Group, SimpleGrid } from '@mantine/core';
 import { AlertTriangle, Download, FileCode, Upload } from 'lucide-react';
 import { exportBackup, importBackup } from '../../api/xml';
-import { getErrorMessage } from '../../api/documents';
 import { downloadText } from '../../utils/download';
 import ErrorBanner from '../WordIndex/ErrorBanner';
+import { getErrorMessage } from '../../services/api';
 import './XmlBackup.css';
 
 // The restored row counts worth showing after an import.

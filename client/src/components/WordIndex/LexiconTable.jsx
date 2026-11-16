@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { api } from '../../services/api';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ActionIcon, Badge, Group, Table, Text, TextInput, Tooltip } from '@mantine/core';
 import { Search, X } from 'lucide-react';
@@ -22,7 +22,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
     setError(null);
     try {
       const params = docId ? { doc_id: docId } : {};
-      const { data } = await axios.get('/api/words', { params });
+      const { data } = await api.get('/words', { params });
       setWords(data.words ?? []);
       setPage(0);
     } catch (err) {

@@ -1,4 +1,4 @@
-import { api } from '../../services/api';
+import { api, getErrorMessage } from '../../services/api';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ActionIcon, Badge, Group, Table, Text, TextInput, Tooltip } from '@mantine/core';
 import { Search, X } from 'lucide-react';
@@ -26,7 +26,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
       setWords(data.words ?? []);
       setPage(0);
     } catch (err) {
-      setError(err.response?.data?.error || err.message);
+      setError(getErrorMessage(err, 'Failed to load the words.'));
     } finally {
       setLoading(false);
     }

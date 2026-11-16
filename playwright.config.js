@@ -19,7 +19,9 @@ module.exports = defineConfig({
   webServer: [
     {
       command: 'npm --prefix server run start',
-      url: 'http://localhost:3001/api/health',
+      // db-health answers 503 until Postgres is reachable, so the run fails fast
+      // with a clear startup timeout instead of mid-test.
+      url: 'http://localhost:3001/api/db-health',
       reuseExistingServer: true,
       timeout: 60_000,
     },

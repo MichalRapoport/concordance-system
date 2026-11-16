@@ -16,7 +16,8 @@ const WORD = 'zorblaxquint';
 
 const runTag = Date.now().toString(36);
 const TITLE = `Smoke song ${runTag}`;
-const GROUP = `smoke-${runTag}`;
+const GROUP_PREFIX = 'e2e-smoke-';
+const GROUP = `${GROUP_PREFIX}${runTag}`;
 
 function sidebar(page) {
   return page.getByRole('navigation', { name: 'Sections' });
@@ -34,7 +35,7 @@ test.describe.configure({ mode: 'serial' });
 // left behind, which would otherwise change the counts the test checks.
 async function removeTestData(request) {
   const groups = (await (await request.get(`${API}/groups`)).json()).groups ?? [];
-  for (const group of groups.filter((g) => g.group_name.startsWith('smoke-'))) {
+  for (const group of groups.filter((g) => g.group_name.startsWith(GROUP_PREFIX))) {
     await request.delete(`${API}/groups/${group.id}`);
   }
   const docs = (await (await request.get(`${API}/documents/search`)).json()).documents ?? [];

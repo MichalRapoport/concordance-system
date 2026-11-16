@@ -57,7 +57,7 @@ export default function App() {
 
           {section === 'search' && (
             <>
-              <SummaryCards facets={facets} reloadKey={reloadKey} />
+              <SummaryCards facets={facets} />
               <SearchFilters filters={filters} facets={facets} onChange={setFilters} />
               <SearchResults
                 {...search}

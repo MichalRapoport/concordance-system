@@ -4,7 +4,7 @@ import { AlignLeft } from 'lucide-react';
 // The top bar: the logo and name, and on small screens the burger that opens the sidebar.
 export default function Navbar({ opened, onToggle }) {
   return (
-    <Group className="app-header" h="100%" px="md" justify="space-between" wrap="nowrap">
+    <Group h="100%" px="md" justify="space-between" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
         <Burger
           opened={opened}

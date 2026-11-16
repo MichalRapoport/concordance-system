@@ -1,17 +1,20 @@
 /* "Clean studio": a cool grey page, white cards with soft shadows and one
-   indigo accent. Mantine's palette lives in theme.js and uses the same values. */
+   indigo accent. Colours and fonts come from the Mantine theme (theme.js), so
+   the palette is defined once; only the page tint and the hover wash are extra. */
 :root {
   --paper: #f5f6fa;
-  --surface: #ffffff;
-  --ink: #111827;
-  --ink-soft: #6b7280;
-  --rule: #e5e7eb;
-  --accent: #4f46e5;
-  --accent-strong: #3730a3;
-  --accent-wash: #eef2ff;
+  --surface: var(--mantine-color-white);
+  --ink: var(--mantine-color-gray-9);
+  --ink-soft: var(--mantine-color-gray-5);
+  --rule: var(--mantine-color-gray-2);
+  --accent: var(--mantine-color-brand-6);
+  --accent-strong: var(--mantine-color-brand-8);
+  --accent-wash: var(--mantine-color-brand-0);
   --accent-hover: #f5f7ff;
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --danger: var(--mantine-color-red-7);
+  --danger-wash: var(--mantine-color-red-0);
+  --font-display: var(--mantine-font-family-headings);
+  --font-mono: var(--mantine-font-family-monospace);
   --radius: 14px;
   --shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04);
   --shadow-raised: 0 10px 24px -6px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.05);
@@ -19,7 +22,6 @@
 
 body {
   min-height: 100dvh;
-  font-family: Inter, sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
@@ -30,10 +32,8 @@ body {
 }
 
 .eyebrow {
-  font-family: Inter, sans-serif;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0;
   color: var(--ink-soft);
 }
 
@@ -106,17 +106,17 @@ body {
   border-radius: 10px;
   background: none;
   text-align: left;
-  font-family: Inter, sans-serif;
+  font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: #4b5563;
+  color: var(--mantine-color-gray-6);
   cursor: pointer;
   transition: color 150ms, background-color 150ms;
 }
 
 .sidebar-link:hover {
   color: var(--ink);
-  background: #f3f4f6;
+  background: var(--mantine-color-gray-1);
 }
 
 .sidebar-link[aria-current='page'] {
@@ -194,18 +194,6 @@ body {
 
 .summary-card {
   padding: 16px 20px;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
-.summary-card-value {
-  margin-top: 6px;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 
@@ -342,7 +330,7 @@ body {
 .ledger-head {
   padding-top: 12px;
   padding-bottom: 12px;
-  background: #f9fafb;
+  background: var(--mantine-color-gray-0);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -350,7 +338,7 @@ body {
   position: relative;
   padding-top: 14px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--mantine-color-gray-1);
   transition: background-color 150ms;
 }
 
@@ -383,7 +371,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--mantine-color-gray-1);
   cursor: pointer;
   transition: background-color 150ms;
 }
@@ -415,7 +403,7 @@ body {
 }
 
 .entry-artist {
-  color: #374151;
+  color: var(--mantine-color-gray-7);
 }
 
 .entry-meta {
@@ -546,9 +534,9 @@ body {
   justify-content: center;
   width: 100%;
   padding: 40px 24px;
-  border: 1.5px dashed #d1d5db;
+  border: 1.5px dashed var(--mantine-color-gray-3);
   border-radius: var(--radius);
-  background: #f9fafb;
+  background: var(--mantine-color-gray-0);
   color: inherit;
   font: inherit;
   text-align: center;
@@ -585,7 +573,7 @@ body {
   padding: 14px 16px;
   border: 1px solid var(--rule);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--mantine-color-gray-0);
 }
 
 .stat-value {

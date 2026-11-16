@@ -1,4 +1,5 @@
-import { api, isCancel } from '../../services/api';
+import { isCancel } from '../../services/api';
+import { fetchWords } from '../../api/words';
 import { useState, useEffect, useRef } from 'react';
 import { Text, TextInput } from '@mantine/core';
 import { Check, Plus, Search } from 'lucide-react';
@@ -8,7 +9,6 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [hoveredWordId, setHoveredWordId] = useState(null);
   const debounceRef = useRef(null);
 
   const addedIds = new Set(groupWords.map((word) => word.word_id));
@@ -28,10 +28,9 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
       abortRef.current = controller;
 
       setLoading(true);
-      api
-        .get('/words', { signal: controller.signal })
-        .then(({ data }) => {
-          const matched = (data.words ?? []).filter((word) =>
+      fetchWords({}, { signal: controller.signal })
+        .then((words) => {
+          const matched = words.filter((word) =>
             word.word_text.startsWith(query.trim().toLowerCase())
           );
           setResults(matched.slice(0, 30));
@@ -76,9 +75,8 @@ export default function SelectFromList({ groupWords, onAdd, onRemove }) {
             return (
               <div
                 key={word.word_id}
-                style={styles.selectWordRow(isAdded, hoveredWordId === word.word_id)}
-                onMouseEnter={() => setHoveredWordId(word.word_id)}
-                onMouseLeave={() => setHoveredWordId(null)}
+                className="pick-row pick-row--word"
+                style={styles.selectWordRow(isAdded)}
                 onClick={toggle}
               >
                 <Text size="sm" style={styles.selectWordText(isAdded)}>

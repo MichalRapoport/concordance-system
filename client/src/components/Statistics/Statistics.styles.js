@@ -32,13 +32,11 @@ export const styles = {
     marginBottom: 28,
   },
 
+  // .sheet gives the surface, border, radius and shadow; averages get a dashed border.
   card: (isAvg) => ({
     padding: '14px 20px',
     minWidth: 120,
-    background: 'var(--surface)',
-    border: `1px ${isAvg ? 'dashed' : 'solid'} var(--rule)`,
-    borderRadius: 'var(--radius)',
-    boxShadow: 'var(--shadow)',
+    ...(isAvg && { borderStyle: 'dashed' }),
   }),
 
   cardLabel: {
@@ -184,14 +182,14 @@ export const styles = {
     alignItems: 'flex-start',
     gap: 12,
     padding: '14px 18px',
-    background: 'var(--accent-wash)',
-    border: '1px solid var(--accent)',
+    background: 'var(--danger-wash)',
+    border: '1px solid var(--danger)',
     marginBottom: 20,
   },
 
   errorIcon: {
     flexShrink: 0,
-    color: 'var(--accent)',
+    color: 'var(--danger)',
     marginTop: 2,
   },
 
@@ -201,7 +199,7 @@ export const styles = {
     fontWeight: 600,
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
-    color: 'var(--accent)',
+    color: 'var(--danger)',
     marginBottom: 4,
   },
 

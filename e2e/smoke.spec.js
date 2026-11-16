@@ -34,14 +34,20 @@ test.describe.configure({ mode: 'serial' });
 // Removes this test's texts and groups, including ones a failed earlier run
 // left behind, which would otherwise change the counts the test checks.
 async function removeTestData(request) {
-  const groups = (await (await request.get(`${API}/groups`)).json()).groups ?? [];
-  for (const group of groups.filter((g) => g.group_name.startsWith(GROUP_PREFIX))) {
-    await request.delete(`${API}/groups/${group.id}`);
-  }
-  const docs = (await (await request.get(`${API}/documents/search`)).json()).documents ?? [];
-  for (const doc of docs.filter((d) => d.file_name === LYRICS_FILE)) {
-    await request.delete(`${API}/documents/${doc.id}`);
-  }
+  const [groupsResponse, docsResponse] = await Promise.all([
+    request.get(`${API}/groups`),
+    request.get(`${API}/documents/search`),
+  ]);
+  const groups = (await groupsResponse.json()).groups ?? [];
+  const docs = (await docsResponse.json()).documents ?? [];
+  await Promise.all([
+    ...groups
+      .filter((group) => group.group_name.startsWith(GROUP_PREFIX))
+      .map((group) => request.delete(`${API}/groups/${group.id}`)),
+    ...docs
+      .filter((doc) => doc.file_name === LYRICS_FILE)
+      .map((doc) => request.delete(`${API}/documents/${doc.id}`)),
+  ]);
 }
 
 test.beforeAll(async ({ request }) => removeTestData(request));
@@ -54,18 +60,11 @@ test('every section opens from the sidebar', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.app-brand')).toContainText('Concordance');
 
-  for (const label of [
-    'Search',
-    'Add text',
-    'Word index',
-    'By position',
-    'Phrases',
-    'Word groups',
-    'Sub-index',
-    'Statistics',
-    'Backup',
-  ]) {
-    await openSection(page, label);
+  // Read the labels from the sidebar itself, so a new section is covered too.
+  const labels = await sidebar(page).getByRole('button').allInnerTexts();
+  expect(labels.length).toBeGreaterThan(0);
+  for (const label of labels) {
+    await openSection(page, label.trim());
   }
   expect(pageErrors).toEqual([]);
 });

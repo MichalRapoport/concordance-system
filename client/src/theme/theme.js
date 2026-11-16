@@ -40,6 +40,8 @@ export const theme = createTheme({
   defaultRadius: 'md',
   cursorType: 'pointer',
   components: {
+    // Every alert in the app reports an error or a risk, so red is the default.
+    Alert: { defaultProps: { color: 'red' } },
     Badge: { styles: { root: { textTransform: 'none' } } },
     Tooltip: { defaultProps: { withArrow: true, color: 'dark' } },
   },

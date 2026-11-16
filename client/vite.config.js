@@ -13,7 +13,7 @@ export default defineConfig({
     // keep native watching.
     watch:
       process.env.WSL_DISTRO_NAME && __dirname.startsWith('/mnt/')
-        ? { usePolling: true, interval: 300 }
+        ? { usePolling: true, interval: 1000 }
         : undefined,
     proxy: {
       '/api': 'http://localhost:3001',

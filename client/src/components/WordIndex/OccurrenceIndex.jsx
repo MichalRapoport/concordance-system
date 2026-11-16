@@ -1,4 +1,5 @@
-import { api, isCancel, getErrorMessage } from '../../services/api';
+import { isCancel, getErrorMessage } from '../../services/api';
+import { fetchWordIndex } from '../../api/words';
 import { useState, useEffect } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
@@ -24,10 +25,8 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    const params = docId ? { doc_id: docId } : {};
-    api
-      .get(`/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
-      .then(({ data }) => setOccurrences(data.occurrences ?? []))
+    fetchWordIndex(word, { docId }, { signal: controller.signal })
+      .then(setOccurrences)
       .catch((err) => {
         if (!isCancel(err)) setError(getErrorMessage(err, 'Failed to load the index.'));
       })

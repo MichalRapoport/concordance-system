@@ -7,6 +7,8 @@ const EMPTY_FACETS = {
   ...Object.fromEntries(TEXT_FILTER_FIELDS.map(({ key }) => [key, []])),
   genres: [],
   years: { min: null, max: null },
+  // Unknown until loaded (or when loading fails), so it is never shown as 0 texts.
+  documentCount: null,
 };
 
 // Dropdown options and year range for the filter bar. Failures fall back to

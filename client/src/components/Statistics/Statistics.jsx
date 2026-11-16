@@ -28,7 +28,7 @@ function ErrorBanner({ error, onRetry }) {
 function StatCard({ label, value, variant = 'total' }) {
   const isAvg = variant === 'avg';
   return (
-    <div style={styles.card(isAvg)}>
+    <div className="sheet" style={styles.card(isAvg)}>
       <div className="eyebrow" style={styles.cardLabel}>{label}</div>
       <div style={styles.cardValue(isAvg)}>
         {typeof value === 'number' ? value.toLocaleString() : value}

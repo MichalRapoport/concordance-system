@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { api, getErrorMessage } from '../services/api';
+import { getErrorMessage } from '../services/api';
+import { createDocument } from '../api/documents';
 import {
   ActionIcon,
   Alert,
@@ -202,13 +203,13 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
 
     setIsSubmitting(true);
     try {
-      const response = await api.post('/documents', {
+      const summary = await createDocument({
         fileName: file.name,
         content: file.content,
         metadata: payload,
       });
-      setUploaded({ fileName: file.name, summary: response.data.document });
-      onLoaded?.(response.data.document);
+      setUploaded({ fileName: file.name, summary });
+      onLoaded?.(summary);
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Upload failed.'));
     } finally {
@@ -277,7 +278,7 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
       </div>
 
       {error && (
-        <Alert mt="lg" color="brand" variant="outline" icon={<AlertCircle size={18} />}>
+        <Alert mt="lg" variant="outline" icon={<AlertCircle size={18} />}>
           {error}
         </Alert>
       )}

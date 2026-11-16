@@ -108,7 +108,6 @@ function ImportPanel({ onImported }) {
             <div className="xb-file-name">{file.name}</div>
           </Group>
           <Alert
-            color="red"
             radius={0}
             icon={<AlertTriangle size={18} />}
             title="This replaces all current data"

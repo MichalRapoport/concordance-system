@@ -1,4 +1,4 @@
-import { useReducer, useEffect, useCallback, useState } from 'react';
+import { useReducer, useEffect, useCallback } from 'react';
 import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
 import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
 import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
@@ -55,7 +55,6 @@ function reducer(state, action) {
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const { groups, loading, error, selectedId, creating, newName, createError, saving, mutationError } = state;
-  const [hoveredGroupId, setHoveredGroupId] = useState(null);
 
   const load = useCallback(async () => {
     dispatch({ type: 'FETCH_START' });
@@ -136,7 +135,6 @@ export default function GroupManager() {
     <div style={styles.groupManager(!!selected)}>
       {mutationError && (
         <Alert
-          color="brand"
           variant="outline"
           icon={<AlertCircle size={16} />}
           withCloseButton
@@ -197,9 +195,8 @@ export default function GroupManager() {
         {groups.map((group) => (
           <div
             key={group.id}
-            style={styles.groupRow(group.id === selectedId, hoveredGroupId === group.id)}
-            onMouseEnter={() => setHoveredGroupId(group.id)}
-            onMouseLeave={() => setHoveredGroupId(null)}
+            className="pick-row"
+            style={styles.groupRow(group.id === selectedId)}
             onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
           >
             <div style={styles.groupRowName}>

@@ -70,10 +70,17 @@ async function getSearchFacets(db = pool) {
   const result = await db.query(
     `SELECT ${[...TEXT_FILTER_COLUMNS, 'genre'].map(distinctValues).join(',\n            ')},
             (SELECT min(publication_year) FROM documents) AS min_year,
-            (SELECT max(publication_year) FROM documents) AS max_year`
+            (SELECT max(publication_year) FROM documents) AS max_year,
+            (SELECT count(*)::int FROM documents) AS document_count`
   );
-  const { genre, min_year: minYear, max_year: maxYear, ...textValues } = result.rows[0];
-  return { ...textValues, genres: genre, years: { min: minYear, max: maxYear } };
+  const {
+    genre,
+    min_year: minYear,
+    max_year: maxYear,
+    document_count: documentCount,
+    ...textValues
+  } = result.rows[0];
+  return { ...textValues, genres: genre, years: { min: minYear, max: maxYear }, documentCount };
 }
 
 module.exports = { TEXT_FILTER_COLUMNS, buildSearchQuery, findDocuments, getSearchFacets };

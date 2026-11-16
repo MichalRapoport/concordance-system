@@ -19,16 +19,11 @@ export const styles = {
     padding: '10px 14px',
     borderBottom: '1px dashed var(--rule)',
   },
-  groupRow: (isSelected, isHovered) => ({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  // Layout, divider and hover come from the .pick-row class.
+  groupRow: (isSelected) => ({
     padding: '10px 14px',
-    borderBottom: '1px dashed var(--rule)',
     borderLeft: `3px solid ${isSelected ? 'var(--accent)' : 'transparent'}`,
-    background: isSelected ? 'var(--accent-wash)' : isHovered ? 'var(--accent-hover)' : 'transparent',
-    cursor: 'pointer',
-    transition: 'background 150ms',
+    background: isSelected ? 'var(--accent-wash)' : undefined,
   }),
   groupRowName: {
     minWidth: 0,

@@ -10,6 +10,12 @@ export async function fetchSearchFacets({ signal } = {}) {
   return response.data.facets;
 }
 
+// Stores a text and indexes every word in it. Resolves to the new document's summary.
+export async function createDocument({ fileName, content, metadata }) {
+  const { data } = await api.post('/documents', { fileName, content, metadata });
+  return data.document;
+}
+
 export async function deleteDocument(id) {
   await api.delete(`/documents/${id}`);
 }

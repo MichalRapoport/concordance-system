@@ -13,9 +13,7 @@ export function useAuth() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  function logout() {
-    axios.post('/auth/logout', {}, { withCredentials: true }).then(() => setUser(null));
-  }
+  const logout = () => axios.post('/auth/logout', {}, { withCredentials: true }).then(() => setUser(null));
 
   return { user, isLoading, logout };
 }

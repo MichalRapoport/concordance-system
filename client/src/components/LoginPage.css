@@ -1,29 +1,21 @@
 .login-page {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 32px;
   padding: 32px 16px;
 }
 
-.login-card {
-  width: 100%;
-  max-width: 400px;
-  background: var(--surface);
-  border: 1px solid var(--ink);
-  box-shadow: var(--hard-shadow);
-}
-
-.login-header {
-  padding: 40px 40px 32px;
-  border-bottom: 3px double var(--ink);
+.login-heading {
   text-align: center;
 }
 
 .login-title {
   font-size: clamp(2.5rem, 8vw, 3.5rem);
   line-height: 0.95;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
 }
 
 .login-title em {
@@ -31,15 +23,15 @@
   color: var(--vermilion);
 }
 
-.login-tagline {
-  margin: 16px 0 0;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  line-height: 1.5;
+.login-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
-.login-body {
-  padding: 32px 40px;
-  display: flex;
-  justify-content: center;
+.login-hint {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin: 0;
 }

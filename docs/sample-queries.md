@@ -6,17 +6,18 @@ One representative parameterized query per feature. All queries target PostgreSQ
 
 ## Song search
 
-Search songs by any combination of metadata fields (title, author, composer, performer, album), genre, year range, and optionally a word that must appear in the song. Every filter is optional — pass `NULL` (or omit the condition in code) to skip it. Songs that contain the requested word are ranked by match count descending; songs without a word filter are returned in title order.
+Search songs by any combination of metadata fields (title, author, composer, performer, album), genre, year range, and optionally a word that must appear in the song. Every filter is optional - pass `NULL` (or omit the condition in code) to skip it. Songs that contain the requested word are ranked by match count descending; songs without a word filter are returned in title order.
 
-All filters are optional — pass `NULL` for any parameter to skip that filter. When `$1` (word) is `NULL` the subquery is not joined and all songs are eligible.
+All filters are optional - pass `NULL` for any parameter to skip that filter. When `$1` (word) is `NULL` the subquery is not joined and all songs are eligible.
 
 ```sql
 -- $1 = word text (NULL = no word filter)
--- $2–$6 = title, author, composer, performer, album (NULL = skip; ILIKE '%value%')
+-- $2–$6 = title, author, composer, performer, album
+--         (NULL = skip; caller supplies % wildcards, e.g. '%Beatles%')
 -- $7 = genre array (NULL = skip), $8/$9 = year from/to (NULL = skip)
 SELECT d.id, d.file_name, d.title, d.author, d.composer,
        d.performer, d.album, d.publication_year, d.genre, d.upload_date,
-       matches.match_count
+       coalesce(matches.match_count, 0) AS match_count
   FROM documents d
   LEFT JOIN (
         SELECT o.doc_id, count(*)::int AS match_count
@@ -65,7 +66,7 @@ SELECT word.id AS word_id, word.word_text, word.char_length,
 
 ## Word occurrences
 
-Return every occurrence of a word across all songs (or one song), joined with its line and document metadata, ordered by document and position. The song-scoped variant removes the `AND occ.doc_id = $2` clause in code — passing `NULL` for `$2` will not work, as `col = NULL` is always false in SQL.
+Return every occurrence of a word across all songs (or one song), joined with its line and document metadata, ordered by document and position. The song-scoped variant removes the `AND occ.doc_id = $2` clause in code - passing `NULL` for `$2` will not work, as `col = NULL` is always false in SQL.
 
 ```sql
 -- Corpus-wide ($1 = word text)
@@ -158,7 +159,9 @@ matches AS (
             WHERE p.word_id IS DISTINCT FROM (
                     SELECT x.word_id FROM occurrences x
                      WHERE x.doc_id = o.doc_id
-                       AND x.token_order = o.token_order - a.pos + p.pos))
+                       AND x.token_order = o.token_order - a.pos + p.pos
+                     LIMIT 1)  -- (doc_id, token_order) is UNIQUE; LIMIT 1 makes it explicit
+                   ))
 )
 SELECT doc_id, start_token, end_token
   FROM matches
@@ -170,9 +173,9 @@ SELECT doc_id, start_token, end_token
 
 ## Position lookup
 
-Retrieve every token of one line (addressed by page + line-on-page) with derived position coordinates — word in line, sentence in paragraph, word in sentence — computed on the fly using window functions.
+Retrieve every token of one line (addressed by page + line-on-page) with derived position coordinates - word in line, sentence in paragraph, word in sentence - computed on the fly using window functions.
 
-**Parameters:** `$1` = doc_id, `$2` = page number (1-based), `$3` = line number on that page (1-based, must be ≥ 1 — `OFFSET $3 - 1` raises an error for `$3 = 0`).
+**Parameters:** `$1` = doc_id, `$2` = page number (1-based), `$3` = line number on that page (1-based, must be >= 1; `OFFSET $3 - 1` raises an error for `$3 = 0`).
 
 ```sql
 WITH scope AS (
@@ -187,7 +190,7 @@ WITH scope AS (
      AND l.paragraph_num = (
            SELECT paragraph_num FROM document_lines
             WHERE doc_id = $1 AND page_num = $2
-            ORDER BY line_num OFFSET $3 - 1 LIMIT 1)
+            ORDER BY line_num OFFSET GREATEST(1, $3) - 1 LIMIT 1)
 ),
 positioned AS (
   SELECT o.token_order, o.line_num, w.word_text,
@@ -206,7 +209,7 @@ SELECT * FROM positioned
 
 ---
 
-## Statistics — corpus summary
+## Statistics - corpus summary
 
 Aggregate word count, unique words, character total, and stanza count. Three queries run in parallel (via `Promise.all`) to avoid sequential round-trips. The `avgWordsPerSong` and `avgStanzaLength` averages are derived in the application layer.
 
@@ -255,7 +258,7 @@ SELECT count(*)::int AS document_count
 
 ---
 
-## Statistics — top words by frequency
+## Statistics - top words by frequency
 
 Return the N most frequent words in the corpus or one song, ordered by descending frequency.
 
@@ -280,7 +283,7 @@ SELECT w.word_text, w.char_length, count(occ.id)::int AS frequency_count
 
 ---
 
-## Statistics — word-length distribution
+## Statistics - word-length distribution
 
 Count how many distinct words and total occurrences exist for each character length, used to render the word-length frequency chart.
 
@@ -308,7 +311,7 @@ SELECT w.char_length,
 
 ---
 
-## Word groups — list groups with members
+## Word groups - list groups with members
 
 Return all named word groups, each with its member words aggregated into a JSON array in one query.
 
@@ -330,7 +333,7 @@ SELECT g.id, g.group_name, g.description, g.created_at,
 
 ---
 
-## Word groups — group sub-index
+## Word groups - group sub-index
 
 For one group, return each member word with every location it appears across the corpus, ordered alphabetically by word then by document and position.
 

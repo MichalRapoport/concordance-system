@@ -15,27 +15,27 @@ All filters are optional - pass `NULL` for any parameter to skip that filter. Wh
 -- $2–$6 = title, author, composer, performer, album
 --         (NULL = skip; caller supplies % wildcards, e.g. '%Beatles%')
 -- $7 = genre array (NULL = skip), $8/$9 = year from/to (NULL = skip)
-SELECT d.id, d.file_name, d.title, d.author, d.composer,
-       d.performer, d.album, d.publication_year, d.genre, d.upload_date,
+SELECT document.id, document.file_name, document.title, document.author, document.composer,
+       document.performer, document.album, document.publication_year, document.genre, document.upload_date,
        coalesce(matches.match_count, 0) AS match_count
-  FROM documents d
+  FROM documents document
   LEFT JOIN (
         SELECT o.doc_id, count(*)::int AS match_count
           FROM occurrences o
           JOIN words w ON w.id = o.word_id
          WHERE w.word_text = $1
          GROUP BY o.doc_id
-       ) matches ON matches.doc_id = d.id
+       ) matches ON matches.doc_id = document.id
  WHERE ($1 IS NULL OR matches.doc_id IS NOT NULL)
-   AND ($2 IS NULL OR d.title      ILIKE $2)
-   AND ($3 IS NULL OR d.author     ILIKE $3)
-   AND ($4 IS NULL OR d.composer   ILIKE $4)
-   AND ($5 IS NULL OR d.performer  ILIKE $5)
-   AND ($6 IS NULL OR d.album      ILIKE $6)
-   AND ($7 IS NULL OR d.genre = ANY($7::varchar[]))
-   AND ($8 IS NULL OR d.publication_year >= $8)
-   AND ($9 IS NULL OR d.publication_year <= $9)
- ORDER BY matches.match_count DESC NULLS LAST, d.title NULLS LAST, d.id
+   AND ($2 IS NULL OR document.title      ILIKE $2)
+   AND ($3 IS NULL OR document.author     ILIKE $3)
+   AND ($4 IS NULL OR document.composer   ILIKE $4)
+   AND ($5 IS NULL OR document.performer  ILIKE $5)
+   AND ($6 IS NULL OR document.album      ILIKE $6)
+   AND ($7 IS NULL OR document.genre = ANY($7::varchar[]))
+   AND ($8 IS NULL OR document.publication_year >= $8)
+   AND ($9 IS NULL OR document.publication_year <= $9)
+ ORDER BY matches.match_count DESC NULLS LAST, document.title NULLS LAST, document.id
 ```
 
 ---
@@ -70,7 +70,7 @@ Return every occurrence of a word across all songs (or one song), joined with it
 
 ```sql
 -- Corpus-wide ($1 = word text)
-SELECT occ.doc_id, doc.file_name, doc.title,
+SELECT occ.doc_id, document.file_name, document.title,
        occ.token_order, occ.sentence_num,
        line.page_num, line.line_num, line.paragraph_num,
        line.stanza_num, line.line_in_stanza
@@ -78,12 +78,12 @@ SELECT occ.doc_id, doc.file_name, doc.title,
   JOIN occurrences occ  ON occ.word_id  = word.id
   JOIN document_lines line ON line.doc_id  = occ.doc_id
                            AND line.line_num = occ.line_num
-  JOIN documents doc  ON doc.id  = occ.doc_id
+  JOIN documents document ON document.id  = occ.doc_id
  WHERE word.word_text = $1
  ORDER BY occ.doc_id, occ.token_order
 
 -- Scoped to one song ($1 = word text, $2 = doc_id)
-SELECT occ.doc_id, doc.file_name, doc.title,
+SELECT occ.doc_id, document.file_name, document.title,
        occ.token_order, occ.sentence_num,
        line.page_num, line.line_num, line.paragraph_num,
        line.stanza_num, line.line_in_stanza
@@ -91,7 +91,7 @@ SELECT occ.doc_id, doc.file_name, doc.title,
   JOIN occurrences occ  ON occ.word_id  = word.id
   JOIN document_lines line ON line.doc_id  = occ.doc_id
                            AND line.line_num = occ.line_num
-  JOIN documents doc  ON doc.id  = occ.doc_id
+  JOIN documents document ON document.id  = occ.doc_id
  WHERE word.word_text = $1
    AND occ.doc_id    = $2
  ORDER BY occ.doc_id, occ.token_order
@@ -343,8 +343,8 @@ SELECT word.word_text,
        coalesce(
          json_agg(json_build_object(
            'doc_id',         occ.doc_id,
-           'file_name',      doc.file_name,
-           'title',          doc.title,
+           'file_name',      document.file_name,
+           'title',          document.title,
            'page_num',       line.page_num,
            'line_num',       line.line_num,
            'paragraph_num',  line.paragraph_num,
@@ -359,7 +359,7 @@ SELECT word.word_text,
   LEFT JOIN occurrences occ    ON occ.word_id  = word.id
   LEFT JOIN document_lines line ON line.doc_id  = occ.doc_id
                                AND line.line_num = occ.line_num
-  LEFT JOIN documents doc      ON doc.id   = occ.doc_id
+  LEFT JOIN documents document ON document.id   = occ.doc_id
  WHERE member.group_id = $1
  GROUP BY word.id, word.word_text
  ORDER BY word.word_text

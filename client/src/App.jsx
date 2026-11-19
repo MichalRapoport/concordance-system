@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Container } from '@mantine/core';
 import DocumentLoader from './components/DocumentLoader';
+import LoginPage from './components/LoginPage';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
 import WordIndex from './components/WordIndex';
@@ -64,7 +65,7 @@ export default function App() {
   const search = useDocumentSearch(filters, reloadKey);
 
   if (isLoading) return null;
-  if (!user) return null;
+  if (!user) return <LoginPage />;
 
   return (
     <Container

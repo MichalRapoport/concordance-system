@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Container } from '@mantine/core';
+import { Button, Container } from '@mantine/core';
 import DocumentLoader from './components/DocumentLoader';
 import SearchFilters from './components/SearchFilters';
 import SearchResults from './components/SearchResults';
@@ -7,6 +7,7 @@ import WordIndex from './components/WordIndex';
 import GroupManager from './components/WordGroups/GroupManager';
 import Statistics from './components/Statistics/Statistics';
 import XmlBackup from './components/XmlBackup/XmlBackup';
+import { useAuth } from './hooks/useAuth';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
@@ -15,17 +16,21 @@ const SECTIONS = [
   { id: 'search',     numeral: 'I',   label: 'Search the index' },
   { id: 'load',       numeral: 'II',  label: 'Add a text' },
   { id: 'wordindex',  numeral: 'III', label: 'Word list & index' },
-  { id: 'wordgroups',  numeral: 'IV', label: 'Word groups' },
-  { id: 'statistics',  numeral: 'V',  label: 'Statistics' },
-  { id: 'backup',      numeral: 'VI', label: 'Backup' },
+  { id: 'wordgroups', numeral: 'IV',  label: 'Word groups' },
+  { id: 'statistics', numeral: 'V',   label: 'Statistics' },
+  { id: 'backup',     numeral: 'VI',  label: 'Backup' },
 ];
 
-function Masthead() {
+function Masthead({ user, onLogout }) {
   return (
     <header className="masthead reveal">
       <h1 className="masthead-title display">
         Concordance<em>.</em>
       </h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span className="eyebrow" style={{ color: 'var(--ink-soft)' }}>{user.name}</span>
+        <Button size="xs" variant="default" onClick={onLogout}>Sign out</Button>
+      </div>
     </header>
   );
 }
@@ -50,12 +55,16 @@ function SectionNav({ section, onChange }) {
 }
 
 export default function App() {
+  const { user, isLoading, logout } = useAuth();
   const [section, setSection] = useState('search');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [reloadKey, setReloadKey] = useState(0);
 
   const facets = useSearchFacets(reloadKey);
   const search = useDocumentSearch(filters, reloadKey);
+
+  if (isLoading) return null;
+  if (!user) return null;
 
   return (
     <Container
@@ -64,7 +73,7 @@ export default function App() {
       pb={40}
       className={section === 'wordindex' ? 'fill-viewport' : undefined}
     >
-      <Masthead />
+      <Masthead user={user} onLogout={logout} />
       <SectionNav section={section} onChange={setSection} />
 
       <main
@@ -95,17 +104,11 @@ export default function App() {
           />
         )}
 
-        {section === 'wordindex' && (
-          <WordIndex reloadKey={reloadKey} />
-        )}
+        {section === 'wordindex' && <WordIndex reloadKey={reloadKey} />}
 
-        {section === 'wordgroups' && (
-          <GroupManager />
-        )}
+        {section === 'wordgroups' && <GroupManager />}
 
-        {section === 'statistics' && (
-          <Statistics />
-        )}
+        {section === 'statistics' && <Statistics />}
 
         {section === 'backup' && (
           <XmlBackup onImported={() => setReloadKey((key) => key + 1)} />

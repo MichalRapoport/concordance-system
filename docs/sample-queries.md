@@ -8,8 +8,12 @@ One representative parameterized query per feature. All queries target PostgreSQ
 
 Search songs by any combination of metadata fields (title, author, composer, performer, album), genre, year range, and optionally a word that must appear in the song. Every filter is optional — pass `NULL` (or omit the condition in code) to skip it. Songs that contain the requested word are ranked by match count descending; songs without a word filter are returned in title order.
 
+All filters are optional — pass `NULL` for any parameter to skip that filter. When `$1` (word) is `NULL` the subquery is not joined and all songs are eligible.
+
 ```sql
--- With word filter ($1 = word text, NOT NULL)
+-- $1 = word text (NULL = no word filter)
+-- $2–$6 = title, author, composer, performer, album (NULL = skip; ILIKE '%value%')
+-- $7 = genre array (NULL = skip), $8/$9 = year from/to (NULL = skip)
 SELECT d.id, d.file_name, d.title, d.author, d.composer,
        d.performer, d.album, d.publication_year, d.genre, d.upload_date,
        matches.match_count
@@ -18,14 +22,18 @@ SELECT d.id, d.file_name, d.title, d.author, d.composer,
         SELECT o.doc_id, count(*)::int AS match_count
           FROM occurrences o
           JOIN words w ON w.id = o.word_id
-         WHERE w.word_text = $1          -- word to search for
+         WHERE w.word_text = $1
          GROUP BY o.doc_id
        ) matches ON matches.doc_id = d.id
- WHERE ($1 IS NULL OR matches.doc_id IS NOT NULL)  -- skip join when no word filter
-   AND ($2 IS NULL OR d.author ILIKE $2)            -- partial author match (e.g. '%Beatles%')
-   AND ($3 IS NULL OR d.publication_year >= $3)     -- year range start
-   AND ($4 IS NULL OR d.publication_year <= $4)     -- year range end
-   AND ($5 IS NULL OR d.genre = ANY($5::varchar[])) -- one of the selected genres
+ WHERE ($1 IS NULL OR matches.doc_id IS NOT NULL)
+   AND ($2 IS NULL OR d.title      ILIKE $2)
+   AND ($3 IS NULL OR d.author     ILIKE $3)
+   AND ($4 IS NULL OR d.composer   ILIKE $4)
+   AND ($5 IS NULL OR d.performer  ILIKE $5)
+   AND ($6 IS NULL OR d.album      ILIKE $6)
+   AND ($7 IS NULL OR d.genre = ANY($7::varchar[]))
+   AND ($8 IS NULL OR d.publication_year >= $8)
+   AND ($9 IS NULL OR d.publication_year <= $9)
  ORDER BY matches.match_count DESC NULLS LAST, d.title NULLS LAST, d.id
 ```
 
@@ -126,11 +134,14 @@ Find every occurrence of a consecutive multi-word phrase, optionally within one 
 -- $2 = doc_id filter (NULL = all songs)
 -- $3 = page size, $4 = offset
 WITH phrase AS (
-  SELECT p.pos::int, p.word_text, w.id AS word_id,
+  -- When a word is absent from the corpus it has no row in word_frequencies,
+  -- so f.word_id is NULL and freq is 0. It becomes the anchor, and
+  -- JOIN occurrences ON o.word_id = NULL matches nothing → zero results immediately.
+  SELECT p.pos::int, p.word_text, f.word_id,
          coalesce(f.frequency_count, 0) AS freq
     FROM unnest($1::text[]) WITH ORDINALITY AS p(word_text, pos)
-    JOIN words w ON w.word_text = p.word_text          -- NULL word_id only when word is absent
-    LEFT JOIN word_frequencies f ON f.word_id = w.id  -- frequency used only for anchor selection
+    LEFT JOIN word_frequencies f
+           ON f.word_text = p.word_text AND f.word_text = ANY($1)
 ),
 anchor AS (
   SELECT * FROM phrase ORDER BY freq, pos LIMIT 1

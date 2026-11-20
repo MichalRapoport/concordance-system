@@ -28,6 +28,14 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
+// Authenticated responses must never be served from the browser or back/forward cache.
+const noStore = (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+};
+app.use('/auth', noStore);
+app.use('/api', noStore);
+
 app.use('/auth', require('#routes/auth'));
 
 app.get('/api/health', (req, res) => {

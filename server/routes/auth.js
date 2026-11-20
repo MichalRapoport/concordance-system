@@ -7,7 +7,12 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 const router = Router();
 
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+// prompt=select_account: replaying this URL from browser history after logout
+// stops at Google's account chooser instead of silently signing back in.
+router.get(
+  '/google',
+  passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }),
+);
 
 router.get(
   '/google/callback',
@@ -16,9 +21,13 @@ router.get(
 );
 
 router.post('/logout', (req, res, next) => {
-  req.logout((err) => {
-    if (err) return next(err);
-    res.json({ ok: true });
+  req.logout((logoutError) => {
+    if (logoutError) return next(logoutError);
+    req.session.destroy((destroyError) => {
+      if (destroyError) return next(destroyError);
+      res.clearCookie('connect.sid');
+      res.json({ ok: true });
+    });
   });
 });
 

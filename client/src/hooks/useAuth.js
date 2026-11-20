@@ -1,19 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 
 export function useAuth() {
   const [user, setUser] = useState(undefined);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    axios
+  const checkSession = useCallback(() => {
+    return axios
       .get('/auth/me', { withCredentials: true })
       .then((res) => setUser(res.data.user))
       .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
   }, []);
 
-  const logout = () => axios.post('/auth/logout', {}, { withCredentials: true }).then(() => setUser(null));
+  useEffect(() => {
+    checkSession();
+
+    // A page restored from the back/forward cache keeps its old React state,
+    // so ask the server again whether the session is still alive.
+    const onPageShow = (event) => {
+      if (event.persisted) checkSession();
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    // Any 401 from the API means the session is gone: drop to the login page.
+    const interceptorId = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response?.status === 401) setUser(null);
+        return Promise.reject(error);
+      },
+    );
+
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      axios.interceptors.response.eject(interceptorId);
+    };
+  }, [checkSession]);
+
+  // replace() swaps the dashboard out of history, so Back cannot return to it.
+  const logout = () =>
+    axios
+      .post('/auth/logout', {}, { withCredentials: true })
+      .finally(() => window.location.replace('/'));
 
   return { user, isLoading, logout };
 }

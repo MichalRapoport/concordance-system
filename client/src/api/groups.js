@@ -12,6 +12,12 @@ export async function createGroup(groupName, description) {
   return data.group;
 }
 
+export async function renameGroup(groupId, groupName) {
+  const { data } = await axios.patch(`/api/groups/${groupId}`, { group_name: groupName });
+
+  return data.group;
+}
+
 export async function deleteGroup(groupId) {
   await axios.delete(`/api/groups/${groupId}`);
 }

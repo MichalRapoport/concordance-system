@@ -40,6 +40,35 @@ async function postGroup(req, res) {
   }
 }
 
+async function patchGroup(req, res) {
+  const groupId = parsePositiveInt(req.params.id);
+  if (groupId === null) {
+    return res.status(400).json({ ok: false, error: 'id must be a positive integer' });
+  }
+
+  const { group_name } = req.body || {};
+  if (!group_name || typeof group_name !== 'string' || group_name.trim() === '') {
+    return res.status(400).json({ ok: false, error: 'group_name is required' });
+  }
+  if (group_name.trim().length > 255) {
+    return res.status(400).json({ ok: false, error: 'group_name must not exceed 255 characters' });
+  }
+
+  try {
+    const group = await groupService.renameGroup({ groupId, groupName: group_name.trim() });
+    if (!group) {
+      return res.status(404).json({ ok: false, error: 'group not found' });
+    }
+    return res.json({ ok: true, group });
+  } catch (err) {
+    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
+      return res.status(409).json({ ok: false, error: 'a group with that name already exists' });
+    }
+    logger.error('patchGroup failed:', err.message);
+    return res.status(500).json({ ok: false, error: 'failed to rename word group' });
+  }
+}
+
 async function removeGroup(req, res) {
   const groupId = parsePositiveInt(req.params.id);
   if (groupId === null) {
@@ -123,6 +152,7 @@ async function getGroupIndex(req, res) {
 module.exports = {
   listGroups,
   postGroup,
+  patchGroup,
   removeGroup,
   postWordToGroup,
   removeWordFromGroupHandler,

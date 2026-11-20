@@ -1,7 +1,7 @@
 import { useReducer, useEffect, useCallback, useState } from 'react';
 import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
-import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
-import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
+import { AlertCircle, FolderOpen, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { fetchGroups, createGroup, renameGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
@@ -18,6 +18,10 @@ const initialState = {
   newName: '',
   createError: null,
   saving: false,
+  renaming: false,
+  renameName: '',
+  renameError: null,
+  renameSaving: false,
   mutationError: null,
 };
 
@@ -30,7 +34,7 @@ function reducer(state, action) {
     case 'FETCH_ERROR':
       return { ...state, loading: false, error: action.error };
     case 'SELECT_GROUP':
-      return { ...state, selectedId: action.id };
+      return { ...state, selectedId: action.id, renaming: false, renameName: '', renameError: null };
     case 'OPEN_CREATE_FORM':
       return { ...state, creating: true, newName: '', createError: null };
     case 'CLOSE_CREATE_FORM':
@@ -43,6 +47,18 @@ function reducer(state, action) {
       return { ...state, saving: false, creating: false, newName: '', selectedId: action.selectedId };
     case 'SAVE_ERROR':
       return { ...state, saving: false, createError: action.error };
+    case 'OPEN_RENAME_FORM':
+      return { ...state, renaming: true, renameName: action.name, renameError: null };
+    case 'CLOSE_RENAME_FORM':
+      return { ...state, renaming: false, renameName: '', renameError: null };
+    case 'SET_RENAME_NAME':
+      return { ...state, renameName: action.name, renameError: null };
+    case 'RENAME_START':
+      return { ...state, renameSaving: true, renameError: null };
+    case 'RENAME_SUCCESS':
+      return { ...state, renameSaving: false, renaming: false, renameName: '' };
+    case 'RENAME_ERROR':
+      return { ...state, renameSaving: false, renameError: action.error };
     case 'MUTATION_ERROR':
       return { ...state, mutationError: action.error };
     case 'CLEAR_MUTATION_ERROR':
@@ -54,7 +70,7 @@ function reducer(state, action) {
 
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { groups, loading, error, selectedId, creating, newName, createError, saving, mutationError } = state;
+  const { groups, loading, error, selectedId, creating, newName, createError, saving, renaming, renameName, renameError, renameSaving, mutationError } = state;
   const [hoveredGroupId, setHoveredGroupId] = useState(null);
 
   const load = useCallback(async () => {
@@ -112,6 +128,24 @@ export default function GroupManager() {
       dispatch({
         type: 'MUTATION_ERROR',
         error: addError.response?.data?.error || addError.message || 'Failed to add word',
+      });
+    }
+  }
+
+  async function handleRename() {
+    const name = renameName.trim();
+    if (!name) return;
+    dispatch({ type: 'RENAME_START' });
+    try {
+      await renameGroup(selectedId, name);
+      await load();
+      dispatch({ type: 'RENAME_SUCCESS' });
+    } catch (renameError) {
+      dispatch({
+        type: 'RENAME_ERROR',
+        error: renameError.response?.status === 409
+          ? 'A group with that name already exists'
+          : renameError.response?.data?.error || renameError.message,
       });
     }
   }
@@ -225,7 +259,42 @@ export default function GroupManager() {
         <div style={styles.groupDetail}>
           <div className="sheet reveal" style={{ ...styles.groupDetailPanel, '--i': 1 }}>
             <div className="eyebrow" style={styles.groupDetailLabel}>Selected group</div>
-            <div className="display" style={styles.groupDetailTitle}>{selected.group_name}</div>
+            {renaming ? (
+              <>
+                <TextInput
+                  size="sm"
+                  autoFocus
+                  value={renameName}
+                  error={renameError}
+                  onChange={(event) => dispatch({ type: 'SET_RENAME_NAME', name: event.currentTarget.value })}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') handleRename();
+                    if (event.key === 'Escape') dispatch({ type: 'CLOSE_RENAME_FORM' });
+                  }}
+                  mb={renameError ? 4 : 6}
+                />
+                <Group gap="xs" mb={16}>
+                  <Button size="xs" loading={renameSaving} disabled={!renameName.trim()} onClick={handleRename}>
+                    Save
+                  </Button>
+                  <Button size="xs" variant="subtle" color="dark" onClick={() => dispatch({ type: 'CLOSE_RENAME_FORM' })}>
+                    Cancel
+                  </Button>
+                </Group>
+              </>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                <div className="display" style={{ fontSize: 22 }}>{selected.group_name}</div>
+                <Tooltip label="Rename">
+                  <ActionIcon
+                    {...iconStyles.editAction}
+                    onClick={() => dispatch({ type: 'OPEN_RENAME_FORM', name: selected.group_name })}
+                  >
+                    <Pencil size={13} />
+                  </ActionIcon>
+                </Tooltip>
+              </div>
+            )}
 
             {selected.words.length === 0 ? (
               <Text size="sm" c="dimmed" style={styles.groupDetailEmpty}>

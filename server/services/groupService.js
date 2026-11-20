@@ -21,6 +21,15 @@ async function createGroup({ groupName, description }) {
   }
 }
 
+async function renameGroup({ groupId, groupName }) {
+  const client = await getConnection();
+  try {
+    return await repo.renameGroup(client, { groupId, groupName });
+  } finally {
+    client.release();
+  }
+}
+
 async function deleteGroup(groupId) {
   const client = await getConnection();
   try {
@@ -72,4 +81,4 @@ async function getGroupIndex(groupId) {
   }
 }
 
-module.exports = { listGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup, getGroupIndex };
+module.exports = { listGroups, createGroup, renameGroup, deleteGroup, addWordToGroup, removeWordFromGroup, getGroupIndex };

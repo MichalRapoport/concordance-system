@@ -13,7 +13,7 @@ export async function createGroup(groupName, description) {
 }
 
 export async function renameGroup(groupId, groupName) {
-  const { data } = await axios.patch(`/api/groups/${groupId}`, { group_name: groupName });
+  const { data } = await api.patch(`/groups/${groupId}`, { group_name: groupName });
 
   return data.group;
 }

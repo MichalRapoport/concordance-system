@@ -82,7 +82,7 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
         </Group>
       </div>
 
-      {error && <ErrorBanner error={error} />}
+      {error && <ErrorBanner compact title="Couldn't load the context" error={error} />}
 
       {!error && kwic && (
         <div

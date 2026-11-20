@@ -1,15 +1,15 @@
 // End-to-end smoke test (M13): load lyrics -> index -> KWIC -> group -> export XML -> re-import.
 //
-// Data safety: importing a backup replaces the whole database. The file this
-// test imports is the full export it took a moment earlier, so everything that
-// was in the database before the run is restored as it was. The test's own
-// text and group are deleted at the end.
+// Data safety: the run uses its own database (concordance_test, see
+// playwright.config.js). Importing a backup replaces that whole database; the
+// file this test imports is the full export it took a moment earlier, so it
+// ends as it started. The test's own text and group are deleted at the end.
 
 const path = require('path');
 const fs = require('fs');
 const { test, expect } = require('@playwright/test');
 
-const API = 'http://localhost:3001/api';
+const API = `${process.env.E2E_SERVER_URL || 'http://localhost:3101'}/api`;
 const LYRICS_FILE = 'smoke-lyrics.txt';
 const LYRICS = path.join(__dirname, 'fixtures', LYRICS_FILE);
 const WORD = 'zorblaxquint';
@@ -119,7 +119,8 @@ test('load -> index -> KWIC -> group -> export XML -> re-import', async ({ page 
   // 6. Re-import the backup just taken.
   await page.locator('input[type="file"]').setInputFiles(backupPath);
   await page.getByRole('button', { name: 'Replace all data' }).click();
-  await expect(page.getByText('Database restored')).toBeVisible();
+  await expect(page.locator('.xb-result').getByText('Database restored')).toBeVisible();
+  await expect(page.locator('.mantine-Notification-title', { hasText: 'Database restored' })).toBeVisible();
 
   // The text and the group survived the round trip.
   await openSection(page, 'Word index');

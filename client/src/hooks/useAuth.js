@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { api } from '../services/api';
+import { notifySessionEnded } from '../services/feedback';
 
 export function useAuth() {
   const [user, setUser] = useState(undefined);
   const [isLoading, setIsLoading] = useState(true);
+  // Read inside the 401 handler, which is registered once.
+  const signedInRef = useRef(false);
+  signedInRef.current = Boolean(user);
 
   const checkSession = useCallback(() => {
     return axios
@@ -28,7 +32,10 @@ export function useAuth() {
     const interceptorId = api.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response?.status === 401) setUser(null);
+        if (error.response?.status === 401) {
+          if (signedInRef.current) notifySessionEnded();
+          setUser(null);
+        }
         return Promise.reject(error);
       },
     );

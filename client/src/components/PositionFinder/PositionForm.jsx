@@ -26,6 +26,7 @@ function OutOf({ max }) {
 
 export default function PositionForm({
   documents,
+  documentsUnavailable = false,
   docId,
   onDocChange,
   mode,
@@ -78,7 +79,11 @@ export default function PositionForm({
         <div ref={(el) => (cellRefs.current.doc = el)} style={{ flex: '1 1 260px', minWidth: 0 }}>
           <Select
             label="Text"
-            placeholder={documents.length ? 'Choose a text' : 'No texts loaded yet'}
+            placeholder={
+              documentsUnavailable
+                ? "Couldn't load the texts"
+                : documents.length ? 'Choose a text' : 'No texts loaded yet'
+            }
             data={documentOptions}
             value={docId}
             onChange={onDocChange}

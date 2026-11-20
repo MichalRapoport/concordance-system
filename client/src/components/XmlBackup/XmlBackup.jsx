@@ -5,6 +5,7 @@ import { exportBackup, importBackup } from '../../api/xml';
 import { downloadText } from '../../utils/download';
 import ErrorBanner from '../WordIndex/ErrorBanner';
 import { getErrorMessage } from '../../services/api';
+import { notifyError, notifySuccess } from '../../services/feedback';
 import './XmlBackup.css';
 
 // The restored row counts worth showing after an import.
@@ -19,16 +20,14 @@ const RESTORED_STATS = [
 
 function ExportPanel() {
   const [isExporting, setIsExporting] = useState(false);
-  const [error, setError] = useState(null);
 
   async function handleExport() {
     setIsExporting(true);
-    setError(null);
     try {
       const { text, fileName } = await exportBackup();
       downloadText(text, fileName, 'application/xml');
     } catch (exportError) {
-      setError(getErrorMessage(exportError, 'Failed to export the database.'));
+      notifyError("Couldn't create the backup", exportError, 'No file was downloaded. Try again.');
     } finally {
       setIsExporting(false);
     }
@@ -51,7 +50,6 @@ function ExportPanel() {
       >
         Download XML backup
       </Button>
-      {error && <ErrorBanner error={error} />}
     </section>
   );
 }
@@ -76,8 +74,9 @@ function ImportPanel({ onImported }) {
       setCounts(await importBackup(await file.text()));
       setFile(null);
       onImported();
+      notifySuccess('Database restored', 'Every text and group now comes from the backup.');
     } catch (importError) {
-      setError(getErrorMessage(importError, 'Failed to import the backup.'));
+      setError(getErrorMessage(importError, "The backup couldn't be imported. Try again."));
     } finally {
       setIsImporting(false);
     }
@@ -127,7 +126,13 @@ function ImportPanel({ onImported }) {
         </>
       )}
 
-      {error && <ErrorBanner error={error} />}
+      {error && (
+        <ErrorBanner
+          compact
+          title="The backup wasn't imported. Your data is unchanged."
+          error={error}
+        />
+      )}
 
       {counts && (
         <div className="xb-result">

@@ -177,37 +177,9 @@ export const styles = {
     color: 'var(--ink-soft)',
   },
 
-  errorBanner: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: '14px 18px',
-    background: 'var(--danger-wash)',
-    border: '1px solid var(--danger)',
-    marginBottom: 20,
-  },
 
-  errorIcon: {
-    flexShrink: 0,
-    color: 'var(--danger)',
-    marginTop: 2,
-  },
 
-  errorTitle: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 12,
-    fontWeight: 600,
-    letterSpacing: '0.08em',
-    textTransform: 'uppercase',
-    color: 'var(--danger)',
-    marginBottom: 4,
-  },
 
-  errorMessage: {
-    fontSize: 14,
-    color: 'var(--ink)',
-    marginBottom: 10,
-  },
 
   loadingState: {
     textAlign: 'center',
@@ -221,11 +193,6 @@ export const styles = {
 };
 
 export const mantine = {
-  retryButton: {
-    size: 'xs',
-    variant: 'outline',
-    color: 'red',
-  },
 
   scopeSelect: {
     variant: 'unstyled',

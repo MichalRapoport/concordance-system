@@ -28,7 +28,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
     fetchWordIndex(word, { docId }, { signal: controller.signal })
       .then(setOccurrences)
       .catch((err) => {
-        if (!isCancel(err)) setError(getErrorMessage(err, 'Failed to load the index.'));
+        if (!isCancel(err)) setError(getErrorMessage(err, "The positions couldn't be loaded."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -85,7 +85,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
         </Group>
       </div>
 
-      {error && <ErrorBanner error={error} />}
+      {error && <ErrorBanner compact title="Couldn't load the positions" error={error} />}
 
       {loading && <LoadingState label="Loading index…" />}
 

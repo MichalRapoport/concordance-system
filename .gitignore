@@ -19,3 +19,6 @@ playwright-report/
 
 # Vite cache
 .vite/
+
+# Playwright sign-in state (session cookie)
+e2e/.auth/

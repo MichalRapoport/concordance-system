@@ -28,6 +28,14 @@ async function createGroup(client, { groupName, description }) {
   return result.rows[0];
 }
 
+async function renameGroup(client, { groupId, groupName }) {
+  const result = await client.query(
+    `UPDATE word_groups SET group_name = $1 WHERE id = $2 RETURNING id, group_name`,
+    [groupName, groupId]
+  );
+  return result.rows[0] ?? null;
+}
+
 async function deleteGroup(client, { groupId }) {
   const result = await client.query(
     'DELETE FROM word_groups WHERE id = $1 RETURNING id',
@@ -99,4 +107,4 @@ async function fetchGroupIndex(client, { groupId }) {
   return { group: groupResult.rows[0], words: wordsResult.rows };
 }
 
-module.exports = { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup, fetchGroupIndex };
+module.exports = { fetchGroups, createGroup, renameGroup, deleteGroup, addWordToGroup, removeWordFromGroup, fetchGroupIndex };

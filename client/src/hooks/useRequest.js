@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { getErrorMessage } from '../api/documents';
+import { isCancel, getErrorMessage } from '../services/api';
 
 // Runs `fetcher(request)` once per `request` object; a null request clears the
 // result. A new request aborts the one in flight, so a stale response is never
@@ -28,7 +27,7 @@ export function useRequest(fetcher, request, fallbackMessage) {
     fetcher(request, { signal: controller.signal })
       .then(setResult)
       .catch((requestError) => {
-        if (axios.isCancel(requestError)) return;
+        if (isCancel(requestError)) return;
         setError({
           message: getErrorMessage(requestError, fallbackMessage),
           field: requestError.response?.data?.field ?? null,

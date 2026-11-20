@@ -3,7 +3,7 @@ const lineNumber = (line) => line.line_num;
 
 // The rows of a keyword-in-context window: a gutter label, then the line's
 // words. The current line is washed and the target word set in uppercase
-// vermilion. `isTarget` and `gutter` let callers choose what to highlight
+// in the accent colour. `isTarget` and `gutter` let callers choose what to highlight
 // and how to number the lines.
 export default function KwicLines({
   lines,
@@ -21,7 +21,7 @@ export default function KwicLines({
           display: 'grid',
           gridTemplateColumns: '4.5rem minmax(0, 1fr)',
           padding: '3px 20px',
-          background: isCurrent ? 'var(--vermilion-wash)' : 'transparent',
+          background: isCurrent ? 'var(--accent-wash)' : 'transparent',
           color: isCurrent ? 'var(--ink)' : 'var(--ink-soft)',
         }}
       >
@@ -36,7 +36,7 @@ export default function KwicLines({
             <span key={token.token_order}>
               {i > 0 && ' '}
               {isTarget(token) ? (
-                <strong style={{ color: 'var(--vermilion)', textTransform: 'uppercase' }}>
+                <strong style={{ color: 'var(--accent)', textTransform: 'uppercase' }}>
                   {token.text}
                 </strong>
               ) : (

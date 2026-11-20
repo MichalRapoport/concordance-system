@@ -191,6 +191,10 @@ async function run() {
       facets.years.min <= 1990 && facets.years.max >= 2015,
       `facets year range covers fixtures (got ${facets.years.min}..${facets.years.max})`
     );
+    check(
+      facets.documentCount === unfiltered.length,
+      `facets count every document (got ${facets.documentCount}, expected ${unfiltered.length})`
+    );
 
     console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
     if (failures.length) {

@@ -1,7 +1,7 @@
-import { useReducer, useEffect, useCallback, useState } from 'react';
+import { useReducer, useEffect, useCallback } from 'react';
 import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
-import { AlertCircle, FolderOpen, Plus, Trash2, X } from 'lucide-react';
-import { fetchGroups, createGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
+import { AlertCircle, FolderOpen, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { fetchGroups, createGroup, renameGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
 import ErrorBanner from '../WordIndex/ErrorBanner';
@@ -18,6 +18,10 @@ const initialState = {
   newName: '',
   createError: null,
   saving: false,
+  renamingId: null,
+  renameName: '',
+  renameError: null,
+  renameSaving: false,
   mutationError: null,
 };
 
@@ -30,7 +34,7 @@ function reducer(state, action) {
     case 'FETCH_ERROR':
       return { ...state, loading: false, error: action.error };
     case 'SELECT_GROUP':
-      return { ...state, selectedId: action.id };
+      return { ...state, selectedId: action.id, renamingId: null, renameName: '', renameError: null };
     case 'OPEN_CREATE_FORM':
       return { ...state, creating: true, newName: '', createError: null };
     case 'CLOSE_CREATE_FORM':
@@ -43,6 +47,18 @@ function reducer(state, action) {
       return { ...state, saving: false, creating: false, newName: '', selectedId: action.selectedId };
     case 'SAVE_ERROR':
       return { ...state, saving: false, createError: action.error };
+    case 'OPEN_RENAME_FORM':
+      return { ...state, renamingId: action.id, selectedId: action.id, renameName: action.name, renameError: null };
+    case 'CLOSE_RENAME_FORM':
+      return { ...state, renamingId: null, renameName: '', renameError: null };
+    case 'SET_RENAME_NAME':
+      return { ...state, renameName: action.name, renameError: null };
+    case 'RENAME_START':
+      return { ...state, renameSaving: true, renameError: null };
+    case 'RENAME_SUCCESS':
+      return { ...state, renameSaving: false, renamingId: null, renameName: '' };
+    case 'RENAME_ERROR':
+      return { ...state, renameSaving: false, renameError: action.error };
     case 'MUTATION_ERROR':
       return { ...state, mutationError: action.error };
     case 'CLEAR_MUTATION_ERROR':
@@ -54,8 +70,7 @@ function reducer(state, action) {
 
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { groups, loading, error, selectedId, creating, newName, createError, saving, mutationError } = state;
-  const [hoveredGroupId, setHoveredGroupId] = useState(null);
+  const { groups, loading, error, selectedId, creating, newName, createError, saving, renamingId, renameName, renameError, renameSaving, mutationError } = state;
 
   const load = useCallback(async () => {
     dispatch({ type: 'FETCH_START' });
@@ -116,6 +131,24 @@ export default function GroupManager() {
     }
   }
 
+  async function handleRename() {
+    const name = renameName.trim();
+    if (!name) return;
+    dispatch({ type: 'RENAME_START' });
+    try {
+      await renameGroup(renamingId, name);
+      await load();
+      dispatch({ type: 'RENAME_SUCCESS' });
+    } catch (renameErr) {
+      dispatch({
+        type: 'RENAME_ERROR',
+        error: renameErr.response?.status === 409
+          ? 'A group with that name already exists'
+          : renameErr.response?.data?.error || renameErr.message,
+      });
+    }
+  }
+
   async function handleRemoveWord(wordId) {
     dispatch({ type: 'CLEAR_MUTATION_ERROR' });
     try {
@@ -136,7 +169,6 @@ export default function GroupManager() {
     <div style={styles.groupManager(!!selected)}>
       {mutationError && (
         <Alert
-          color="vermilion"
           variant="outline"
           icon={<AlertCircle size={16} />}
           withCloseButton
@@ -152,6 +184,7 @@ export default function GroupManager() {
           <Tooltip label="New group">
             <ActionIcon
               {...iconStyles.addAction}
+              aria-label="New group"
               onClick={() => dispatch({ type: 'OPEN_CREATE_FORM' })}
             >
               <Plus size={14} />
@@ -194,30 +227,65 @@ export default function GroupManager() {
         )}
 
         {groups.map((group) => (
-          <div
-            key={group.id}
-            style={styles.groupRow(group.id === selectedId, hoveredGroupId === group.id)}
-            onMouseEnter={() => setHoveredGroupId(group.id)}
-            onMouseLeave={() => setHoveredGroupId(null)}
-            onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
-          >
-            <div style={styles.groupRowName}>
-              <Text size="sm" style={styles.groupRowTitle(group.id === selectedId)}>
-                {group.group_name}
-              </Text>
-              <Text size="xs" c="dimmed" style={styles.groupRowCount}>
-                {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
-              </Text>
+          renamingId === group.id ? (
+            <div key={group.id} style={styles.groupCreateForm}>
+              <TextInput
+                placeholder="Group name…"
+                size="xs"
+                value={renameName}
+                autoFocus
+                error={renameError}
+                onChange={(event) => dispatch({ type: 'SET_RENAME_NAME', name: event.currentTarget.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') handleRename();
+                  if (event.key === 'Escape') dispatch({ type: 'CLOSE_RENAME_FORM' });
+                }}
+                mb={renameError ? 4 : 6}
+              />
+              <Group gap="xs">
+                <Button size="xs" loading={renameSaving} disabled={!renameName.trim()} onClick={handleRename}>
+                  Save
+                </Button>
+                <Button size="xs" variant="subtle" color="dark" onClick={() => dispatch({ type: 'CLOSE_RENAME_FORM' })}>
+                  Cancel
+                </Button>
+              </Group>
             </div>
-            <Tooltip label="Delete group">
-              <ActionIcon
-                {...iconStyles.deleteAction}
-                onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
-              >
-                <Trash2 size={13} />
-              </ActionIcon>
-            </Tooltip>
-          </div>
+          ) : (
+            <div
+              key={group.id}
+              className="pick-row"
+              style={styles.groupRow(group.id === selectedId)}
+              onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
+            >
+              <div style={styles.groupRowName}>
+                <Text size="sm" style={styles.groupRowTitle(group.id === selectedId)}>
+                  {group.group_name}
+                </Text>
+                <Text size="xs" c="dimmed" style={styles.groupRowCount}>
+                  {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
+                </Text>
+              </div>
+              <Group gap={4} wrap="nowrap">
+                <Tooltip label="Rename group">
+                  <ActionIcon
+                    {...iconStyles.editAction}
+                    onClick={(event) => { event.stopPropagation(); dispatch({ type: 'OPEN_RENAME_FORM', id: group.id, name: group.group_name }); }}
+                  >
+                    <Pencil size={13} />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label="Delete group">
+                  <ActionIcon
+                    {...iconStyles.deleteAction}
+                    onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
+                  >
+                    <Trash2 size={13} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            </div>
+          )
         ))}
       </div>
 

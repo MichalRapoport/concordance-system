@@ -51,6 +51,30 @@ docker compose down
 cd server && node db/init.js --reset
 ```
 
+## End-to-end smoke test
+
+A Playwright test (`e2e/smoke.spec.js`) drives the real app through the whole flow:
+load lyrics → word index → KWIC → word group → export XML → re-import. It also opens every
+section from the sidebar.
+
+```bash
+# One-time: install the root dev tools and the test browser
+npm install
+npm run e2e:install
+# Linux / WSL only, once: the libraries Chromium needs
+sudo npx playwright install-deps chromium
+
+# Every run (the database container must be up and initialised)
+npm run e2e
+```
+
+Playwright starts the server (3001) and the client (5173) itself, or reuses them if they are
+already running. On failure, open the report with `npx playwright show-report`.
+
+> **Note:** the test imports a backup, and an import replaces the whole database. It imports
+> the full export it took a moment earlier, so your existing data comes back exactly as it was.
+> The test's own text and word group are deleted when it finishes.
+
 ## Troubleshooting
 
 | Symptom | Fix |

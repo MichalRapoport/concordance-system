@@ -1,14 +1,18 @@
 import { Button } from '@mantine/core';
+import { AlignLeft } from 'lucide-react';
 import './LoginPage.css';
 
 export default function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-heading">
+        <span className="app-logo login-logo" aria-hidden="true">
+          <AlignLeft size={28} strokeWidth={2.4} />
+        </span>
         <h1 className="display login-title">
           Concordance<em>.</em>
         </h1>
-        <div className="eyebrow">A word index for songs &amp; texts</div>
+        <div className="eyebrow login-tagline">A word index for songs &amp; texts</div>
       </div>
       <div className="login-signin">
         <Button
@@ -16,6 +20,7 @@ export default function LoginPage() {
           href="/auth/google"
           size="md"
           radius="xl"
+          className="login-button"
           leftSection={
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

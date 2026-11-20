@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { getErrorMessage } from '../api/documents';
+import { isCancel, getErrorMessage } from '../services/api';
 import { fetchKwic } from '../api/kwic';
 
 // Loads the surrounding lines for one occurrence. A newer request aborts the
@@ -24,7 +23,7 @@ export function useKwic(occurrence, context) {
     )
       .then(setKwic)
       .catch((requestError) => {
-        if (axios.isCancel(requestError)) return;
+        if (isCancel(requestError)) return;
         setKwic(null);
         setError(getErrorMessage(requestError, 'Failed to load context.'));
       })

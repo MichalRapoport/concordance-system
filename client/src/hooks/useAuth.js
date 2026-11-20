@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import { api } from '../services/api';
 
 export function useAuth() {
   const [user, setUser] = useState(undefined);
@@ -24,7 +25,7 @@ export function useAuth() {
     window.addEventListener('pageshow', onPageShow);
 
     // Any 401 from the API means the session is gone: drop to the login page.
-    const interceptorId = axios.interceptors.response.use(
+    const interceptorId = api.interceptors.response.use(
       (response) => response,
       (error) => {
         if (error.response?.status === 401) setUser(null);
@@ -34,7 +35,7 @@ export function useAuth() {
 
     return () => {
       window.removeEventListener('pageshow', onPageShow);
-      axios.interceptors.response.eject(interceptorId);
+      api.interceptors.response.eject(interceptorId);
     };
   }, [checkSession]);
 

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Alert, Button, FileButton, Group, SimpleGrid } from '@mantine/core';
 import { AlertTriangle, Download, FileCode, Upload } from 'lucide-react';
 import { exportBackup, importBackup } from '../../api/xml';
-import { getErrorMessage } from '../../api/documents';
 import { downloadText } from '../../utils/download';
 import ErrorBanner from '../WordIndex/ErrorBanner';
+import { getErrorMessage } from '../../services/api';
 import './XmlBackup.css';
 
 // The restored row counts worth showing after an import.
@@ -104,11 +104,10 @@ function ImportPanel({ onImported }) {
       {file && (
         <>
           <Group gap="sm" wrap="nowrap" className="xb-file">
-            <FileCode size={22} strokeWidth={1.5} color="var(--vermilion)" />
+            <FileCode size={22} strokeWidth={1.5} color="var(--accent)" />
             <div className="xb-file-name">{file.name}</div>
           </Group>
           <Alert
-            color="red"
             radius={0}
             icon={<AlertTriangle size={18} />}
             title="This replaces all current data"
@@ -132,7 +131,7 @@ function ImportPanel({ onImported }) {
 
       {counts && (
         <div className="xb-result">
-          <div className="eyebrow" style={{ color: 'var(--vermilion)' }}>
+          <div className="eyebrow" style={{ color: 'var(--accent)' }}>
             Database restored
           </div>
           <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="md" mt="sm">

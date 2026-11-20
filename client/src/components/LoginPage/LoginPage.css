@@ -1,33 +1,58 @@
+/* Sign-in screen in the "Clean studio" look: the grey page, the indigo logo
+   tile from the top bar, and one primary button. Colours come from global.css. */
 .login-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 32px;
+  gap: 36px;
   padding: 32px 16px;
+  background:
+    radial-gradient(60% 50% at 50% 0%, var(--accent-wash) 0%, transparent 100%),
+    var(--paper);
 }
 
 .login-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   text-align: center;
 }
 
+.login-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-raised);
+}
+
 .login-title {
-  font-size: clamp(64px, 14vw, 112px);
-  line-height: 0.95;
-  margin: 6px 0 0;
+  font-size: clamp(48px, 11vw, 88px);
+  line-height: 1;
+  margin: 0;
+  color: var(--ink);
 }
 
 .login-title em {
   font-style: normal;
-  color: var(--vermilion);
+  color: var(--accent);
+}
+
+.login-tagline {
+  font-size: 14px;
 }
 
 .login-signin {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.login-button {
+  box-shadow: var(--shadow-raised);
 }
 
 .login-hint {

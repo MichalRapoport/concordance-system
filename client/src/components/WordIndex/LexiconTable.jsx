@@ -25,7 +25,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
       setWords(await fetchWordList({ docId }));
       setPage(0);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to load the words.'));
+      setError(getErrorMessage(err, "The words couldn't be loaded."));
     } finally {
       setLoading(false);
     }
@@ -56,7 +56,7 @@ export default function LexiconTable({ docId, reloadKey, onSelectWord }) {
 
   if (loading) return <LoadingState label="Loading word list…" />;
 
-  if (error) return <ErrorBanner error={error} onRetry={fetchWords} />;
+  if (error) return <ErrorBanner title="Couldn't load the word list" error={error} onRetry={fetchWords} />;
 
   if (words.length === 0) {
     return (

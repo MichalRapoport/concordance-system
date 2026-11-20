@@ -30,7 +30,7 @@ export default function ContextLines({ docId, target, pages, isTarget }) {
 
   const { kwic, error } = useKwic(anchor, 2);
 
-  if (error) return <ErrorBanner error={error} />;
+  if (error) return <ErrorBanner compact title="Couldn't load the surrounding lines" error={error} />;
   if (!kwic) return <LoadingState label="Loading surrounding lines…" />;
 
   return (

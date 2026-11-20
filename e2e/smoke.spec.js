@@ -119,7 +119,8 @@ test('load -> index -> KWIC -> group -> export XML -> re-import', async ({ page 
   // 6. Re-import the backup just taken.
   await page.locator('input[type="file"]').setInputFiles(backupPath);
   await page.getByRole('button', { name: 'Replace all data' }).click();
-  await expect(page.getByText('Database restored')).toBeVisible();
+  await expect(page.locator('.xb-result').getByText('Database restored')).toBeVisible();
+  await expect(page.locator('.mantine-Notification-title', { hasText: 'Database restored' })).toBeVisible();
 
   // The text and the group survived the round trip.
   await openSection(page, 'Word index');

@@ -14,10 +14,10 @@ const GLYPH = <span className="empty-glyph">↧</span>;
 const LOAD_ONCE = {};
 
 export default function SubIndexExport({ onManageGroups }) {
-  const { result: groups, error: groupsError } = useRequest(
+  const { result: groups, error: groupsError, retry: retryGroups } = useRequest(
     fetchGroups,
     LOAD_ONCE,
-    'Failed to load word groups.'
+    "The word groups couldn't be loaded."
   );
   const [groupId, setGroupId] = useState(null);
   const [fileName, setFileName] = useState(''); // what the user typed
@@ -69,7 +69,7 @@ export default function SubIndexExport({ onManageGroups }) {
             <Select
               label="Word group"
               variant="unstyled"
-              placeholder={groups ? 'Choose a group' : 'Loading…'}
+              placeholder={groupsError ? "Couldn't load the groups" : groups ? 'Choose a group' : 'Loading…'}
               data={groupOptions}
               value={groupId}
               onChange={setGroupId}
@@ -103,10 +103,12 @@ export default function SubIndexExport({ onManageGroups }) {
         </div>
       </form>
 
-      {groupsError && <ErrorBanner error={groupsError.message} />}
-      {error && <ErrorBanner error={error.message} />}
+      {groupsError && (
+        <ErrorBanner title="Couldn't load your word groups" error={groupsError.message} onRetry={retryGroups} />
+      )}
+      {error && <ErrorBanner title="The sub-index couldn't be built" error={error.message} />}
       {fileName.trim() !== '' && !toFileName(fileName) && (
-        <ErrorBanner error="That file name has no usable characters. Use letters or numbers." />
+        <ErrorBanner compact title="Choose another file name" error="That name has no usable characters. Use letters or numbers." />
       )}
 
       {!index && !groupsError && !error && (

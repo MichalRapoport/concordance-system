@@ -26,7 +26,7 @@ function emptyReason(result) {
 }
 
 export default function PhraseSearch({ reloadKey, onAddDocument }) {
-  const { documents, error: documentsError } = useDocumentList(reloadKey);
+  const { documents, error: documentsError, retry: retryDocuments } = useDocumentList(reloadKey);
   const [text, setText] = useState('');
   const [docId, setDocId] = useState(null); // null = all texts
   const [request, setRequest] = useState(null);
@@ -109,8 +109,10 @@ export default function PhraseSearch({ reloadKey, onAddDocument }) {
         </div>
       </form>
 
-      {error && <ErrorBanner error={error.message} />}
-      {documentsError && <ErrorBanner error={documentsError} />}
+      {error && <ErrorBanner title="The search couldn't be run" error={error.message} />}
+      {documentsError && (
+        <ErrorBanner title="Couldn't load your texts" error={documentsError} onRetry={retryDocuments} />
+      )}
 
       {!result && !documentsError && (
         <div className="empty-panel reveal" style={{ '--i': 3 }}>

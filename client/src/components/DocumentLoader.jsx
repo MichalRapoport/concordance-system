@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { getErrorMessage } from '../services/api';
 import { createDocument } from '../api/documents';
+import ErrorBanner from './WordIndex/ErrorBanner';
 import {
   ActionIcon,
-  Alert,
   Autocomplete,
   Button,
   FileButton,
@@ -13,7 +13,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core';
-import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
+import { FileText, Search, UploadCloud, X } from 'lucide-react';
 
 const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();
@@ -211,7 +211,11 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
       setUploaded({ fileName: file.name, summary });
       onLoaded?.(summary);
     } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Upload failed.'));
+      setError(
+        requestError.response?.status === 409
+          ? 'A text from this file is already in the index. Rename the file, or delete the old text first.'
+          : getErrorMessage(requestError, "The text wasn't added. Try again.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -277,11 +281,7 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
         </div>
       </div>
 
-      {error && (
-        <Alert mt="lg" variant="outline" icon={<AlertCircle size={18} />}>
-          {error}
-        </Alert>
-      )}
+      {error && <ErrorBanner compact title="The text wasn't added" error={error} />}
 
       <Group justify="flex-end" mt="lg" pt="md" style={{ borderTop: '1px dashed var(--rule)' }}>
         <Button variant="subtle" color="dark" onClick={resetForm} disabled={isSubmitting}>

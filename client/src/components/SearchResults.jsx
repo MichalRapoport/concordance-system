@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Button, Loader } from '@mantine/core';
-import { AlertCircle, FileUp, Trash2 } from 'lucide-react';
+import { ActionIcon, Button, Loader } from '@mantine/core';
+import { FileUp, Trash2 } from 'lucide-react';
 import { styles as iconStyles } from './actionIconStyles';
 import { deleteDocument } from '../api/documents';
 import NoResults from './NoResults';
+import ErrorBanner from './WordIndex/ErrorBanner';
+import { confirmDanger, notifyError, notifySuccess } from '../services/feedback';
 import { hasActiveFilters } from '../search/searchFilters';
 import { pluralize } from '../utils/format';
 
@@ -66,10 +68,20 @@ function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
   const stagger = { '--i': Math.min(index, MAX_STAGGER) };
 
   async function handleDelete() {
+    const name = doc.title || doc.file_name;
+    const confirmed = await confirmDanger({
+      title: `Delete "${name}"?`,
+      message: 'The text and every word occurrence in it are removed from the index. This cannot be undone.',
+      confirmLabel: 'Delete text',
+    });
+    if (!confirmed) return;
     setDeleting(true);
     try {
       await deleteDocument(doc.id);
+      notifySuccess('Text deleted', `"${name}" was removed from the index.`);
       onDelete?.();
+    } catch (deleteError) {
+      notifyError("Couldn't delete the text", deleteError, 'The text is still in the index. Try again.');
     } finally {
       setDeleting(false);
     }
@@ -116,6 +128,7 @@ export default function SearchResults({
   onFiltersChange,
   onAddDocument,
   onDocumentDeleted,
+  onRetry,
 }) {
   const word = searchedFilters.word.trim();
   const ranked = Boolean(word);
@@ -123,16 +136,7 @@ export default function SearchResults({
   const maxMatches = Math.max(1, ...documents.map((doc) => doc.match_count ?? 0));
 
   if (error) {
-    return (
-      <Alert
-        mt="xl"
-        variant="outline"
-        title="The search could not be run"
-        icon={<AlertCircle size={18} />}
-      >
-        {error}
-      </Alert>
-    );
+    return <ErrorBanner title="The search couldn't be run" error={error} onRetry={onRetry} />;
   }
 
   if (!isLoading && documents.length === 0) {

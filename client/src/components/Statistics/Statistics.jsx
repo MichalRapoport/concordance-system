@@ -1,29 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Button, Select, Text } from '@mantine/core';
+import { Select, Text } from '@mantine/core';
 import { fetchStatistics } from '@/api/statistics';
 import { searchDocuments } from '@/api/documents';
 import { styles, mantine } from './Statistics.styles';
 import { getErrorMessage } from '@/services/api';
-
-function ErrorBanner({ error, onRetry }) {
-  return (
-    <div style={styles.errorBanner}>
-      <svg style={styles.errorIcon} width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 5v3.5M8 11h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-      <div>
-        <div style={styles.errorTitle}>Could not load statistics</div>
-        <div style={styles.errorMessage}>{error}</div>
-        {onRetry && (
-          <Button {...mantine.retryButton} onClick={onRetry}>
-            Try again
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
+import ErrorBanner from '@/components/WordIndex/ErrorBanner';
 
 function StatCard({ label, value, variant = 'total' }) {
   const isAvg = variant === 'avg';
@@ -92,7 +73,7 @@ export default function Statistics() {
     setError(null);
     fetchStatistics({ docId, freqLimit: 25 })
       .then((data) => { if (!cancelled) setStats(data); })
-      .catch((fetchError) => { if (!cancelled) setError(getErrorMessage(fetchError, 'Something went wrong. Please try again.')); })
+      .catch((fetchError) => { if (!cancelled) setError(getErrorMessage(fetchError, 'The numbers could not be calculated right now.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [docId, fetchKey]);
@@ -117,7 +98,7 @@ export default function Statistics() {
               data={docOptions}
               value={docId !== undefined ? String(docId) : ''}
               onChange={(value) => setDocId(value ? Number(value) : undefined)}
-              error={docsError ? 'Could not load document list' : undefined}
+              error={docsError ? "Couldn't load the song list" : undefined}
               rightSection={
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style={styles.scopeChevron}>
                   <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -135,7 +116,13 @@ export default function Statistics() {
         </div>
       )}
 
-      {error && <ErrorBanner error={error} onRetry={() => setFetchKey((key) => key + 1)} />}
+      {error && (
+        <ErrorBanner
+          title="Couldn't load the statistics"
+          error={error}
+          onRetry={() => setFetchKey((key) => key + 1)}
+        />
+      )}
 
       {!loading && !error && summary && (
         <>

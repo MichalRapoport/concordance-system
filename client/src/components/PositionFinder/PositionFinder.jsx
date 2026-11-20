@@ -61,7 +61,7 @@ function Kbd({ children }) {
 }
 
 export default function PositionFinder({ reloadKey, onAddDocument }) {
-  const { documents, error: documentsError } = useDocumentList(reloadKey);
+  const { documents, error: documentsError, retry: retryDocuments } = useDocumentList(reloadKey);
   const [docId, setDocId] = useState(null);
   const bounds = usePositionBounds(docId);
   const [mode, setMode] = useState('page');
@@ -207,6 +207,7 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
 
       <PositionForm
         documents={documents}
+        documentsUnavailable={Boolean(documentsError)}
         docId={docId}
         onDocChange={changeDocument}
         mode={mode}
@@ -223,8 +224,10 @@ export default function PositionFinder({ reloadKey, onAddDocument }) {
         cellRefs={cellRefs}
       />
 
-      {error && <ErrorBanner error={error.message} />}
-      {documentsError && <ErrorBanner error={documentsError} />}
+      {error && <ErrorBanner title="The search couldn't be run" error={error.message} />}
+      {documentsError && (
+        <ErrorBanner title="Couldn't load your texts" error={documentsError} onRetry={retryDocuments} />
+      )}
 
       {!result && !documentsError && documents.length === 0 && (
         <div className="empty-panel reveal" style={{ '--i': 3 }}>

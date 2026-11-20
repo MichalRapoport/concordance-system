@@ -76,6 +76,7 @@ function Workspace({ user, onLogout }) {
                 onFiltersChange={setFilters}
                 onAddDocument={goToLoad}
                 onDocumentDeleted={reload}
+                onRetry={reload}
               />
             </>
           )}

@@ -13,4 +13,9 @@ export const styles = {
     size: 'xs',
     variant: 'transparent',
   },
+  editAction: {
+    size: 'xs',
+    variant: 'subtle',
+    color: 'dark',
+  },
 };

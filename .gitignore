@@ -1,31 +1,18 @@
-# Dependencies
 node_modules/
-client/node_modules/
-server/node_modules/
-
-# Build output
 dist/
-build/
-client/dist/
 
-# Environment & secrets
+# Environment
 .env
-.env.local
-*.local
+.env.*
+!.env.example
 
-# Logs
-*.log
-npm-debug.log*
-
-# OS
+# macOS
 .DS_Store
 
-# Editor
-.vscode/
-.idea/
-
-# Oracle wallet / credentials
-wallet/
-*.ora
-Concordance System Project Proposal (8).pdf
+# Assignment files
+*.pdf
 MISSION_BRIEF.md
+
+# Playwright
+test-results/
+playwright-report/

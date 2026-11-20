@@ -1,5 +1,6 @@
 DROP VIEW  IF EXISTS word_frequencies CASCADE;
 DROP FUNCTION IF EXISTS sync_expression_text() CASCADE;
+DROP TABLE IF EXISTS transactions_log CASCADE;
 DROP TABLE IF EXISTS expression_words CASCADE;
 DROP TABLE IF EXISTS expressions      CASCADE;
 DROP TABLE IF EXISTS group_members    CASCADE;

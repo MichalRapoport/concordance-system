@@ -1,6 +1,6 @@
 'use strict';
 
-const { withTransaction } = require('#config/db');
+const { runLogged } = require('./transactionLogService');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { ValidationError } = require('#utils/errors');
 const repo = require('#repositories/documentRepository');
@@ -22,7 +22,7 @@ function coercePublicationYear(raw) {
   return year;
 }
 
-async function loadDocument({ fileName, filePath, content, metadata }, injectedClient = null) {
+async function loadDocument({ fileName, filePath, content, metadata, actor = null }, injectedClient = null) {
   metadata = metadata ?? {};
   if (!fileName || !filePath) {
     throw new ValidationError('fileName and filePath are required');
@@ -38,7 +38,22 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
 
   const publicationYear = coercePublicationYear(metadata.publication_year);
 
-  return withTransaction(async (client) => {
+  const logEntry = {
+    actor,
+    action: 'document.upload',
+    entityType: 'document',
+    describe: (summary) => ({
+      entityId: summary.doc_id,
+      details: {
+        file_name: summary.file_name,
+        title: metadata.title ?? null,
+        lines: summary.lines,
+        tokens: summary.tokens,
+      },
+    }),
+  };
+
+  return runLogged(logEntry, async (client) => {
     const { id: documentId } = await repo.insertDocument(client, {
       fileName, filePath,
       title: metadata.title ?? null,
@@ -81,8 +96,17 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
   }, injectedClient);
 }
 
-async function deleteDocument(docId, injectedClient = null) {
-  return withTransaction((client) => repo.deleteDocumentById(client, docId), injectedClient);
+async function deleteDocument(docId, injectedClient = null, actor = null) {
+  return runLogged(
+    {
+      actor,
+      action: 'document.delete',
+      entityType: 'document',
+      describe: (deleted) => (deleted ? { entityId: docId, details: {} } : null),
+    },
+    (client) => repo.deleteDocumentById(client, docId),
+    injectedClient
+  );
 }
 
 module.exports = { loadDocument, deleteDocument };

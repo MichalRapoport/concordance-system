@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { api } from '../services/api';
 import { POSITION_MODES } from '../search/positionModes';
 
 // Looks up a position either by coordinates in `mode` (a, b and an optional
@@ -9,11 +9,11 @@ export async function fetchPosition({ docId, mode, a, b, word, tokenOrder }, { s
     tokenOrder != null
       ? { doc_id: docId, mode, token_order: tokenOrder }
       : { doc_id: docId, mode, [aName]: a, [bName]: b, word: word || undefined };
-  const response = await axios.get('/api/position', { params, signal });
+  const response = await api.get('/position', { params, signal });
   return response.data;
 }
 
 export async function fetchPositionBounds(docId, { signal } = {}) {
-  const response = await axios.get('/api/position/bounds', { params: { doc_id: docId }, signal });
+  const response = await api.get('/position/bounds', { params: { doc_id: docId }, signal });
   return response.data;
 }

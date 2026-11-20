@@ -1,46 +1,47 @@
 import { createTheme } from '@mantine/core';
 
-// "Letterpress index": warm paper, ink-black type, one vermilion accent —
-// the rubric red of old printed concordances. The gray scale is warmed so
-// every Mantine border, placeholder and muted text matches the paper.
-const vermilion = [
-  '#fdf0ec',
-  '#f9dcd3',
-  '#f2b5a5',
-  '#ea8b74',
-  '#e3684b',
-  '#de5333',
-  '#dc4826',
-  '#c3391a',
-  '#ae3115',
-  '#98260e',
+// "Clean studio": a cool grey page, white cards with soft shadows, and one
+// indigo accent. Inter for text, Space Grotesk for headings and numbers.
+const brand = [
+  '#eef2ff',
+  '#e0e7ff',
+  '#c7d2fe',
+  '#a5b4fc',
+  '#818cf8',
+  '#6366f1',
+  '#4f46e5',
+  '#4338ca',
+  '#3730a3',
+  '#312e81',
 ];
 
 const gray = [
-  '#faf7f0',
-  '#f3eee3',
-  '#e7e0d0',
-  '#d6ccb7',
-  '#b9ad94',
-  '#8f846c',
-  '#6f6552',
-  '#544c3e',
-  '#3a342a',
-  '#1d1912',
+  '#f9fafb',
+  '#f3f4f6',
+  '#e5e7eb',
+  '#d1d5db',
+  '#9ca3af',
+  '#6b7280',
+  '#4b5563',
+  '#374151',
+  '#1f2937',
+  '#111827',
 ];
 
 export const theme = createTheme({
-  primaryColor: 'vermilion',
-  primaryShade: 7,
-  colors: { vermilion, gray },
-  black: '#1d1912',
-  white: '#fbf8f1',
-  fontFamily: '"Schibsted Grotesk", sans-serif',
-  fontFamilyMonospace: '"IBM Plex Mono", monospace',
-  headings: { fontFamily: 'Gloock, serif', fontWeight: '400' },
-  defaultRadius: 'xs',
+  primaryColor: 'brand',
+  primaryShade: 6,
+  colors: { brand, gray },
+  black: '#111827',
+  white: '#ffffff',
+  fontFamily: 'Inter, sans-serif',
+  fontFamilyMonospace: '"JetBrains Mono", monospace',
+  headings: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: '700' },
+  defaultRadius: 'md',
   cursorType: 'pointer',
   components: {
+    // Every alert in the app reports an error or a risk, so red is the default.
+    Alert: { defaultProps: { color: 'red' } },
     Badge: { styles: { root: { textTransform: 'none' } } },
     Tooltip: { defaultProps: { withArrow: true, color: 'dark' } },
   },
@@ -50,10 +51,10 @@ export function cssVariablesResolver() {
   return {
     variables: {},
     light: {
-      '--mantine-color-body': '#fbf8f1',
-      '--mantine-color-text': '#1d1912',
-      '--mantine-color-dimmed': '#6f6552',
-      '--mantine-color-default-border': '#b9ad94',
+      '--mantine-color-body': '#ffffff',
+      '--mantine-color-text': '#111827',
+      '--mantine-color-dimmed': '#6b7280',
+      '--mantine-color-default-border': '#d1d5db',
     },
     dark: {},
   };

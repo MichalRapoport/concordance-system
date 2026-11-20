@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { isCancel } from '../services/api';
 import { searchDocuments } from '../api/documents';
 import { EMPTY_FILTERS, getActiveFilterGroups, toSearchParams } from '../search/searchFilters';
 
@@ -54,7 +54,7 @@ export function useFilterSuggestions(filters) {
         })
       )
       .catch((requestError) => {
-        if (!axios.isCancel(requestError)) setState(IDLE);
+        if (!isCancel(requestError)) setState(IDLE);
       });
 
     return () => controller.abort();

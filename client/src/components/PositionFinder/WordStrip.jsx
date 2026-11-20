@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// The found line or sentence, one button per word. A vermilion marker sits
+// The found line or sentence, one button per word. An accent-coloured marker sits
 // behind the target word and glides to the next one as the user steps, so the
 // eye follows the movement instead of re-reading the line. The parent remounts
 // this component (via `key`) for each new line or sentence: the words then

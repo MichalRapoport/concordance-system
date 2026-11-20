@@ -1,4 +1,5 @@
-import axios from 'axios';
+import { isCancel, getErrorMessage } from '../../services/api';
+import { fetchWordIndex } from '../../api/words';
 import { useState, useEffect } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
@@ -24,12 +25,10 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    const params = docId ? { doc_id: docId } : {};
-    axios
-      .get(`/api/words/${encodeURIComponent(word)}/index`, { params, signal: controller.signal })
-      .then(({ data }) => setOccurrences(data.occurrences ?? []))
+    fetchWordIndex(word, { docId }, { signal: controller.signal })
+      .then(setOccurrences)
       .catch((err) => {
-        if (!axios.isCancel(err)) setError(err.response?.data?.error || err.message);
+        if (!isCancel(err)) setError(getErrorMessage(err, 'Failed to load the index.'));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -60,7 +59,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
           <div>
             <Group gap="xs" align="baseline">
               <span style={{ color: 'var(--ink-soft)', fontSize: 13 }}>Positional index for</span>
-              <code className="display" style={{ fontSize: '1.1rem', color: 'var(--vermilion)' }}>
+              <code className="display" style={{ fontSize: '1.1rem', color: 'var(--accent)' }}>
                 {word}
               </code>
             </Group>

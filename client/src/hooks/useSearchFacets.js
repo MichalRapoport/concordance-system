@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { isCancel } from '../services/api';
 import { fetchSearchFacets } from '../api/documents';
 import { TEXT_FILTER_FIELDS } from '../search/searchFilters';
 
@@ -7,6 +7,8 @@ const EMPTY_FACETS = {
   ...Object.fromEntries(TEXT_FILTER_FIELDS.map(({ key }) => [key, []])),
   genres: [],
   years: { min: null, max: null },
+  // Unknown until loaded (or when loading fails), so it is never shown as 0 texts.
+  documentCount: null,
 };
 
 // Dropdown options and year range for the filter bar. Failures fall back to
@@ -19,7 +21,7 @@ export function useSearchFacets(reloadKey) {
     fetchSearchFacets({ signal: controller.signal })
       .then((loaded) => setFacets({ ...EMPTY_FACETS, ...loaded }))
       .catch((requestError) => {
-        if (!axios.isCancel(requestError)) setFacets(EMPTY_FACETS);
+        if (!isCancel(requestError)) setFacets(EMPTY_FACETS);
       });
     return () => controller.abort();
   }, [reloadKey]);

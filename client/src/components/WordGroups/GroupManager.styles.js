@@ -19,16 +19,11 @@ export const styles = {
     padding: '10px 14px',
     borderBottom: '1px dashed var(--rule)',
   },
-  groupRow: (isSelected, isHovered) => ({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  // Layout, divider and hover come from the .pick-row class.
+  groupRow: (isSelected) => ({
     padding: '10px 14px',
-    borderBottom: '1px dashed var(--rule)',
-    borderLeft: `3px solid ${isSelected ? 'var(--vermilion)' : 'transparent'}`,
-    background: isSelected ? 'var(--vermilion-wash)' : isHovered ? 'rgba(249, 220, 211, 0.45)' : 'transparent',
-    cursor: 'pointer',
-    transition: 'background 150ms',
+    borderLeft: `3px solid ${isSelected ? 'var(--accent)' : 'transparent'}`,
+    background: isSelected ? 'var(--accent-wash)' : undefined,
   }),
   groupRowName: {
     minWidth: 0,
@@ -68,8 +63,8 @@ export const styles = {
   },
   groupWordBadge: {
     fontFamily: 'var(--font-mono)',
-    color: 'var(--vermilion)',
-    borderColor: 'var(--vermilion)',
+    color: 'var(--accent)',
+    borderColor: 'var(--accent)',
   },
   groupSelectPanel: {
     padding: '20px 24px',

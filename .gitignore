@@ -12,3 +12,7 @@ dist/
 # Assignment files
 *.pdf
 MISSION_BRIEF.md
+
+# Playwright
+test-results/
+playwright-report/

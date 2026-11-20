@@ -1,20 +1,21 @@
-import axios from 'axios';
+import { api } from '../services/api';
 
 export async function searchDocuments(params, { signal } = {}) {
-  const response = await axios.get('/api/documents/search', { params, signal });
+  const response = await api.get('/documents/search', { params, signal });
   return response.data.documents;
 }
 
 export async function fetchSearchFacets({ signal } = {}) {
-  const response = await axios.get('/api/documents/facets', { signal });
+  const response = await api.get('/documents/facets', { signal });
   return response.data.facets;
 }
 
-export async function deleteDocument(id) {
-  await axios.delete(`/api/documents/${id}`);
+// Stores a text and indexes every word in it. Resolves to the new document's summary.
+export async function createDocument({ fileName, content, metadata }) {
+  const { data } = await api.post('/documents', { fileName, content, metadata });
+  return data.document;
 }
 
-// Prefer the server's error message (e.g. a 400 validation error) over axios' generic one.
-export function getErrorMessage(error, fallback) {
-  return error.response?.data?.error || error.message || fallback;
+export async function deleteDocument(id) {
+  await api.delete(`/documents/${id}`);
 }

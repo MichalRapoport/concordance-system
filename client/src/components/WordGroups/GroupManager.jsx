@@ -18,7 +18,7 @@ const initialState = {
   newName: '',
   createError: null,
   saving: false,
-  renaming: false,
+  renamingId: null,
   renameName: '',
   renameError: null,
   renameSaving: false,
@@ -34,7 +34,7 @@ function reducer(state, action) {
     case 'FETCH_ERROR':
       return { ...state, loading: false, error: action.error };
     case 'SELECT_GROUP':
-      return { ...state, selectedId: action.id, renaming: false, renameName: '', renameError: null };
+      return { ...state, selectedId: action.id, renamingId: null, renameName: '', renameError: null };
     case 'OPEN_CREATE_FORM':
       return { ...state, creating: true, newName: '', createError: null };
     case 'CLOSE_CREATE_FORM':
@@ -48,15 +48,15 @@ function reducer(state, action) {
     case 'SAVE_ERROR':
       return { ...state, saving: false, createError: action.error };
     case 'OPEN_RENAME_FORM':
-      return { ...state, renaming: true, renameName: action.name, renameError: null };
+      return { ...state, renamingId: action.id, selectedId: action.id, renameName: action.name, renameError: null };
     case 'CLOSE_RENAME_FORM':
-      return { ...state, renaming: false, renameName: '', renameError: null };
+      return { ...state, renamingId: null, renameName: '', renameError: null };
     case 'SET_RENAME_NAME':
       return { ...state, renameName: action.name, renameError: null };
     case 'RENAME_START':
       return { ...state, renameSaving: true, renameError: null };
     case 'RENAME_SUCCESS':
-      return { ...state, renameSaving: false, renaming: false, renameName: '' };
+      return { ...state, renameSaving: false, renamingId: null, renameName: '' };
     case 'RENAME_ERROR':
       return { ...state, renameSaving: false, renameError: action.error };
     case 'MUTATION_ERROR':
@@ -70,7 +70,7 @@ function reducer(state, action) {
 
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { groups, loading, error, selectedId, creating, newName, createError, saving, renaming, renameName, renameError, renameSaving, mutationError } = state;
+  const { groups, loading, error, selectedId, creating, newName, createError, saving, renamingId, renameName, renameError, renameSaving, mutationError } = state;
   const [hoveredGroupId, setHoveredGroupId] = useState(null);
 
   const load = useCallback(async () => {
@@ -137,15 +137,15 @@ export default function GroupManager() {
     if (!name) return;
     dispatch({ type: 'RENAME_START' });
     try {
-      await renameGroup(selectedId, name);
+      await renameGroup(renamingId, name);
       await load();
       dispatch({ type: 'RENAME_SUCCESS' });
-    } catch (renameError) {
+    } catch (renameErr) {
       dispatch({
         type: 'RENAME_ERROR',
-        error: renameError.response?.status === 409
+        error: renameErr.response?.status === 409
           ? 'A group with that name already exists'
-          : renameError.response?.data?.error || renameError.message,
+          : renameErr.response?.data?.error || renameErr.message,
       });
     }
   }
@@ -228,30 +228,66 @@ export default function GroupManager() {
         )}
 
         {groups.map((group) => (
-          <div
-            key={group.id}
-            style={styles.groupRow(group.id === selectedId, hoveredGroupId === group.id)}
-            onMouseEnter={() => setHoveredGroupId(group.id)}
-            onMouseLeave={() => setHoveredGroupId(null)}
-            onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
-          >
-            <div style={styles.groupRowName}>
-              <Text size="sm" style={styles.groupRowTitle(group.id === selectedId)}>
-                {group.group_name}
-              </Text>
-              <Text size="xs" c="dimmed" style={styles.groupRowCount}>
-                {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
-              </Text>
+          renamingId === group.id ? (
+            <div key={group.id} style={styles.groupCreateForm}>
+              <TextInput
+                placeholder="Group name…"
+                size="xs"
+                value={renameName}
+                autoFocus
+                error={renameError}
+                onChange={(event) => dispatch({ type: 'SET_RENAME_NAME', name: event.currentTarget.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') handleRename();
+                  if (event.key === 'Escape') dispatch({ type: 'CLOSE_RENAME_FORM' });
+                }}
+                mb={renameError ? 4 : 6}
+              />
+              <Group gap="xs">
+                <Button size="xs" loading={renameSaving} disabled={!renameName.trim()} onClick={handleRename}>
+                  Save
+                </Button>
+                <Button size="xs" variant="subtle" color="dark" onClick={() => dispatch({ type: 'CLOSE_RENAME_FORM' })}>
+                  Cancel
+                </Button>
+              </Group>
             </div>
-            <Tooltip label="Delete group">
-              <ActionIcon
-                {...iconStyles.deleteAction}
-                onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
-              >
-                <Trash2 size={13} />
-              </ActionIcon>
-            </Tooltip>
-          </div>
+          ) : (
+            <div
+              key={group.id}
+              style={styles.groupRow(group.id === selectedId, hoveredGroupId === group.id)}
+              onMouseEnter={() => setHoveredGroupId(group.id)}
+              onMouseLeave={() => setHoveredGroupId(null)}
+              onClick={() => dispatch({ type: 'SELECT_GROUP', id: group.id })}
+            >
+              <div style={styles.groupRowName}>
+                <Text size="sm" style={styles.groupRowTitle(group.id === selectedId)}>
+                  {group.group_name}
+                </Text>
+                <Text size="xs" c="dimmed" style={styles.groupRowCount}>
+                  {group.words.length} {group.words.length === 1 ? 'word' : 'words'}
+                </Text>
+              </div>
+              <Group gap={4} wrap="nowrap">
+                <Tooltip label="Rename group">
+                  <ActionIcon
+                    {...iconStyles.editAction}
+                    onClick={(event) => { event.stopPropagation(); dispatch({ type: 'OPEN_RENAME_FORM', id: group.id, name: group.group_name }); }}
+                  >
+                    <Pencil size={13} />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label="Delete group">
+                  <ActionIcon
+                    {...iconStyles.deleteAction}
+                    onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
+                  >
+                    <Trash2 size={13} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            </div>
+          )
         ))}
       </div>
 
@@ -259,42 +295,7 @@ export default function GroupManager() {
         <div style={styles.groupDetail}>
           <div className="sheet reveal" style={{ ...styles.groupDetailPanel, '--i': 1 }}>
             <div className="eyebrow" style={styles.groupDetailLabel}>Selected group</div>
-            {renaming ? (
-              <>
-                <TextInput
-                  size="sm"
-                  autoFocus
-                  value={renameName}
-                  error={renameError}
-                  onChange={(event) => dispatch({ type: 'SET_RENAME_NAME', name: event.currentTarget.value })}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') handleRename();
-                    if (event.key === 'Escape') dispatch({ type: 'CLOSE_RENAME_FORM' });
-                  }}
-                  mb={renameError ? 4 : 6}
-                />
-                <Group gap="xs" mb={16}>
-                  <Button size="xs" loading={renameSaving} disabled={!renameName.trim()} onClick={handleRename}>
-                    Save
-                  </Button>
-                  <Button size="xs" variant="subtle" color="dark" onClick={() => dispatch({ type: 'CLOSE_RENAME_FORM' })}>
-                    Cancel
-                  </Button>
-                </Group>
-              </>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <div className="display" style={{ fontSize: 22 }}>{selected.group_name}</div>
-                <Tooltip label="Rename">
-                  <ActionIcon
-                    {...iconStyles.editAction}
-                    onClick={() => dispatch({ type: 'OPEN_RENAME_FORM', name: selected.group_name })}
-                  >
-                    <Pencil size={13} />
-                  </ActionIcon>
-                </Tooltip>
-              </div>
-            )}
+            <div className="display" style={styles.groupDetailTitle}>{selected.group_name}</div>
 
             {selected.words.length === 0 ? (
               <Text size="sm" c="dimmed" style={styles.groupDetailEmpty}>

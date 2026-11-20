@@ -5,29 +5,25 @@ async function fetchCorpusSummary(client, docId) {
   const documentLinesFilter = docId !== undefined ? 'WHERE dl.doc_id = $1' : '';
   const queryParams         = docId !== undefined ? [docId] : [];
 
-  const documentCountQuery = docId !== undefined
-    ? client.query('SELECT count(*)::int AS document_count FROM documents WHERE id = $1', [docId])
-    : client.query('SELECT count(*)::int AS document_count FROM documents');
-
-  const [wordStatsRow, stanzaCountRow, documentCountRow] = await Promise.all([
-    client.query(
-      `SELECT count(occ.id)::bigint              AS total_words,
-              count(DISTINCT occ.word_id)::int   AS unique_words,
-              coalesce(sum(w.char_length), 0)::bigint AS total_chars
-         FROM occurrences occ
-         JOIN words w ON w.id = occ.word_id
-         ${occurrencesFilter}`,
-      queryParams
-    ),
-    client.query(
-      `SELECT coalesce(sum(distinct_stanzas), 0)::int AS total_stanzas
-         FROM (SELECT count(DISTINCT dl.stanza_num) AS distinct_stanzas
-                 FROM document_lines dl ${documentLinesFilter}
-                GROUP BY dl.doc_id) sub`,
-      queryParams
-    ),
-    documentCountQuery,
-  ]);
+  const wordStatsRow = await client.query(
+    `SELECT count(occ.id)::bigint              AS total_words,
+            count(DISTINCT occ.word_id)::int   AS unique_words,
+            coalesce(sum(w.char_length), 0)::bigint AS total_chars
+       FROM occurrences occ
+       JOIN words w ON w.id = occ.word_id
+       ${occurrencesFilter}`,
+    queryParams
+  );
+  const stanzaCountRow = await client.query(
+    `SELECT coalesce(sum(distinct_stanzas), 0)::int AS total_stanzas
+       FROM (SELECT count(DISTINCT dl.stanza_num) AS distinct_stanzas
+               FROM document_lines dl ${documentLinesFilter}
+              GROUP BY dl.doc_id) sub`,
+    queryParams
+  );
+  const documentCountRow = docId !== undefined
+    ? await client.query('SELECT count(*)::int AS document_count FROM documents WHERE id = $1', [docId])
+    : await client.query('SELECT count(*)::int AS document_count FROM documents');
 
   const documentCount = documentCountRow.rows[0].document_count;
   const totalWords    = parseInt(wordStatsRow.rows[0].total_words, 10);

@@ -16,3 +16,6 @@ MISSION_BRIEF.md
 # Playwright
 test-results/
 playwright-report/
+
+# Vite cache
+.vite/

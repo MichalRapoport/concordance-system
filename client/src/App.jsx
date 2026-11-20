@@ -15,11 +15,23 @@ import PhraseSearch from './components/PhraseSearch/PhraseSearch';
 import SubIndexExport from './components/SubIndexExport/SubIndexExport';
 import Statistics from './components/Statistics/Statistics';
 import XmlBackup from './components/XmlBackup/XmlBackup';
+import LoginPage from './components/LoginPage';
+import { useAuth } from './hooks/useAuth';
 import { useDocumentSearch } from './hooks/useDocumentSearch';
 import { useSearchFacets } from './hooks/useSearchFacets';
 import { EMPTY_FILTERS } from './search/searchFilters';
 
 export default function App() {
+  const { user, isLoading, logout } = useAuth();
+
+  if (isLoading) return null;
+  if (!user) return <LoginPage />;
+
+  return <Workspace user={user} onLogout={logout} />;
+}
+
+// The signed-in app. Kept separate so its data hooks only run with a session.
+function Workspace({ user, onLogout }) {
   const [section, setSection] = useState('search');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [reloadKey, setReloadKey] = useState(0);
@@ -44,7 +56,7 @@ export default function App() {
       navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpened } }}
     >
       <AppShell.Header className="app-shell-header">
-        <Navbar opened={navOpened} onToggle={toggleNav} />
+        <Navbar opened={navOpened} onToggle={toggleNav} user={user} onLogout={onLogout} />
       </AppShell.Header>
 
       <AppShell.Navbar className="app-shell-navbar">

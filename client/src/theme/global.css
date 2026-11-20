@@ -67,7 +67,20 @@ body {
   white-space: nowrap;
 }
 
+.app-user-name {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 @media (max-width: 36em) {
+  .app-user-name {
+    display: none;
+  }
+}
+
+/* The tagline gives way first, so the user and Sign out button keep their room. */
+@media (max-width: 62em) {
   .app-tagline {
     display: none;
   }

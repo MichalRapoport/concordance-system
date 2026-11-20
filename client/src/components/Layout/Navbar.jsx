@@ -1,8 +1,9 @@
-import { Burger, Group } from '@mantine/core';
-import { AlignLeft } from 'lucide-react';
+import { Avatar, Burger, Button, Group } from '@mantine/core';
+import { AlignLeft, LogOut } from 'lucide-react';
 
-// The top bar: the logo and name, and on small screens the burger that opens the sidebar.
-export default function Navbar({ opened, onToggle }) {
+// The top bar: the logo and name, the signed-in user with a sign-out button,
+// and on small screens the burger that opens the sidebar.
+export default function Navbar({ opened, onToggle, user, onLogout }) {
   return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
@@ -18,7 +19,23 @@ export default function Navbar({ opened, onToggle }) {
         </span>
         <span className="app-brand display">Concordance</span>
       </Group>
-      <span className="eyebrow app-tagline">A word index for songs &amp; texts</span>
+      <Group gap="md" wrap="nowrap">
+        <span className="eyebrow app-tagline">A word index for songs &amp; texts</span>
+        <Group gap="xs" wrap="nowrap">
+          <Avatar src={user.avatar} alt="" size={28} radius="xl" color="brand">
+            {user.name?.[0]}
+          </Avatar>
+          <span className="app-user-name">{user.name}</span>
+        </Group>
+        <Button
+          size="xs"
+          variant="default"
+          leftSection={<LogOut size={14} aria-hidden="true" />}
+          onClick={onLogout}
+        >
+          Sign out
+        </Button>
+      </Group>
     </Group>
   );
 }

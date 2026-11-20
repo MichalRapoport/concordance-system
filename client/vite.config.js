@@ -16,7 +16,8 @@ export default defineConfig({
         ? { usePolling: true, interval: 1000 }
         : undefined,
     proxy: {
-      '/api': 'http://localhost:3001',
+      '/api': { target: 'http://localhost:3001', changeOrigin: true },
+      '/auth': { target: 'http://localhost:3001', changeOrigin: true },
     },
   },
 });

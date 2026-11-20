@@ -2,6 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+// The API server the dev proxy forwards to; e2e runs point it at a test server.
+const API_TARGET = process.env.VITE_API_TARGET || 'http://localhost:3001';
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -16,8 +19,8 @@ export default defineConfig({
         ? { usePolling: true, interval: 1000 }
         : undefined,
     proxy: {
-      '/api': { target: 'http://localhost:3001', changeOrigin: true },
-      '/auth': { target: 'http://localhost:3001', changeOrigin: true },
+      '/api': { target: API_TARGET, changeOrigin: true },
+      '/auth': { target: API_TARGET, changeOrigin: true },
     },
   },
 });

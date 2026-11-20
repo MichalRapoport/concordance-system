@@ -2,6 +2,8 @@
 
 const { Router } = require('express');
 const passport = require('passport');
+const { actorFrom } = require('#middleware/auth');
+const { logEvent } = require('#services/transactionLogService');
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
@@ -17,10 +19,17 @@ router.get(
 router.get(
   '/google/callback',
   passport.authenticate('google', { failureRedirect: `${CLIENT_URL}?auth=failed` }),
-  (req, res) => res.redirect(CLIENT_URL),
+  async (req, res) => {
+    await logEvent({ actor: actorFrom(req), action: 'auth.login', entityType: 'session' });
+    res.redirect(CLIENT_URL);
+  },
 );
 
-router.post('/logout', (req, res, next) => {
+router.post('/logout', async (req, res, next) => {
+  // Read the user before logout clears it from the request.
+  const actor = actorFrom(req);
+  if (actor) await logEvent({ actor, action: 'auth.logout', entityType: 'session' });
+
   req.logout((logoutError) => {
     if (logoutError) return next(logoutError);
     req.session.destroy((destroyError) => {

@@ -5,4 +5,7 @@ const requireAuth = (req, res, next) => {
   res.status(401).json({ ok: false, error: 'authentication required' });
 };
 
-module.exports = { requireAuth };
+// Who is making the request, as recorded in transactions_log.
+const actorFrom = (req) => (req.user ? { id: req.user.id, email: req.user.email } : null);
+
+module.exports = { requireAuth, actorFrom };

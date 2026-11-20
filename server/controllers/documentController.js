@@ -4,12 +4,13 @@ const { logger } = require('#utils/logger');
 const { ValidationError } = require('#utils/errors');
 const { PG_ERRORS } = require('#utils/constants');
 const { loadDocument, deleteDocument } = require('#services/documentService');
+const { actorFrom } = require('#middleware/auth');
 
 async function uploadDocument(req, res) {
   const { fileName, content, metadata } = req.body || {};
   const filePath = req.body?.filePath || fileName;
   try {
-    const summary = await loadDocument({ fileName, filePath, content, metadata });
+    const summary = await loadDocument({ fileName, filePath, content, metadata, actor: actorFrom(req) });
     logger.info(
       `Loaded "${summary.file_name}" (doc_id ${summary.doc_id}): ${summary.lines} lines, ${summary.tokens} tokens`
     );
@@ -35,7 +36,7 @@ async function removeDocument(req, res) {
     return res.status(400).json({ ok: false, error: 'invalid document id' });
   }
   try {
-    const deleted = await deleteDocument(docId);
+    const deleted = await deleteDocument(docId, null, actorFrom(req));
     if (!deleted) return res.status(404).json({ ok: false, error: 'document not found' });
     res.json({ ok: true });
   } catch (error) {

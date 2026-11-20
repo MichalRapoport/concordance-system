@@ -364,3 +364,38 @@ SELECT word.word_text,
  GROUP BY word.id, word.word_text
  ORDER BY word.word_text
 ```
+
+## Transactions log - recent activity
+
+Every write (upload, delete, group change, XML import) and every sign-in and
+sign-out adds one row to `transactions_log`. A change and its `success` row
+commit together; a rejected change leaves a `failure` row with the error.
+
+```sql
+SELECT created_at, user_email, action, entity_type, entity_id, status, details
+  FROM transactions_log
+ ORDER BY id DESC
+ LIMIT 50
+```
+
+## Transactions log - activity per user
+
+```sql
+SELECT user_email,
+       count(*)                                    AS actions,
+       count(*) FILTER (WHERE status = 'failure')  AS failures,
+       max(created_at)                             AS last_seen
+  FROM transactions_log
+ GROUP BY user_email
+ ORDER BY last_seen DESC
+```
+
+## Transactions log - failures in the last day
+
+```sql
+SELECT created_at, user_email, action, entity_id, error
+  FROM transactions_log
+ WHERE status = 'failure'
+   AND created_at > now() - interval '1 day'
+ ORDER BY created_at DESC
+```

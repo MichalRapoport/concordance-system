@@ -13,7 +13,7 @@ const SKELETON_ROWS = 6;
 // Rows past this index appear together, so long lists don't trickle in.
 const MAX_STAGGER = 12;
 
-const entryNumber = (index) => `№ ${String(index + 1).padStart(2, '0')}`;
+const entryNumber = (index) => String(index + 1);
 
 function Empty() {
   return <span className="entry-empty">—</span>;
@@ -39,7 +39,7 @@ function EmptyLibrary({ onAddDocument }) {
 function LedgerHead({ ranked }) {
   return (
     <div className="ledger-head eyebrow">
-      <span>№</span>
+      <span>#</span>
       <span>Title</span>
       <span>Artist / Author</span>
       <span>Album</span>
@@ -92,7 +92,9 @@ function LedgerRow({ doc, index, ranked, maxMatches, onDelete }) {
       <span className="entry-num">{entryNumber(index)}</span>
       <div className="cell-title" style={{ minWidth: 0 }}>
         <div className="entry-title">{doc.title || doc.file_name}</div>
-        {doc.title && <div className="entry-file">{doc.file_name}</div>}
+        <div className="entry-file" title="Where the file is kept on the server">
+          {doc.file_path || doc.file_name}
+        </div>
       </div>
       <span className="entry-artist">{doc.author || <Empty />}</span>
       <span className="cell-album">{doc.album || <Empty />}</span>

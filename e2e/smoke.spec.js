@@ -82,6 +82,7 @@ test('load -> index -> KWIC -> group -> export XML -> re-import', async ({ page 
   await expect(titleInput).toHaveValue(TITLE);
   await page.getByRole('button', { name: 'Enter into the index' }).click();
   await expect(page.getByText('Every word is now searchable.')).toBeVisible();
+  await expect(page.getByText(`Saved at: storage/documents/${LYRICS_FILE}`)).toBeVisible();
 
   // 2. Index: the new word is in the word list, with its positional index.
   await openSection(page, 'Word index');
@@ -94,6 +95,17 @@ test('load -> index -> KWIC -> group -> export XML -> re-import', async ({ page 
   await expect(page.getByText(TITLE)).toBeVisible();
   await expect(page.getByText('Lines around')).toBeVisible();
   await expect(page.locator('[data-target-line]')).toContainText(WORD);
+
+  // 3b. Full text: the original file opens on the word's line, with its own
+  // capitals and punctuation.
+  await page.getByRole('button', { name: 'Open full text' }).click();
+  const fullText = page.getByRole('dialog');
+  await expect(fullText.getByText(`storage/documents/${LYRICS_FILE}`)).toBeVisible();
+  await expect(fullText.getByText(/is on page 1, line 2/)).toBeVisible();
+  await expect(fullText.locator('.fulltext-hit').first()).toHaveText(WORD);
+  await expect(fullText.locator('[data-fulltext-target]')).toContainText('The zorblaxquint is humming soft and low');
+  await page.keyboard.press('Escape');
+  await expect(fullText).toBeHidden();
 
   // 4. Group: a new group holding the word.
   await openSection(page, 'Word groups');

@@ -5,7 +5,7 @@ const { query } = require('#config/db');
 const TEXT_FILTER_COLUMNS = ['title', 'author', 'composer', 'performer', 'album'];
 
 const RESULT_COLUMNS = [
-  'id', 'file_name', 'title', 'author', 'composer', 'performer',
+  'id', 'file_name', 'file_path', 'title', 'author', 'composer', 'performer',
   'album', 'publication_year', 'genre', 'upload_date',
 ];
 

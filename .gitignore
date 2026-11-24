@@ -22,3 +22,6 @@ playwright-report/
 
 # Playwright sign-in state (session cookie)
 e2e/.auth/
+
+# Uploaded text files kept by the server
+server/storage/

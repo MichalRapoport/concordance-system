@@ -744,3 +744,12 @@ body {
     margin-left: 54px;
   }
 }
+
+/* The searched word inside the full-text window. */
+.fulltext-hit {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 700;
+  padding: 0 1px;
+  border-radius: 2px;
+}

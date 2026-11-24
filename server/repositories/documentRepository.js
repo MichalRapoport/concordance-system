@@ -48,6 +48,14 @@ async function insertOccurrences(client, occurrences) {
   );
 }
 
+async function findDocumentById(client, docId) {
+  const result = await client.query(
+    'SELECT id, file_name, file_path, title FROM documents WHERE id = $1',
+    [docId]
+  );
+  return result.rows[0] ?? null;
+}
+
 async function deleteDocumentById(client, docId) {
   const result = await client.query('DELETE FROM documents WHERE id = $1', [docId]);
   return result.rowCount > 0;
@@ -59,5 +67,6 @@ module.exports = {
   upsertWords,
   findWordsByTexts,
   insertOccurrences,
+  findDocumentById,
   deleteDocumentById,
 };

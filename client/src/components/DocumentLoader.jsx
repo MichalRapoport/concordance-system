@@ -123,7 +123,12 @@ function UploadSuccess({ fileName, summary, onAddAnother, onViewSearch }) {
       <h2 className="display" style={{ fontSize: '2.25rem', margin: '8px 0 4px', lineHeight: 1.1 }}>
         {fileName}
       </h2>
-      <p style={{ color: 'var(--ink-soft)', margin: '0 0 28px' }}>Every word is now searchable.</p>
+      <p style={{ color: 'var(--ink-soft)', margin: '0 0 6px' }}>Every word is now searchable.</p>
+      {summary.file_path && (
+        <p className="entry-file" style={{ margin: '0 0 28px' }}>
+          Saved at: {summary.file_path}
+        </p>
+      )}
 
       <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="md" mb={32}>
         {SUMMARY_STATS.map(({ key, label }, index) => (

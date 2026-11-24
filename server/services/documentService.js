@@ -3,6 +3,7 @@
 const { runLogged } = require('./transactionLogService');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { ValidationError } = require('#utils/errors');
+const { query } = require('#config/db');
 const repo = require('#repositories/documentRepository');
 
 const MIN_PUBLICATION_YEAR = 0;
@@ -87,6 +88,7 @@ async function loadDocument({ fileName, filePath, content, metadata, actor = nul
     return {
       doc_id: documentId,
       file_name: fileName,
+      file_path: filePath,
       lines: lines.length,
       tokens: tokens.length,
       distinct_words: distinctWordTexts.length,
@@ -109,4 +111,9 @@ async function deleteDocument(docId, injectedClient = null, actor = null) {
   );
 }
 
-module.exports = { loadDocument, deleteDocument };
+// The document's id, name, stored path and title, or null when there is none.
+async function findDocument(docId) {
+  return repo.findDocumentById({ query }, docId);
+}
+
+module.exports = { loadDocument, deleteDocument, findDocument };

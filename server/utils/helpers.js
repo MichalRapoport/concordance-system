@@ -153,6 +153,35 @@ function readPositionQuery(query) {
   return { docId, mode, outer, inner, word };
 }
 
+// ---------- phrase search (phraseController) ----------
+
+// Caps the raw text; phraseService then allows at most 20 words.
+const MAX_PHRASE_LENGTH = 500;
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
+
+// ?q=love%20you[&doc_id=1][&limit=25][&offset=0]
+// q is the phrase; doc_id limits the search to one text; limit/offset pick the page.
+function readPhraseQuery(query) {
+  const text = query.q;
+  if (typeof text !== 'string') throw new ValidationError('q is required', 'q');
+  if (text.length > MAX_PHRASE_LENGTH) {
+    throw new ValidationError(`q must not exceed ${MAX_PHRASE_LENGTH} characters`, 'q');
+  }
+
+  const docId = query.doc_id === undefined || query.doc_id === '' ? null : readId(query, 'doc_id');
+
+  const limit = query.limit === undefined ? DEFAULT_PAGE_SIZE : parsePositiveInt(query.limit);
+  if (limit === null || limit > MAX_PAGE_SIZE) {
+    throw new ValidationError(`limit must be an integer between 1 and ${MAX_PAGE_SIZE}`, 'limit');
+  }
+
+  const offset = query.offset === undefined ? 0 : parseNonNegativeInt(query.offset);
+  if (offset === null) throw new ValidationError('offset must be a non-negative integer', 'offset');
+
+  return { text, docId, limit, offset };
+}
+
 // ---------- XML backup (xmlController) ----------
 
 // PostgreSQL error class 22 (bad data, e.g. "abc" as an id) or 23 (broken rule,
@@ -170,5 +199,6 @@ module.exports = {
   readWordParam,
   readKwicQuery,
   readPositionQuery,
+  readPhraseQuery,
   isBadBackupData,
 };

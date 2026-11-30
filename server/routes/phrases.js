@@ -1,10 +1,10 @@
 'use strict';
 
 const { Router } = require('express');
-const { searchPhrases } = require('../controllers/phraseController');
+const phrases = require('../controllers/phraseController');
 
 const router = Router();
 
-router.get('/search', searchPhrases);
+router.get('/search', phrases.searchPhrases);
 
 module.exports = router;

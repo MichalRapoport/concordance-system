@@ -1,6 +1,6 @@
 'use strict';
 
-const { withConnection } = require('#config/db');
+const db = require('#config/db');
 const { NotFoundError, ValidationError } = require('#utils/errors');
 const { normalizeWord } = require('#utils/textTokenizer');
 const repo = require('#repositories/phraseRepository');
@@ -30,10 +30,7 @@ async function searchPhrase({ text, docId = null, limit, offset }, injected) {
     throw new ValidationError(`a phrase can have at most ${MAX_WORDS} words`, 'q');
   }
 
-  const found = await withConnection(
-    (client) => repo.searchPhrase(client, { words, docId, limit, offset, context: CONTEXT_WORDS }),
-    injected
-  );
+  const found = await repo.searchPhrase(injected ?? db, { words, docId, limit, offset, context: CONTEXT_WORDS });
   if (!found.doc_found) throw new NotFoundError('document not found', 'doc_id');
 
   return {

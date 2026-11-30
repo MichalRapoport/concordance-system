@@ -1,9 +1,8 @@
 'use strict';
 
-const { runLogged } = require('./transactionLogService');
 const { tokenize, distinctWords } = require('#utils/textTokenizer');
 const { ValidationError } = require('#utils/errors');
-const { query } = require('#config/db');
+const db = require('#config/db');
 const repo = require('#repositories/documentRepository');
 
 const MIN_PUBLICATION_YEAR = 0;
@@ -23,7 +22,7 @@ function coercePublicationYear(raw) {
   return year;
 }
 
-async function loadDocument({ fileName, filePath, content, metadata, actor = null }, injectedClient = null) {
+async function loadDocument({ fileName, filePath, content, metadata }, injectedClient = null) {
   metadata = metadata ?? {};
   if (!fileName || !filePath) {
     throw new ValidationError('fileName and filePath are required');
@@ -39,22 +38,7 @@ async function loadDocument({ fileName, filePath, content, metadata, actor = nul
 
   const publicationYear = coercePublicationYear(metadata.publication_year);
 
-  const logEntry = {
-    actor,
-    action: 'document.upload',
-    entityType: 'document',
-    describe: (summary) => ({
-      entityId: summary.doc_id,
-      details: {
-        file_name: summary.file_name,
-        title: metadata.title ?? null,
-        lines: summary.lines,
-        tokens: summary.tokens,
-      },
-    }),
-  };
-
-  return runLogged(logEntry, async (client) => {
+  return db.withTransaction(async (client) => {
     const { id: documentId } = await repo.insertDocument(client, {
       fileName, filePath,
       title: metadata.title ?? null,
@@ -98,22 +82,13 @@ async function loadDocument({ fileName, filePath, content, metadata, actor = nul
   }, injectedClient);
 }
 
-async function deleteDocument(docId, injectedClient = null, actor = null) {
-  return runLogged(
-    {
-      actor,
-      action: 'document.delete',
-      entityType: 'document',
-      describe: (deleted) => (deleted ? { entityId: docId, details: {} } : null),
-    },
-    (client) => repo.deleteDocumentById(client, docId),
-    injectedClient
-  );
+async function deleteDocument(docId, injectedClient = null) {
+  return db.withTransaction((client) => repo.deleteDocumentById(client, docId), injectedClient);
 }
 
 // The document's id, name, stored path and title, or null when there is none.
 async function findDocument(docId) {
-  return repo.findDocumentById({ query }, docId);
+  return repo.findDocumentById(db, docId);
 }
 
 module.exports = { loadDocument, deleteDocument, findDocument };

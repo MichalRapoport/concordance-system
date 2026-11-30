@@ -5,14 +5,13 @@ const { ValidationError } = require('#utils/errors');
 const { PG_ERRORS } = require('#utils/constants');
 const { loadDocument, deleteDocument, findDocument } = require('#services/documentService');
 const storage = require('#utils/documentStorage');
-const { actorFrom } = require('#middleware/auth');
 
 async function uploadDocument(req, res) {
   const { fileName, content, metadata } = req.body || {};
   // The server decides where the file is kept: storage/documents/<file name>.
   const filePath = fileName ? storage.storedPathFor(fileName) : undefined;
   try {
-    const summary = await loadDocument({ fileName, filePath, content, metadata, actor: actorFrom(req) });
+    const summary = await loadDocument({ fileName, filePath, content, metadata });
     // Written only after the text is in the index, so a rejected upload
     // (e.g. a duplicate) never overwrites a file that is already kept.
     try {
@@ -48,7 +47,7 @@ async function removeDocument(req, res) {
   }
   try {
     const document = await findDocument(docId);
-    const deleted = await deleteDocument(docId, null, actorFrom(req));
+    const deleted = await deleteDocument(docId);
     if (!deleted) return res.status(404).json({ ok: false, error: 'document not found' });
     if (document) {
       await storage.removeText(document.file_path).catch((error) => {

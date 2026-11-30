@@ -3,7 +3,6 @@
 const { logger } = require('#utils/logger');
 const { badRequest, sendError } = require('#utils/http');
 const xmlService = require('#services/xmlService');
-const { actorFrom } = require('#middleware/auth');
 
 // SQLSTATE class 22 (data exception, e.g. "abc" as an id) and class 23
 // (integrity violation, e.g. an occurrence of a missing word) mean the backup
@@ -28,7 +27,7 @@ async function importXml(req, res) {
     return badRequest(res, 'send the XML backup as the request body (Content-Type: application/xml)');
   }
   try {
-    const counts = await xmlService.importDatabase(xmlText, null, actorFrom(req));
+    const counts = await xmlService.importDatabase(xmlText);
     logger.info('Database restored from XML backup:', JSON.stringify(counts));
     return res.json({ ok: true, counts });
   } catch (err) {

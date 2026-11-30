@@ -6,7 +6,6 @@ const { PG_ERRORS } = require('#utils/constants');
 const { badRequest, sendError } = require('#utils/http');
 const { NotFoundError } = require('#utils/errors');
 const groupService = require('#services/groupService');
-const { actorFrom } = require('#middleware/auth');
 
 async function listGroups(req, res) {
   try {
@@ -33,7 +32,6 @@ async function postGroup(req, res) {
     const group = await groupService.createGroup({
       groupName: group_name.trim(),
       description: trimmedDescription,
-      actor: actorFrom(req),
     });
     return res.status(201).json({ ok: true, group });
   } catch (err) {
@@ -60,7 +58,7 @@ async function patchGroup(req, res) {
   }
 
   try {
-    const group = await groupService.renameGroup({ groupId, groupName: group_name.trim(), actor: actorFrom(req) });
+    const group = await groupService.renameGroup({ groupId, groupName: group_name.trim() });
     if (!group) {
       return res.status(404).json({ ok: false, error: 'group not found' });
     }
@@ -81,7 +79,7 @@ async function removeGroup(req, res) {
   }
 
   try {
-    const deleted = await groupService.deleteGroup(groupId, actorFrom(req));
+    const deleted = await groupService.deleteGroup(groupId);
     if (!deleted) {
       return res.status(404).json({ ok: false, error: 'group not found' });
     }
@@ -109,7 +107,6 @@ async function postWordToGroup(req, res) {
     const result = await groupService.addWordToGroup({
       groupId,
       wordText: word_text.trim().toLowerCase(),
-      actor: actorFrom(req),
     });
     if (result?.notFound === 'group') {
       return res.status(404).json({ ok: false, error: 'group not found' });
@@ -133,7 +130,7 @@ async function removeWordFromGroupHandler(req, res) {
   }
 
   try {
-    const removed = await groupService.removeWordFromGroup({ groupId, wordId, actor: actorFrom(req) });
+    const removed = await groupService.removeWordFromGroup({ groupId, wordId });
     if (!removed) {
       return res.status(404).json({ ok: false, error: 'word not in group' });
     }

@@ -1,6 +1,6 @@
 'use strict';
 
-const { withConnection, withTransaction } = require('#config/db');
+const db = require('#config/db');
 const { NotFoundError } = require('#utils/errors');
 const repo = require('#repositories/positionRepository');
 
@@ -16,7 +16,7 @@ const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 const capitalize = (word) => word[0].toUpperCase() + word.slice(1);
 
 async function getBounds(docId, injected) {
-  const bounds = await withConnection((client) => repo.fetchBounds(client, docId), injected);
+  const bounds = await repo.fetchBounds(injected ?? db, docId);
   if (!bounds) throw new NotFoundError('document not found', 'doc_id');
   return bounds;
 }
@@ -52,7 +52,7 @@ async function checkUnitExists(client, { docId, mode, a, b }) {
 async function findPosition({ docId, mode, a, b, word = null, tokenOrder = null }, injected) {
   const [aName, bName] = MODES[mode].params;
 
-  return withTransaction(
+  return db.withTransaction(
     async (client) => {
       const summary = await repo.fetchDocumentSummary(client, docId);
       if (!summary) throw new NotFoundError('document not found', 'doc_id');

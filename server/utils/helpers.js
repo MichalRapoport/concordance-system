@@ -4,8 +4,19 @@
 // Controllers keep only the handlers: read input → call the service → answer.
 
 const { normalizeWord } = require('./textTokenizer');
-const { ValidationError } = require('./http');
+const { ValidationError, parsePositiveInt, parseNonNegativeInt } = require('./http');
 const { TEXT_FILTER_COLUMNS } = require('../repositories/documentRepository');
+
+// ---------- shared ----------
+
+// An optional id from the query string: undefined when it is not given.
+// Throws ValidationError when it is given but is not a positive whole number.
+function readOptionalId(query, key) {
+  if (query[key] === undefined) return undefined;
+  const id = parsePositiveInt(query[key]);
+  if (id === null) throw new ValidationError(`${key} must be a positive integer`, key);
+  return id;
+}
 
 // ---------- document search (documentController) ----------
 
@@ -61,6 +72,39 @@ function parseSearchFilters(query = {}) {
   return filters;
 }
 
+// ---------- word index (wordController) ----------
+
+const MAX_WORD_LENGTH = 200;
+
+// The word from the URL, lower-cased like the stored words.
+function readWordParam(params) {
+  const word = (params.wordText || '').toLowerCase();
+  if (word.length === 0 || word.length > MAX_WORD_LENGTH) {
+    throw new ValidationError(`wordText must be between 1 and ${MAX_WORD_LENGTH} characters`, 'wordText');
+  }
+  return word;
+}
+
+// ---------- keyword in context (kwicController) ----------
+
+const DEFAULT_CONTEXT_LINES = 2;
+const MAX_CONTEXT_LINES = 10;
+
+// Which word to show (doc_id + token_order) and how many lines around it.
+function readKwicQuery(query) {
+  const docId = parsePositiveInt(query.doc_id);
+  if (docId === null) throw new ValidationError('doc_id must be a positive integer', 'doc_id');
+
+  const tokenOrder = parsePositiveInt(query.token_order);
+  if (tokenOrder === null) throw new ValidationError('token_order must be a positive integer', 'token_order');
+
+  const context = query.context === undefined ? DEFAULT_CONTEXT_LINES : parseNonNegativeInt(query.context);
+  if (context === null || context > MAX_CONTEXT_LINES) {
+    throw new ValidationError(`context must be an integer between 0 and ${MAX_CONTEXT_LINES}`, 'context');
+  }
+  return { docId, tokenOrder, context };
+}
+
 // ---------- XML backup (xmlController) ----------
 
 // PostgreSQL error class 22 (bad data, e.g. "abc" as an id) or 23 (broken rule,
@@ -69,4 +113,4 @@ function isBadBackupData(err) {
   return /^2[23]/.test(err.code);
 }
 
-module.exports = { parseSearchFilters, isBadBackupData };
+module.exports = { readOptionalId, parseSearchFilters, readWordParam, readKwicQuery, isBadBackupData };

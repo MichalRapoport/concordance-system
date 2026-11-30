@@ -1,11 +1,11 @@
 'use strict';
 
 const { Router } = require('express');
-const { listWords, getWordIndex } = require('../controllers/wordController');
+const words = require('../controllers/wordController');
 
 const router = Router();
 
-router.get('/', listWords);
-router.get('/:wordText/index', getWordIndex);
+router.get('/', words.listWords);
+router.get('/:wordText/index', words.getWordIndex);
 
 module.exports = router;

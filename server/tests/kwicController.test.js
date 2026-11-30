@@ -3,7 +3,8 @@
 const { getConnection, closePool } = require('../config/db');
 const { loadDocument } = require('../services/documentService');
 const { fetchWordOccurrences } = require('../repositories/wordRepository');
-const { fetchKwic } = require('../repositories/kwicRepository');
+const { getKwic } = require('../services/kwicService');
+const fetchKwic = (client, args) => getKwic(args, client).catch((err) => (err.name === 'NotFoundError' ? null : Promise.reject(err)));
 const { parseNonNegativeInt, parsePositiveInt } = require('../utils/http');
 
 let passed = 0,

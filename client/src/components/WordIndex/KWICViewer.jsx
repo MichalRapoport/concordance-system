@@ -1,18 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
-import { Group, SegmentedControl, Text } from '@mantine/core';
+import { Button, Group, SegmentedControl, Text } from '@mantine/core';
+import { BookOpen } from 'lucide-react';
 import { useHotkeys } from '@mantine/hooks';
 import { useKwic } from '../../hooks/useKwic';
 import PaginationControls from '../PaginationControls';
 import ErrorBanner from './ErrorBanner';
 import LoadingState from './LoadingState';
 import KwicLines from './KwicLines';
+import FullTextViewer from '../FullTextViewer';
 
 const CONTEXT_OPTIONS = ['1', '2', '3', '5'];
 
 // Shows one occurrence at a time with its surrounding lines. The text is
 // rebuilt server-side from stored tokens, so it is lowercase without punctuation.
-export default function KWICViewer({ occurrences, index, onIndexChange }) {
+export default function KWICViewer({ word, occurrences, index, onIndexChange }) {
   const [context, setContext] = useState('2');
+  const [fullTextOpen, setFullTextOpen] = useState(false);
   const linesRef = useRef(null);
 
   const occurrence = occurrences[index];
@@ -29,11 +32,12 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
 
   // ← → step through occurrences. useHotkeys skips form fields and requires
   // no modifiers, so shortcuts such as Alt+← (browser Back) are left alone.
+  // They are off while the full-text window is open, which has its own buttons.
   useHotkeys([
-    ['ArrowLeft', () => index > 0 && onIndexChange(index - 1), { preventDefault: false }],
+    ['ArrowLeft', () => !fullTextOpen && index > 0 && onIndexChange(index - 1), { preventDefault: false }],
     [
       'ArrowRight',
-      () => index < occurrences.length - 1 && onIndexChange(index + 1),
+      () => !fullTextOpen && index < occurrences.length - 1 && onIndexChange(index + 1),
       { preventDefault: false },
     ],
   ]);
@@ -62,6 +66,14 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
           </div>
         </div>
         <Group gap="md" wrap="wrap">
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<BookOpen size={14} />}
+            onClick={() => setFullTextOpen(true)}
+          >
+            Open full text
+          </Button>
           <Group gap={6} wrap="nowrap">
             <Text size="xs" c="dimmed">
               Lines around
@@ -82,7 +94,7 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
         </Group>
       </div>
 
-      {error && <ErrorBanner error={error} />}
+      {error && <ErrorBanner compact title="Couldn't load the context" error={error} />}
 
       {!error && kwic && (
         <div
@@ -103,10 +115,18 @@ export default function KWICViewer({ occurrences, index, onIndexChange }) {
 
       {!error && !kwic && <LoadingState label="Loading context…" />}
 
+      <FullTextViewer
+        opened={fullTextOpen}
+        onClose={() => setFullTextOpen(false)}
+        word={word}
+        occurrences={occurrences}
+        startIndex={index}
+      />
+
       <div style={{ padding: '8px 20px', borderTop: '1px dashed var(--rule)' }}>
         <Text size="xs" c="dimmed">
           Use ← → to move between occurrences. Text is rebuilt from the word index (lowercase, no
-          punctuation).
+          punctuation). Open the full text to read the original file.
         </Text>
       </div>
     </div>

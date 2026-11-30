@@ -25,7 +25,7 @@ export function useKwic(occurrence, context) {
       .catch((requestError) => {
         if (isCancel(requestError)) return;
         setKwic(null);
-        setError(getErrorMessage(requestError, 'Failed to load context.'));
+        setError(getErrorMessage(requestError, "The context couldn't be loaded."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoading(false);

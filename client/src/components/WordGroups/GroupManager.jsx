@@ -1,6 +1,6 @@
 import { useReducer, useEffect, useCallback } from 'react';
-import { ActionIcon, Alert, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
-import { AlertCircle, FolderOpen, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ActionIcon, Badge, Button, Group, Text, TextInput, Tooltip } from '@mantine/core';
+import { FolderOpen, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { fetchGroups, createGroup, renameGroup, deleteGroup, addWordToGroup, removeWordFromGroup } from '../../api/groups';
 import SelectFromList from './SelectFromList';
 import EmptyState from '../WordIndex/EmptyState';
@@ -8,6 +8,8 @@ import ErrorBanner from '../WordIndex/ErrorBanner';
 import LoadingState from '../WordIndex/LoadingState';
 import { styles } from './GroupManager.styles';
 import { styles as iconStyles } from '../actionIconStyles';
+import { getErrorMessage } from '../../services/api';
+import { confirmDanger, notifyError, notifySuccess } from '../../services/feedback';
 
 const initialState = {
   groups: [],
@@ -22,7 +24,6 @@ const initialState = {
   renameName: '',
   renameError: null,
   renameSaving: false,
-  mutationError: null,
 };
 
 function reducer(state, action) {
@@ -59,10 +60,6 @@ function reducer(state, action) {
       return { ...state, renameSaving: false, renamingId: null, renameName: '' };
     case 'RENAME_ERROR':
       return { ...state, renameSaving: false, renameError: action.error };
-    case 'MUTATION_ERROR':
-      return { ...state, mutationError: action.error };
-    case 'CLEAR_MUTATION_ERROR':
-      return { ...state, mutationError: null };
     default:
       return state;
   }
@@ -70,7 +67,7 @@ function reducer(state, action) {
 
 export default function GroupManager() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { groups, loading, error, selectedId, creating, newName, createError, saving, renamingId, renameName, renameError, renameSaving, mutationError } = state;
+  const { groups, loading, error, selectedId, creating, newName, createError, saving, renamingId, renameName, renameError, renameSaving } = state;
 
   const load = useCallback(async () => {
     dispatch({ type: 'FETCH_START' });
@@ -78,7 +75,7 @@ export default function GroupManager() {
       const loadedGroups = await fetchGroups();
       dispatch({ type: 'FETCH_SUCCESS', groups: loadedGroups });
     } catch (fetchError) {
-      dispatch({ type: 'FETCH_ERROR', error: fetchError.response?.data?.error || fetchError.message });
+      dispatch({ type: 'FETCH_ERROR', error: getErrorMessage(fetchError, "The word groups couldn't be loaded.") });
     }
   }, []);
 
@@ -99,35 +96,34 @@ export default function GroupManager() {
         type: 'SAVE_ERROR',
         error: saveError.response?.status === 409
           ? 'A group with that name already exists'
-          : saveError.response?.data?.error || saveError.message,
+          : getErrorMessage(saveError, "The group wasn't created. Try again."),
       });
     }
   }
 
-  async function handleDelete(groupId) {
-    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
+  async function handleDelete(group) {
+    const confirmed = await confirmDanger({
+      title: `Delete "${group.group_name}"?`,
+      message: 'The group and its word list are removed. The words stay in the index.',
+      confirmLabel: 'Delete group',
+    });
+    if (!confirmed) return;
     try {
-      await deleteGroup(groupId);
-      if (selectedId === groupId) dispatch({ type: 'SELECT_GROUP', id: null });
+      await deleteGroup(group.id);
+      if (selectedId === group.id) dispatch({ type: 'SELECT_GROUP', id: null });
       await load();
+      notifySuccess('Group deleted', `"${group.group_name}" was removed.`);
     } catch (deleteError) {
-      dispatch({
-        type: 'MUTATION_ERROR',
-        error: deleteError.response?.data?.error || deleteError.message || 'Failed to delete group',
-      });
+      notifyError("Couldn't delete the group", deleteError, 'The group was not deleted. Try again.');
     }
   }
 
   async function handleAddWord(wordText) {
-    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
     try {
       await addWordToGroup(selectedId, wordText);
       await load();
     } catch (addError) {
-      dispatch({
-        type: 'MUTATION_ERROR',
-        error: addError.response?.data?.error || addError.message || 'Failed to add word',
-      });
+      notifyError(`Couldn't add "${wordText}"`, addError, 'The word was not added. Try again.');
     }
   }
 
@@ -144,40 +140,25 @@ export default function GroupManager() {
         type: 'RENAME_ERROR',
         error: renameErr.response?.status === 409
           ? 'A group with that name already exists'
-          : renameErr.response?.data?.error || renameErr.message,
+          : getErrorMessage(renameErr, "The group wasn't renamed. Try again."),
       });
     }
   }
 
   async function handleRemoveWord(wordId) {
-    dispatch({ type: 'CLEAR_MUTATION_ERROR' });
     try {
       await removeWordFromGroup(selectedId, wordId);
       await load();
     } catch (removeError) {
-      dispatch({
-        type: 'MUTATION_ERROR',
-        error: removeError.response?.data?.error || removeError.message || 'Failed to remove word',
-      });
+      notifyError("Couldn't remove the word", removeError, 'The word is still in the group. Try again.');
     }
   }
 
   if (loading && groups.length === 0) return <LoadingState label="Loading word groups…" />;
-  if (error) return <ErrorBanner error={error} onRetry={load} />;
+  if (error) return <ErrorBanner title="Couldn't load your word groups" error={error} onRetry={load} />;
 
   return (
     <div style={styles.groupManager(!!selected)}>
-      {mutationError && (
-        <Alert
-          variant="outline"
-          icon={<AlertCircle size={16} />}
-          withCloseButton
-          onClose={() => dispatch({ type: 'CLEAR_MUTATION_ERROR' })}
-          style={{ gridColumn: '1 / -1', marginBottom: 8 }}
-        >
-          {mutationError}
-        </Alert>
-      )}
       <div className="sheet" style={styles.groupListPanel}>
         <div style={styles.groupPanelHeader}>
           <span className="eyebrow">Groups</span>
@@ -270,6 +251,7 @@ export default function GroupManager() {
                 <Tooltip label="Rename group">
                   <ActionIcon
                     {...iconStyles.editAction}
+                    aria-label="Rename group"
                     onClick={(event) => { event.stopPropagation(); dispatch({ type: 'OPEN_RENAME_FORM', id: group.id, name: group.group_name }); }}
                   >
                     <Pencil size={13} />
@@ -278,7 +260,8 @@ export default function GroupManager() {
                 <Tooltip label="Delete group">
                   <ActionIcon
                     {...iconStyles.deleteAction}
-                    onClick={(event) => { event.stopPropagation(); handleDelete(group.id); }}
+                    aria-label="Delete group"
+                    onClick={(event) => { event.stopPropagation(); handleDelete(group); }}
                   >
                     <Trash2 size={13} />
                   </ActionIcon>
@@ -309,7 +292,11 @@ export default function GroupManager() {
                     size="md"
                     style={styles.groupWordBadge}
                     rightSection={
-                      <ActionIcon {...iconStyles.removeWord} onClick={() => handleRemoveWord(word.word_id)}>
+                      <ActionIcon
+                        {...iconStyles.removeWord}
+                        aria-label={`Remove ${word.word_text}`}
+                        onClick={() => handleRemoveWord(word.word_id)}
+                      >
                         <X size={10} />
                       </ActionIcon>
                     }

@@ -2,11 +2,12 @@ import { isCancel, getErrorMessage } from '../../services/api';
 import { fetchWordIndex } from '../../api/words';
 import { useState, useEffect } from 'react';
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import EmptyState from './EmptyState';
 import ErrorBanner from './ErrorBanner';
 import LoadingState from './LoadingState';
 import KWICViewer from './KWICViewer';
+import FullTextViewer from '../FullTextViewer';
 
 const COL_GROUPS = [
   { label: 'Page / Line',          color: '#3b82f6' },
@@ -20,6 +21,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
   const [error, setError]             = useState(null);
   const [view, setView]               = useState('table');
   const [kwicIndex, setKwicIndex]     = useState(0);
+  const [fullTextIndex, setFullTextIndex] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,7 +30,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
     fetchWordIndex(word, { docId }, { signal: controller.signal })
       .then(setOccurrences)
       .catch((err) => {
-        if (!isCancel(err)) setError(getErrorMessage(err, 'Failed to load the index.'));
+        if (!isCancel(err)) setError(getErrorMessage(err, "The positions couldn't be loaded."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -85,7 +87,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
         </Group>
       </div>
 
-      {error && <ErrorBanner error={error} />}
+      {error && <ErrorBanner compact title="Couldn't load the positions" error={error} />}
 
       {loading && <LoadingState label="Loading index…" />}
 
@@ -98,7 +100,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
       )}
 
       {hasResults && view === 'context' && (
-        <KWICViewer occurrences={occurrences} index={kwicIndex} onIndexChange={setKwicIndex} />
+        <KWICViewer word={word} occurrences={occurrences} index={kwicIndex} onIndexChange={setKwicIndex} />
       )}
 
       {hasResults && view === 'table' && (
@@ -115,6 +117,7 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
                   <Table.Th ta="right" style={{ color: '#0d9488' }}>Stanza</Table.Th>
                   <Table.Th ta="right" style={{ color: '#0d9488' }}>Line in stanza</Table.Th>
                   <Table.Th ta="right" style={{ color: 'var(--ink-soft)' }}>Token #</Table.Th>
+                  <Table.Th />
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -133,11 +136,32 @@ export default function OccurrenceIndex({ word, docId, onBack }) {
                     <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#0d9488' }}>{occ.stanza_num ?? '—'}</Table.Td>
                     <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: '#0d9488' }}>{occ.line_in_stanza ?? '—'}</Table.Td>
                     <Table.Td ta="right" style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>{occ.token_order}</Table.Td>
+                    <Table.Td ta="right">
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        leftSection={<BookOpen size={12} />}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setFullTextIndex(i);
+                        }}
+                      >
+                        Full text
+                      </Button>
+                    </Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
             </Table>
           </div>
+
+          <FullTextViewer
+            opened={fullTextIndex !== null}
+            onClose={() => setFullTextIndex(null)}
+            word={word}
+            occurrences={occurrences}
+            startIndex={fullTextIndex ?? 0}
+          />
 
           <div style={{ padding: '8px 20px', borderTop: '1px dashed var(--rule)' }}>
             <Group gap="lg">

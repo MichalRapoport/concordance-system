@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { isCancel, getErrorMessage } from '../services/api';
 
 // Runs `fetcher(request)` once per `request` object; a null request clears the
 // result. A new request aborts the one in flight, so a stale response is never
 // shown. The previous result stays on screen while the next one loads, and
 // also after an error, so the view never flashes empty. `error.field` names
-// the request parameter the server rejected, when it says.
+// the request parameter the server rejected, when it says. `retry` sends the
+// same request again.
 export function useRequest(fetcher, request, fallbackMessage) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!request) {
@@ -38,7 +40,9 @@ export function useRequest(fetcher, request, fallbackMessage) {
       });
 
     return () => controller.abort();
-  }, [fetcher, request, fallbackMessage]);
+  }, [fetcher, request, fallbackMessage, attempt]);
 
-  return { result, error, isLoading };
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+
+  return { result, error, isLoading, retry };
 }

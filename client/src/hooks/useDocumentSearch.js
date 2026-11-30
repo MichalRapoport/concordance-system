@@ -26,7 +26,7 @@ export function useDocumentSearch(filters, reloadKey) {
       .catch((requestError) => {
         if (isCancel(requestError)) return;
         setResult({ documents: [], searchedFilters: debouncedFilters });
-        setError(getErrorMessage(requestError, 'Search failed.'));
+        setError(getErrorMessage(requestError, "The search couldn't be run."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoading(false);

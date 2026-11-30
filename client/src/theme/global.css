@@ -667,3 +667,89 @@ body {
   min-height: var(--scroll-min, 160px);
   overflow: auto;
 }
+
+
+/* Error state: content that failed to load. A soft red card with an icon,
+   a plain-words message and an optional "Try again". */
+
+.error-state {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--mantine-color-red-2);
+  border-radius: var(--radius);
+  background: var(--danger-wash);
+  box-shadow: var(--shadow);
+}
+
+.error-state-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--danger);
+  box-shadow: var(--shadow);
+}
+
+.error-state-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.error-state-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.error-state-message {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mantine-color-gray-7);
+}
+
+.error-state-retry {
+  flex: none;
+}
+
+.error-state--compact {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  gap: 10px;
+  box-shadow: none;
+}
+
+.error-state--compact .error-state-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+@media (max-width: 36em) {
+  .error-state {
+    flex-wrap: wrap;
+  }
+
+  /* Text takes the row beside the icon; the button drops below it. */
+  .error-state-body {
+    flex-basis: calc(100% - 54px);
+  }
+
+  .error-state-retry {
+    margin-left: 54px;
+  }
+}
+
+/* The searched word inside the full-text window. */
+.fulltext-hit {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 700;
+  padding: 0 1px;
+  border-radius: 2px;
+}

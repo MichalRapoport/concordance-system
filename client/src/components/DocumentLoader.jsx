@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { getErrorMessage } from '../services/api';
 import { createDocument } from '../api/documents';
+import ErrorBanner from './WordIndex/ErrorBanner';
 import {
   ActionIcon,
-  Alert,
   Autocomplete,
   Button,
   FileButton,
@@ -13,7 +13,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core';
-import { AlertCircle, FileText, Search, UploadCloud, X } from 'lucide-react';
+import { FileText, Search, UploadCloud, X } from 'lucide-react';
 
 const MIN_YEAR = 0;
 const MAX_YEAR = new Date().getFullYear();
@@ -123,7 +123,12 @@ function UploadSuccess({ fileName, summary, onAddAnother, onViewSearch }) {
       <h2 className="display" style={{ fontSize: '2.25rem', margin: '8px 0 4px', lineHeight: 1.1 }}>
         {fileName}
       </h2>
-      <p style={{ color: 'var(--ink-soft)', margin: '0 0 28px' }}>Every word is now searchable.</p>
+      <p style={{ color: 'var(--ink-soft)', margin: '0 0 6px' }}>Every word is now searchable.</p>
+      {summary.file_path && (
+        <p className="entry-file" style={{ margin: '0 0 28px' }}>
+          Saved at: {summary.file_path}
+        </p>
+      )}
 
       <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="md" mb={32}>
         {SUMMARY_STATS.map(({ key, label }, index) => (
@@ -211,7 +216,11 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
       setUploaded({ fileName: file.name, summary });
       onLoaded?.(summary);
     } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Upload failed.'));
+      setError(
+        requestError.response?.status === 409
+          ? 'A text from this file is already in the index. Rename the file, or delete the old text first.'
+          : getErrorMessage(requestError, "The text wasn't added. Try again.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -277,11 +286,7 @@ export default function DocumentLoader({ facets, onLoaded, onViewSearch }) {
         </div>
       </div>
 
-      {error && (
-        <Alert mt="lg" variant="outline" icon={<AlertCircle size={18} />}>
-          {error}
-        </Alert>
-      )}
+      {error && <ErrorBanner compact title="The text wasn't added" error={error} />}
 
       <Group justify="flex-end" mt="lg" pt="md" style={{ borderTop: '1px dashed var(--rule)' }}>
         <Button variant="subtle" color="dark" onClick={resetForm} disabled={isSubmitting}>

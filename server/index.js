@@ -12,6 +12,7 @@ require('#config/passport');
 
 const { initPool, query, closePool } = require('#config/db');
 const { requireAuth } = require('#middleware/auth');
+const { logger } = require('#utils/logger');
 
 const PORT = process.env.PORT || 3001;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -48,7 +49,7 @@ app.get('/api/db-health', async (req, res) => {
     const result = await query('SELECT count(*)::int AS documents FROM documents');
     res.json({ db: 'ok', result: result.rows });
   } catch (err) {
-    console.error('DB health check failed:', err.message);
+    logger.error('DB health check failed:', err.message);
     res.status(503).json({ db: 'unavailable' });
   }
 });
@@ -57,10 +58,10 @@ app.get('/api/db-health', async (req, res) => {
 app.use('/api', noStore, requireAuth, require('#routes/index'));
 
 initPool();
-app.listen(PORT, () => console.log(`Concordance server listening on http://localhost:${PORT}`));
+app.listen(PORT, () => logger.info(`Concordance server listening on http://localhost:${PORT}`));
 
 async function shutdown() {
-  await closePool().catch((err) => console.error('Error while closing DB pool:', err.message));
+  await closePool().catch((err) => logger.error('Error while closing DB pool:', err.message));
   process.exit(0);
 }
 process.on('SIGINT', shutdown);

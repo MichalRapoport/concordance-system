@@ -8,7 +8,7 @@ const { loadDocument } = require('../services/documentService');
 const { createGroup, addWordToGroup } = require('../repositories/groupRepository');
 const { exportDatabase, importDatabase } = require('../services/xmlService');
 const { BACKUP_TABLES, escapeXml, buildBackupXml, parseBackupXml } = require('../utils/xmlBuilder');
-const { ValidationError, PG_ERRORS } = require('../utils/http');
+const { ValidationError } = require('../utils/http');
 
 let passed = 0,
   failed = 0;
@@ -204,7 +204,10 @@ async function testBadBackupRollsBack(client, { docId, before }) {
   }
   await client.query('ROLLBACK TO SAVEPOINT before_bad_import');
 
-  check(error?.code === PG_ERRORS.FOREIGN_KEY_VIOLATION, 'an occurrence of a missing word is rejected');
+  check(
+    error instanceof ValidationError && error.message.startsWith('invalid backup:'),
+    'an occurrence of a missing word is rejected'
+  );
   check(withoutTimestamp(await exportDatabase(client)) === before, 'the data is unchanged after the failed import');
 }
 

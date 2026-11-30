@@ -198,14 +198,6 @@ function readStatisticsQuery(query) {
   return { docId, freqLimit };
 }
 
-// ---------- XML backup (xmlController) ----------
-
-// PostgreSQL error class 22 (bad data, e.g. "abc" as an id) or 23 (broken rule,
-// e.g. an occurrence of a missing word): the backup file is wrong, not the server.
-function isBadBackupData(err) {
-  return /^2[23]/.test(err.code);
-}
-
 module.exports = {
   readId,
   readOptionalId,
@@ -217,5 +209,4 @@ module.exports = {
   readPositionQuery,
   readPhraseQuery,
   readStatisticsQuery,
-  isBadBackupData,
 };

@@ -23,7 +23,15 @@ class NotFoundError extends Error {
   }
 }
 
-// PostgreSQL error codes the controllers check for.
+// The request clashes with existing data, e.g. a duplicate name (answered with 409).
+class ConflictError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}
+
+// PostgreSQL error codes the services check for.
 const PG_ERRORS = {
   UNIQUE_VIOLATION: '23505',
   NOT_NULL_VIOLATION: '23502',
@@ -55,12 +63,13 @@ function badRequest(res, error, field) {
 }
 
 // Answers a failed request: 400 for invalid input, 404 for something missing,
-// otherwise 500 "failed to <what>" (the details go to the log, not the user).
+// 409 for a clash with existing data, otherwise 500 "failed to <what>" (the details go to the log, not the user).
 function sendError(res, err, what) {
   if (err instanceof ValidationError) return badRequest(res, err.message, err.field);
   if (err instanceof NotFoundError) {
     return res.status(404).json({ ok: false, error: err.message, field: err.field });
   }
+  if (err instanceof ConflictError) return res.status(409).json({ ok: false, error: err.message });
   logger.error(`${what} failed:`, err.message);
   return res.status(500).json({ ok: false, error: `failed to ${what}` });
 }
@@ -68,6 +77,7 @@ function sendError(res, err, what) {
 module.exports = {
   ValidationError,
   NotFoundError,
+  ConflictError,
   PG_ERRORS,
   INT4_MAX,
   parseNonNegativeInt,

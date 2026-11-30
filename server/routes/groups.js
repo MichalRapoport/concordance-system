@@ -1,17 +1,17 @@
 'use strict';
 
 const { Router } = require('express');
-const { listGroups, postGroup, patchGroup, removeGroup, postWordToGroup, removeWordFromGroupHandler, getGroupIndex } = require('../controllers/groupController');
+const groups = require('../controllers/groupController');
 
 const router = Router();
 
-router.get('/', listGroups);
-router.post('/', postGroup);
-router.patch('/:id', patchGroup);
-router.delete('/:id', removeGroup);
-router.get('/:id/index', getGroupIndex);
+router.get('/', groups.listGroups);
+router.post('/', groups.createGroup);
+router.patch('/:id', groups.renameGroup);
+router.delete('/:id', groups.deleteGroup);
+router.get('/:id/index', groups.getGroupIndex);
 
-router.post('/members', postWordToGroup);
-router.delete('/members/:groupId/:wordId', removeWordFromGroupHandler);
+router.post('/members', groups.addWord);
+router.delete('/members/:groupId/:wordId', groups.removeWord);
 
 module.exports = router;

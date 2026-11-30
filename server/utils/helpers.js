@@ -18,6 +18,27 @@ function readOptionalId(query, key) {
   return id;
 }
 
+// A required id (e.g. from the URL /groups/:id). Throws ValidationError if it
+// is not a positive whole number.
+function readId(source, key) {
+  const id = parsePositiveInt(source[key]);
+  if (id === null) throw new ValidationError(`${key} must be a positive integer`, key);
+  return id;
+}
+
+// A required, trimmed text value of at most `maxLength` characters.
+function readRequiredText(source, key, maxLength = 255) {
+  const value = typeof source[key] === 'string' ? source[key].trim() : '';
+  if (value === '') throw new ValidationError(`${key} is required`, key);
+  if (value.length > maxLength) throw new ValidationError(`${key} must not exceed ${maxLength} characters`, key);
+  return value;
+}
+
+// An optional trimmed text value, or null when it is missing or blank.
+function readOptionalText(source, key) {
+  return typeof source[key] === 'string' ? source[key].trim() || null : null;
+}
+
 // ---------- document search (documentController) ----------
 
 // A trimmed text value, or null when it is missing or blank.
@@ -113,4 +134,13 @@ function isBadBackupData(err) {
   return /^2[23]/.test(err.code);
 }
 
-module.exports = { readOptionalId, parseSearchFilters, readWordParam, readKwicQuery, isBadBackupData };
+module.exports = {
+  readId,
+  readOptionalId,
+  readRequiredText,
+  readOptionalText,
+  parseSearchFilters,
+  readWordParam,
+  readKwicQuery,
+  isBadBackupData,
+};

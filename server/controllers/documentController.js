@@ -4,7 +4,7 @@
 
 const documentService = require('../services/documentService');
 const { parseSearchFilters } = require('../utils/helpers');
-const { PG_ERRORS, parsePositiveInt, badRequest, sendError } = require('../utils/http');
+const { parsePositiveInt, badRequest, sendError } = require('../utils/http');
 
 // POST /api/documents   body: { fileName, content, metadata }
 async function uploadDocument(req, res) {
@@ -13,13 +13,6 @@ async function uploadDocument(req, res) {
     const document = await documentService.uploadDocument({ fileName, content, metadata });
     return res.status(201).json({ ok: true, document });
   } catch (err) {
-    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
-      return res.status(409).json({ ok: false, error: 'document already loaded (duplicate file_path)' });
-    }
-    // A value too long for its column, or a CHECK constraint (e.g. the year).
-    if (err.code === PG_ERRORS.STRING_TOO_LONG || err.code === PG_ERRORS.CHECK_VIOLATION) {
-      return badRequest(res, err.message);
-    }
     return sendError(res, err, 'load the document');
   }
 }

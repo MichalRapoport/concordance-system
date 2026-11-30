@@ -8,7 +8,7 @@ const db = require('../config/db');
 const repo = require('../repositories/documentRepository');
 const storage = require('../utils/documentStorage');
 const { tokenize, distinctWords } = require('../utils/textTokenizer');
-const { ValidationError, NotFoundError } = require('../utils/http');
+const { ValidationError, NotFoundError, ConflictError, PG_ERRORS } = require('../utils/http');
 const { logger } = require('../utils/logger');
 
 // An empty value means "no year". Otherwise a whole year from 0 up to this year.
@@ -84,7 +84,14 @@ async function loadDocument({ fileName, filePath, content, metadata }, injectedC
 // overwrites a file that is already kept. If writing fails, the index is undone.
 async function uploadDocument({ fileName, content, metadata }) {
   const filePath = fileName ? storage.storedPathFor(fileName) : undefined;
-  const summary = await loadDocument({ fileName, filePath, content, metadata });
+  const summary = await loadDocument({ fileName, filePath, content, metadata }).catch((err) => {
+    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) throw new ConflictError('document already loaded (duplicate file_path)');
+    // A value too long for its column, or a broken CHECK rule (e.g. the year).
+    if (err.code === PG_ERRORS.STRING_TOO_LONG || err.code === PG_ERRORS.CHECK_VIOLATION) {
+      throw new ValidationError(err.message);
+    }
+    throw err;
+  });
 
   try {
     await storage.saveText(filePath, content);

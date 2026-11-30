@@ -2,7 +2,7 @@
   "name": "concordance-server",
   "version": "0.1.0",
   "description": "Backend API for the Concordance & Text Retrieval System",
-  "main": "server.js",
+  "main": "index.js",
   "type": "commonjs",
   "imports": {
     "#config/*": "./config/*.js",
@@ -15,8 +15,8 @@
     "#middleware/*": "./middleware/*.js"
   },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node index.js",
+    "dev": "node --watch index.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
     "test": "node tests/textTokenizer.test.js && node tests/documentStorage.test.js && node tests/schema.test.js && node tests/documentController.test.js && node tests/searchController.test.js && node tests/wordController.test.js && node tests/kwicController.test.js && node tests/groupController.test.js && node tests/positionController.test.js && node tests/phraseController.test.js && node tests/xmlController.test.js"

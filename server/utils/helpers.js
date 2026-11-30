@@ -182,6 +182,22 @@ function readPhraseQuery(query) {
   return { text, docId, limit, offset };
 }
 
+// ---------- statistics (statisticsController) ----------
+
+const DEFAULT_TOP_WORDS = 25;
+const MAX_TOP_WORDS = 100;
+
+// ?docId=1 (optional: one text) and ?freqLimit=25 (how many top words).
+function readStatisticsQuery(query) {
+  const docId = readOptionalId(query, 'docId');
+
+  const freqLimit = query.freqLimit === undefined ? DEFAULT_TOP_WORDS : parsePositiveInt(query.freqLimit);
+  if (freqLimit === null || freqLimit > MAX_TOP_WORDS) {
+    throw new ValidationError(`frequency results limit must be between 1 and ${MAX_TOP_WORDS}`, 'freqLimit');
+  }
+  return { docId, freqLimit };
+}
+
 // ---------- XML backup (xmlController) ----------
 
 // PostgreSQL error class 22 (bad data, e.g. "abc" as an id) or 23 (broken rule,
@@ -200,5 +216,6 @@ module.exports = {
   readKwicQuery,
   readPositionQuery,
   readPhraseQuery,
+  readStatisticsQuery,
   isBadBackupData,
 };

@@ -1,8 +1,8 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { fetchWords, fetchWordOccurrences } = require('#repositories/wordRepository');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { fetchWords, fetchWordOccurrences } = require('../repositories/wordRepository');
 
 let passed = 0,
   failed = 0;

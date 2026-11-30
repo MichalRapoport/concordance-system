@@ -1,8 +1,8 @@
 'use strict';
 
 const { Router } = require('express');
-const { uploadDocument, removeDocument, getDocumentText } = require('#controllers/documentController');
-const { searchDocuments, listSearchFacets } = require('#controllers/searchController');
+const { uploadDocument, removeDocument, getDocumentText } = require('../controllers/documentController');
+const { searchDocuments, listSearchFacets } = require('../controllers/searchController');
 
 const router = Router();
 

@@ -1,8 +1,8 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { parsePositiveInt } = require('#utils/queryParams');
-const wordService = require('#services/wordService');
+const { logger } = require('../utils/logger');
+const { parsePositiveInt } = require('../utils/http');
+const wordService = require('../services/wordService');
 
 async function listWords(req, res) {
   const { doc_id } = req.query;

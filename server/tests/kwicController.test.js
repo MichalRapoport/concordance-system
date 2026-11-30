@@ -1,10 +1,10 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { fetchWordOccurrences } = require('#repositories/wordRepository');
-const { fetchKwic } = require('#repositories/kwicRepository');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { fetchWordOccurrences } = require('../repositories/wordRepository');
+const { fetchKwic } = require('../repositories/kwicRepository');
+const { parseNonNegativeInt, parsePositiveInt } = require('../utils/http');
 
 let passed = 0,
   failed = 0;

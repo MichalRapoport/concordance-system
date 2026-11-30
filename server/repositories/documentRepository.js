@@ -1,6 +1,6 @@
 'use strict';
 
-const { bulkInsert } = require('#repositories/bulkInsert');
+const { bulkInsert } = require('./bulkInsert');
 
 async function insertDocument(client, { fileName, filePath, title, author, composer, performer, album, publicationYear, genre, source }) {
   const columns = ['file_name', 'file_path', 'title', 'author', 'composer', 'performer', 'album', 'publication_year', 'genre', 'source'];

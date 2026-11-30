@@ -1,6 +1,6 @@
 'use strict';
 
-const repo = require('#repositories/searchRepository');
+const repo = require('../repositories/searchRepository');
 
 async function searchDocuments(filters) {
   return repo.findDocuments(filters);

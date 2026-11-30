@@ -16,7 +16,7 @@
 // fast-xml-parser.
 
 const { XMLParser, XMLValidator } = require('fast-xml-parser');
-const { ValidationError } = require('#utils/errors');
+const { ValidationError } = require('./http');
 
 const ROOT_TAG = 'concordance';
 const FORMAT_VERSION = '1';

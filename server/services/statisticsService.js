@@ -1,8 +1,8 @@
 'use strict';
 
-const { withTransaction } = require('#config/db');
-const { NotFoundError } = require('#utils/errors');
-const repo = require('#repositories/statisticsRepository');
+const { withTransaction } = require('../config/db');
+const { NotFoundError } = require('../utils/http');
+const repo = require('../repositories/statisticsRepository');
 
 async function getStatistics({ docId, freqLimit = 25 } = {}) {
   return withTransaction(async (client) => {

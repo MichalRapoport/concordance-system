@@ -1,7 +1,7 @@
 'use strict';
 
 const { Router } = require('express');
-const { listGroups, postGroup, patchGroup, removeGroup, postWordToGroup, removeWordFromGroupHandler, getGroupIndex } = require('#controllers/groupController');
+const { listGroups, postGroup, patchGroup, removeGroup, postWordToGroup, removeWordFromGroupHandler, getGroupIndex } = require('../controllers/groupController');
 
 const router = Router();
 

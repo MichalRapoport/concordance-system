@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { query, withTransaction, closePool } = require('#config/db');
+const { query, withTransaction, closePool } = require('../config/db');
 
 const reset = process.argv.includes('--reset');
 

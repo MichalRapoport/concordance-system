@@ -1,8 +1,8 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { ValidationError } = require('#utils/errors');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { ValidationError } = require('../utils/http');
 
 let passed = 0,
   failed = 0;

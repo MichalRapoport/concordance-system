@@ -1,7 +1,7 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
 const {
   fetchGroups,
   createGroup,
@@ -9,7 +9,7 @@ const {
   addWordToGroup,
   removeWordFromGroup,
   fetchGroupIndex,
-} = require('#repositories/groupRepository');
+} = require('../repositories/groupRepository');
 
 let passed = 0,
   failed = 0;

@@ -1,9 +1,9 @@
 'use strict';
 
-const { tokenize, distinctWords } = require('#utils/textTokenizer');
-const { ValidationError } = require('#utils/errors');
-const db = require('#config/db');
-const repo = require('#repositories/documentRepository');
+const { tokenize, distinctWords } = require('../utils/textTokenizer');
+const { ValidationError } = require('../utils/http');
+const db = require('../config/db');
+const repo = require('../repositories/documentRepository');
 
 const MIN_PUBLICATION_YEAR = 0;
 

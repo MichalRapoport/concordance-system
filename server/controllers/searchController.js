@@ -1,10 +1,10 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { ValidationError } = require('#utils/errors');
-const { normalizeWord } = require('#utils/textTokenizer');
-const searchService = require('#services/searchService');
-const { TEXT_FILTER_COLUMNS } = require('#repositories/searchRepository');
+const { logger } = require('../utils/logger');
+const { ValidationError } = require('../utils/http');
+const { normalizeWord } = require('../utils/textTokenizer');
+const searchService = require('../services/searchService');
+const { TEXT_FILTER_COLUMNS } = require('../repositories/searchRepository');
 
 function readOptionalString(params, key) {
   const raw = params[key];

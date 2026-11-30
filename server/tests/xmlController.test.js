@@ -3,13 +3,12 @@
 // Everything runs inside one transaction that is rolled back at the end.
 // TRUNCATE is transactional in PostgreSQL, so the real data is never touched.
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { createGroup, addWordToGroup } = require('#repositories/groupRepository');
-const { exportDatabase, importDatabase } = require('#services/xmlService');
-const { BACKUP_TABLES, escapeXml, buildBackupXml, parseBackupXml } = require('#utils/xmlBuilder');
-const { ValidationError } = require('#utils/errors');
-const { PG_ERRORS } = require('#utils/constants');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { createGroup, addWordToGroup } = require('../repositories/groupRepository');
+const { exportDatabase, importDatabase } = require('../services/xmlService');
+const { BACKUP_TABLES, escapeXml, buildBackupXml, parseBackupXml } = require('../utils/xmlBuilder');
+const { ValidationError, PG_ERRORS } = require('../utils/http');
 
 let passed = 0,
   failed = 0;

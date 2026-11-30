@@ -1,9 +1,9 @@
 'use strict';
 
-const db = require('#config/db');
-const { NotFoundError, ValidationError } = require('#utils/errors');
-const { normalizeWord } = require('#utils/textTokenizer');
-const repo = require('#repositories/phraseRepository');
+const db = require('../config/db');
+const { NotFoundError, ValidationError } = require('../utils/http');
+const { normalizeWord } = require('../utils/textTokenizer');
+const repo = require('../repositories/phraseRepository');
 
 const MIN_WORDS = 2;
 const MAX_WORDS = 20;

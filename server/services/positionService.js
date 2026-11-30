@@ -1,8 +1,8 @@
 'use strict';
 
-const db = require('#config/db');
-const { NotFoundError } = require('#utils/errors');
-const repo = require('#repositories/positionRepository');
+const db = require('../config/db');
+const { NotFoundError } = require('../utils/http');
+const repo = require('../repositories/positionRepository');
 
 // The two ways to address a word. `params` are the request parameter names,
 // and also the keys of `unit` and of every token's position. `preposition`

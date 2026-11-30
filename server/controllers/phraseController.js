@@ -1,8 +1,7 @@
 'use strict';
 
-const { badRequest, sendError } = require('#utils/http');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
-const phraseService = require('#services/phraseService');
+const { badRequest, sendError, parseNonNegativeInt, parsePositiveInt } = require('../utils/http');
+const phraseService = require('../services/phraseService');
 
 // Caps the raw text; the service then allows at most 20 words.
 const MAX_QUERY_LENGTH = 500;

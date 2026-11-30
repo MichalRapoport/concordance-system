@@ -8,7 +8,7 @@
 const path = require('path');
 const { Pool } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-const { logger } = require('#utils/logger');
+const { logger } = require('../utils/logger');
 
 if (!process.env.DB_PASSWORD) {
   throw new Error('DB_PASSWORD is not set. Copy server/.env.example to server/.env and set it.');

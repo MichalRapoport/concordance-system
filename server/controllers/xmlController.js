@@ -1,8 +1,8 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { badRequest, sendError } = require('#utils/http');
-const xmlService = require('#services/xmlService');
+const { logger } = require('../utils/logger');
+const { badRequest, sendError } = require('../utils/http');
+const xmlService = require('../services/xmlService');
 
 // SQLSTATE class 22 (data exception, e.g. "abc" as an id) and class 23
 // (integrity violation, e.g. an occurrence of a missing word) mean the backup

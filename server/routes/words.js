@@ -1,7 +1,7 @@
 'use strict';
 
 const { Router } = require('express');
-const { listWords, getWordIndex } = require('#controllers/wordController');
+const { listWords, getWordIndex } = require('../controllers/wordController');
 
 const router = Router();
 

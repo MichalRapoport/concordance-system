@@ -1,8 +1,8 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
-const kwicService = require('#services/kwicService');
+const { logger } = require('../utils/logger');
+const { parseNonNegativeInt, parsePositiveInt } = require('../utils/http');
+const kwicService = require('../services/kwicService');
 
 const DEFAULT_CONTEXT = 2;
 const MAX_CONTEXT = 10;

@@ -1,10 +1,10 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { parseSearchFilters } = require('#controllers/searchController');
-const { buildSearchQuery, findDocuments, getSearchFacets } = require('#repositories/searchRepository');
-const { ValidationError } = require('#utils/errors');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { parseSearchFilters } = require('../controllers/searchController');
+const { buildSearchQuery, findDocuments, getSearchFacets } = require('../repositories/searchRepository');
+const { ValidationError } = require('../utils/http');
 
 let passed = 0,
   failed = 0;

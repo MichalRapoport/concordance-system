@@ -1,8 +1,7 @@
 'use strict';
 
-const { badRequest, sendError } = require('#utils/http');
-const { parsePositiveInt } = require('#utils/queryParams');
-const positionService = require('#services/positionService');
+const { badRequest, sendError, parsePositiveInt } = require('../utils/http');
+const positionService = require('../services/positionService');
 
 const { MODES } = positionService;
 

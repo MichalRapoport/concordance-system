@@ -1,8 +1,8 @@
 'use strict';
 
-const { withTransaction } = require('#config/db');
-const { BACKUP_TABLES, buildBackupXml, parseBackupXml } = require('#utils/xmlBuilder');
-const repo = require('#repositories/xmlRepository');
+const { withTransaction } = require('../config/db');
+const { BACKUP_TABLES, buildBackupXml, parseBackupXml } = require('../utils/xmlBuilder');
+const repo = require('../repositories/xmlRepository');
 
 // The whole database as one XML document. One read-only REPEATABLE READ
 // transaction gives every table the same snapshot, so the file is consistent

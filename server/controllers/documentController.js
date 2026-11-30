@@ -1,10 +1,9 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { ValidationError } = require('#utils/errors');
-const { PG_ERRORS } = require('#utils/constants');
-const { loadDocument, deleteDocument, findDocument } = require('#services/documentService');
-const storage = require('#utils/documentStorage');
+const { logger } = require('../utils/logger');
+const { ValidationError, PG_ERRORS } = require('../utils/http');
+const { loadDocument, deleteDocument, findDocument } = require('../services/documentService');
+const storage = require('../utils/documentStorage');
 
 async function uploadDocument(req, res) {
   const { fileName, content, metadata } = req.body || {};

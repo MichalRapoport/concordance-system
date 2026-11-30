@@ -4,16 +4,6 @@
   "description": "Backend API for the Concordance & Text Retrieval System",
   "main": "index.js",
   "type": "commonjs",
-  "imports": {
-    "#config/*": "./config/*.js",
-    "#db/*": "./db/*.js",
-    "#utils/*": "./utils/*.js",
-    "#repositories/*": "./repositories/*.js",
-    "#services/*": "./services/*.js",
-    "#controllers/*": "./controllers/*.js",
-    "#routes/*": "./routes/*.js",
-    "#middleware/*": "./middleware/*.js"
-  },
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",

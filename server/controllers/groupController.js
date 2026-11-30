@@ -1,11 +1,8 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { parsePositiveInt } = require('#utils/queryParams');
-const { PG_ERRORS } = require('#utils/constants');
-const { badRequest, sendError } = require('#utils/http');
-const { NotFoundError } = require('#utils/errors');
-const groupService = require('#services/groupService');
+const { logger } = require('../utils/logger');
+const { parsePositiveInt, PG_ERRORS, badRequest, sendError, NotFoundError } = require('../utils/http');
+const groupService = require('../services/groupService');
 
 async function listGroups(req, res) {
   try {

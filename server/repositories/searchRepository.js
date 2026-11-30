@@ -1,6 +1,6 @@
 'use strict';
 
-const { query } = require('#config/db');
+const { query } = require('../config/db');
 
 const TEXT_FILTER_COLUMNS = ['title', 'author', 'composer', 'performer', 'album'];
 

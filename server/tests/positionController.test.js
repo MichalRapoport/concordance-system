@@ -1,10 +1,9 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { NotFoundError } = require('#utils/errors');
-const { findPosition, getBounds } = require('#services/positionService');
-const { parsePositiveInt, INT4_MAX } = require('#utils/queryParams');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { NotFoundError, parsePositiveInt, INT4_MAX } = require('../utils/http');
+const { findPosition, getBounds } = require('../services/positionService');
 
 let passed = 0,
   failed = 0;

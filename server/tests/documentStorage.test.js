@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const storage = require('#utils/documentStorage');
+const storage = require('../utils/documentStorage');
 
 let passed = 0,
   failed = 0;

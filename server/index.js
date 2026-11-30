@@ -8,11 +8,11 @@ const express = require('express');
 const cors = require('cors');
 const session = require('express-session');
 const passport = require('passport');
-require('#config/passport');
+require('./config/passport');
 
-const { initPool, query, closePool } = require('#config/db');
-const { requireAuth } = require('#middleware/auth');
-const { logger } = require('#utils/logger');
+const { initPool, query, closePool } = require('./config/db');
+const { requireAuth } = require('./middleware/auth');
+const { logger } = require('./utils/logger');
 
 const PORT = process.env.PORT || 3001;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -40,7 +40,7 @@ const noStore = (req, res, next) => {
   next();
 };
 
-app.use('/auth', noStore, require('#routes/auth'));
+app.use('/auth', noStore, require('./routes/auth'));
 
 // Health checks, open without sign-in (the e2e tests wait on db-health).
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'concordance-system' }));
@@ -55,7 +55,7 @@ app.get('/api/db-health', async (req, res) => {
 });
 
 // Every other /api route needs a signed-in user.
-app.use('/api', noStore, requireAuth, require('#routes/index'));
+app.use('/api', noStore, requireAuth, require('./routes/index'));
 
 initPool();
 app.listen(PORT, () => logger.info(`Concordance server listening on http://localhost:${PORT}`));

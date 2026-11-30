@@ -1,29 +1,32 @@
 'use strict';
 
-const { optionalPositiveInt } = require('#utils/validation');
-const { ValidationError, NotFoundError } = require('#utils/errors');
-const { logger } = require('#utils/logger');
-const statisticsService = require('#services/statisticsService');
+const { parsePositiveInt, badRequest, sendError } = require('../utils/http');
+const statisticsService = require('../services/statisticsService');
 
+const DEFAULT_FREQUENCY_RESULTS = 25;
 const MAX_FREQUENCY_RESULTS = 100;
 
+// GET /api/statistics[?docId=1][&freqLimit=25]
 async function getStatistics(req, res) {
-  try {
-    const docId = optionalPositiveInt(req.query.docId, 'document id');
-    let freqLimit = 25;
-    if (req.query.freqLimit !== undefined) {
-      freqLimit = optionalPositiveInt(req.query.freqLimit, 'frequency results limit');
-      if (freqLimit > MAX_FREQUENCY_RESULTS) {
-        return res.status(400).json({ ok: false, error: `Frequency results limit cannot exceed ${MAX_FREQUENCY_RESULTS}` });
-      }
+  let docId;
+  if (req.query.docId !== undefined) {
+    docId = parsePositiveInt(req.query.docId);
+    if (docId === null) return badRequest(res, 'document id must be a positive integer', 'docId');
+  }
+
+  let freqLimit = DEFAULT_FREQUENCY_RESULTS;
+  if (req.query.freqLimit !== undefined) {
+    freqLimit = parsePositiveInt(req.query.freqLimit);
+    if (freqLimit === null || freqLimit > MAX_FREQUENCY_RESULTS) {
+      return badRequest(res, `frequency results limit must be between 1 and ${MAX_FREQUENCY_RESULTS}`, 'freqLimit');
     }
+  }
+
+  try {
     const stats = await statisticsService.getStatistics({ docId, freqLimit });
     return res.json({ ok: true, ...(docId !== undefined && { docId }), ...stats });
   } catch (err) {
-    if (err instanceof ValidationError) return res.status(400).json({ ok: false, error: err.message });
-    if (err instanceof NotFoundError) return res.status(404).json({ ok: false, error: err.message });
-    logger.error('getStatistics failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to load statistics' });
+    return sendError(res, err, 'load statistics');
   }
 }
 

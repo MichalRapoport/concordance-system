@@ -1,7 +1,7 @@
 'use strict';
 
-const db = require('#config/db');
-const repo = require('#repositories/wordRepository');
+const db = require('../config/db');
+const repo = require('../repositories/wordRepository');
 
 async function listWords({ docId } = {}) {
   return repo.fetchWords(db, { docId });

@@ -1,7 +1,7 @@
 'use strict';
 
-const db = require('#config/db');
-const repo = require('#repositories/groupRepository');
+const db = require('../config/db');
+const repo = require('../repositories/groupRepository');
 
 async function listGroups() {
   return repo.fetchGroups(db);

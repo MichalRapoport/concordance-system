@@ -10,6 +10,8 @@
     "format:check": "prettier --check .",
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
+    "db": "docker compose up -d --wait postgres",
+    "predev": "npm run db",
     "dev": "concurrently -n server,client -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "install:all": "npm install && npm install --prefix server && npm install --prefix client"
   },

@@ -6,6 +6,7 @@
 const { normalizeWord } = require('./textTokenizer');
 const { ValidationError, parsePositiveInt, parseNonNegativeInt } = require('./http');
 const { TEXT_FILTER_COLUMNS } = require('../repositories/documentRepository');
+const { MODES } = require('../services/positionService');
 
 // ---------- shared ----------
 
@@ -126,6 +127,32 @@ function readKwicQuery(query) {
   return { docId, tokenOrder, context };
 }
 
+// ---------- find by position (positionController) ----------
+
+// The position to look up. Either by running number:
+//   ?doc_id=1&mode=page&token_order=87
+// or by coordinates, with an optional word number:
+//   ?doc_id=1&mode=page&page=2&line=5[&word=3]
+//   ?doc_id=1&mode=paragraph&paragraph=3&sentence=2[&word=4]
+function readPositionQuery(query) {
+  const docId = readId(query, 'doc_id');
+
+  const mode = query.mode ?? 'page';
+  if (!Object.hasOwn(MODES, mode)) throw new ValidationError('mode must be "page" or "paragraph"', 'mode');
+
+  if (query.token_order !== undefined) {
+    const tokenOrder = parsePositiveInt(query.token_order);
+    if (tokenOrder === null) throw new ValidationError('token_order must be a positive integer', 'word');
+    return { docId, mode, tokenOrder };
+  }
+
+  const [outerName, innerName] = MODES[mode].params;
+  const outer = readId(query, outerName);
+  const inner = readId(query, innerName);
+  const word = query.word === undefined || query.word === '' ? null : readId(query, 'word');
+  return { docId, mode, outer, inner, word };
+}
+
 // ---------- XML backup (xmlController) ----------
 
 // PostgreSQL error class 22 (bad data, e.g. "abc" as an id) or 23 (broken rule,
@@ -142,5 +169,6 @@ module.exports = {
   parseSearchFilters,
   readWordParam,
   readKwicQuery,
+  readPositionQuery,
   isBadBackupData,
 };

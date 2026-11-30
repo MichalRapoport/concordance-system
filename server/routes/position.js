@@ -1,11 +1,11 @@
 'use strict';
 
 const { Router } = require('express');
-const { getPosition, getPositionBounds } = require('../controllers/positionController');
+const position = require('../controllers/positionController');
 
 const router = Router();
 
-router.get('/', getPosition);
-router.get('/bounds', getPositionBounds);
+router.get('/', position.getPosition);
+router.get('/bounds', position.getPositionBounds);
 
 module.exports = router;

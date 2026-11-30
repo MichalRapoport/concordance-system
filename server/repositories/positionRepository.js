@@ -78,13 +78,13 @@ function toToken(row) {
   };
 }
 
-// Tokens of one line (mode 'page': a = page, b = line on the page) or one
-// sentence (mode 'paragraph': a = paragraph, b = sentence in the paragraph).
-async function fetchUnit(client, { docId, mode, a, b }) {
+// Tokens of one line (mode 'page': outer = page, inner = line on the page) or one
+// sentence (mode 'paragraph': outer = paragraph, inner = sentence in the paragraph).
+async function fetchUnit(client, { docId, mode, outer, inner }) {
   const result = await client.query(
     `${positionedTokens(PARAGRAPH_OF[mode])}
      SELECT * FROM positioned WHERE ${UNIT_FILTERS[mode]} ORDER BY token_order`,
-    [docId, a, b]
+    [docId, outer, inner]
   );
   return result.rows.map(toToken);
 }
@@ -113,7 +113,7 @@ async function fetchDocumentSummary(client, docId) {
 }
 
 // What one range check needs: how many pages (or paragraphs) the document has
-// and how many lines are on page `a` (or sentences in paragraph `a`).
+// and how many lines are on page `outer` (or sentences in paragraph `outer`).
 // Paragraph numbers only grow, so the last line's paragraph is the count.
 const UNIT_BOUNDS = {
   page: `SELECT (SELECT coalesce(max(page_num), 0) FROM document_lines WHERE doc_id = $1)::int AS units,
@@ -126,8 +126,8 @@ const UNIT_BOUNDS = {
                       WHERE l.doc_id = $1 AND l.paragraph_num = $2)::int AS size`,
 };
 
-async function fetchUnitBounds(client, { docId, mode, a }) {
-  const result = await client.query(UNIT_BOUNDS[mode], [docId, a]);
+async function fetchUnitBounds(client, { docId, mode, outer }) {
+  const result = await client.query(UNIT_BOUNDS[mode], [docId, outer]);
   return result.rows[0];
 }
 

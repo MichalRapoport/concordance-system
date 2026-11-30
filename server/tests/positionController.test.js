@@ -83,13 +83,13 @@ async function run() {
     );
 
     // Page / line
-    const line1 = await find({ mode: 'page', a: 1, b: 1 });
+    const line1 = await find({ mode: 'page', outer: 1, inner: 1 });
     check(words(line1) === 'the cat sat the dog ran', 'page 1 line 1 returns the whole line');
     check(line1.target === null, 'no word number means no target word');
     check(line1.unit.page === 1 && line1.unit.line === 1, 'unit describes the line');
     check(line1.total_words === 6 + 4 + 2 + 120, 'the result counts every word of the text');
 
-    const the = await find({ mode: 'page', a: 1, b: 1, word: 4 });
+    const the = await find({ mode: 'page', outer: 1, inner: 1, word: 4 });
     check(
       the.target.text === 'the' && the.target.token_order === 4,
       'page 1 line 1 word 4 is "the"'
@@ -99,12 +99,12 @@ async function run() {
       'the same word is paragraph 1, sentence 2, word 1'
     );
 
-    const page2 = await find({ mode: 'page', a: 2, b: 1, word: 2 });
+    const page2 = await find({ mode: 'page', outer: 2, inner: 1, word: 2 });
     check(words(page2) === 'row 38 word', 'line numbers restart on page 2');
     check(page2.target.text === '38' && page2.target.line === 1, 'page 2 line 1 word 2 is "38"');
 
     // Paragraph / sentence
-    const bird = await find({ mode: 'paragraph', a: 1, b: 2, word: 6 });
+    const bird = await find({ mode: 'paragraph', outer: 1, inner: 2, word: 6 });
     check(
       words(bird) === 'the dog ran and the bird flew',
       'a sentence that wraps across lines is returned whole'
@@ -117,9 +117,9 @@ async function run() {
       'paragraph 1 sentence 2 word 6 is "bird" at page 1, line 2, word 3'
     );
 
-    const p2 = await find({ mode: 'paragraph', a: 2, b: 1 });
+    const p2 = await find({ mode: 'paragraph', outer: 2, inner: 1 });
     check(words(p2) === 'still running', 'a sentence is cut at the paragraph break');
-    const p3 = await find({ mode: 'paragraph', a: 3, b: 1, word: 1 });
+    const p3 = await find({ mode: 'paragraph', outer: 3, inner: 1, word: 1 });
     check(
       p3.target.text === 'row' && p3.target.word_in_sentence === 1 && p3.tokens.length === 120,
       'its continuation is sentence 1 of the next paragraph, numbered from word 1'
@@ -149,33 +149,33 @@ async function run() {
     );
 
     // Out of range
-    await expectNotFound(find({ mode: 'page', a: 3, b: 1 }), 'page', 'has 2 pages', 'page 3');
+    await expectNotFound(find({ mode: 'page', outer: 3, inner: 1 }), 'page', 'has 2 pages', 'page 3');
     await expectNotFound(
-      find({ mode: 'page', a: 2, b: 5 }),
+      find({ mode: 'page', outer: 2, inner: 5 }),
       'line',
       'only 4 lines',
       'page 2 line 5'
     );
     await expectNotFound(
-      find({ mode: 'page', a: 1, b: 1, word: 7 }),
+      find({ mode: 'page', outer: 1, inner: 1, word: 7 }),
       'word',
       'only 6 words',
       'page 1 line 1 word 7'
     );
     await expectNotFound(
-      find({ mode: 'page', a: 2, b: 4, word: 1 }),
+      find({ mode: 'page', outer: 2, inner: 4, word: 1 }),
       'word',
       'has no words',
       'a word on a punctuation-only line'
     );
     await expectNotFound(
-      find({ mode: 'paragraph', a: 4, b: 1 }),
+      find({ mode: 'paragraph', outer: 4, inner: 1 }),
       'paragraph',
       'has 3',
       'paragraph 4'
     );
     await expectNotFound(
-      find({ mode: 'paragraph', a: 1, b: 3 }),
+      find({ mode: 'paragraph', outer: 1, inner: 3 }),
       'sentence',
       'only 2 sentences',
       'paragraph 1 sentence 3'
@@ -187,7 +187,7 @@ async function run() {
       'token 999'
     );
     await expectNotFound(
-      findPosition({ docId: 999999999, mode: 'page', a: 1, b: 1 }, client),
+      findPosition({ docId: 999999999, mode: 'page', outer: 1, inner: 1 }, client),
       'doc_id',
       'not found',
       'unknown document'
@@ -195,7 +195,7 @@ async function run() {
 
     // Without a test client the service opens its own read-only snapshot.
     await expectNotFound(
-      findPosition({ docId: 999999999, mode: 'page', a: 1, b: 1 }),
+      findPosition({ docId: 999999999, mode: 'page', outer: 1, inner: 1 }),
       'doc_id',
       'not found',
       'unknown document through a pooled snapshot connection'
@@ -207,7 +207,7 @@ async function run() {
       'parsePositiveInt rejects values beyond INTEGER and non-positive input'
     );
 
-    const empty = await find({ mode: 'page', a: 2, b: 4 });
+    const empty = await find({ mode: 'page', outer: 2, inner: 4 });
     check(empty.tokens.length === 0, 'a punctuation-only line can be shown, it is just empty');
   } finally {
     await client.query('ROLLBACK');

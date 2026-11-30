@@ -78,7 +78,7 @@ function readWord(query) {
   return word;
 }
 
-// Turns the query string into the filters documentRepository.buildSearchQuery expects.
+// Turns the query string into the filters documentRepository.searchDocuments expects.
 function parseSearchFilters(query = {}) {
   const filters = {
     genres: readGenres(query),

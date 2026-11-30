@@ -85,4 +85,4 @@ function distinctWords(tokens) {
   return [...new Set(tokens.map((token) => token.word_text))];
 }
 
-module.exports = { tokenize, normalizeWord, distinctWords, LINES_PER_PAGE };
+module.exports = { tokenize, normalizeWord, distinctWords };

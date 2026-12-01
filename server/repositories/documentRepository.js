@@ -144,6 +144,7 @@ module.exports = {
   insertOccurrences,
   findDocumentById,
   deleteDocumentById,
+  buildSearchQuery,
   searchDocuments,
   fetchSearchFacets,
 };

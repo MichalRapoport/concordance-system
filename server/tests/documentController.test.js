@@ -73,7 +73,10 @@ async function run() {
     check(occCount.rows[0].n === 12, 'occurrences has one row per token');
 
     const freq = await client.query(
-      `SELECT frequency_count FROM word_frequencies WHERE word_text='hello'`
+      `SELECT count(*)::int AS frequency_count FROM occurrences occ
+         JOIN words w ON w.id = occ.word_id
+        WHERE occ.doc_id = $1 AND w.word_text = 'hello'`,
+      [docId]
     );
     check(
       freq.rows[0] && freq.rows[0].frequency_count === 2,

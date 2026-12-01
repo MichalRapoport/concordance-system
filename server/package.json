@@ -9,7 +9,7 @@
     "dev": "node --watch index.js",
     "db:init": "node db/init.js",
     "db:reset": "node db/init.js --reset",
-    "test": "node tests/textTokenizer.test.js && node tests/documentController.test.js && node tests/positionController.test.js && node tests/phraseController.test.js && node tests/xmlController.test.js"
+    "test": "for f in tests/*.test.js; do node \"$f\" || exit 1; done"
   },
   "dependencies": {
     "cors": "^2.8.5",

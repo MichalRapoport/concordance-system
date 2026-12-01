@@ -35,7 +35,69 @@ index.js                     express setup, sign-in, health checks, starts the s
 - `config/db.js` — connection pool and `withTransaction` (READ COMMITTED by default; XML export and position lookup use a REPEATABLE READ snapshot).
 - `utils/helpers.js` — reads and checks request input for the controllers.
 - `utils/http.js` — error classes (400 / 404 / 409) and `sendError`.
-- `tests/` — 5 test files: tokenizer, document loading, position lookup, phrase search, XML backup (`npm test` in `server/`).
+- `tests/` — 10 test files covering tokenizer, document loading, words, groups, KWIC, schema constraints, search, position lookup, phrase search, and XML backup (`npm test` in `server/`).
+
+## Local Setup
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) v18+
+- [Docker](https://www.docker.com/) (for the local PostgreSQL database)
+
+### 1. Start the database
+
+```bash
+docker compose up -d
+```
+
+This starts a PostgreSQL container on port 5432 with the credentials already in `.env.example`.
+
+### 2. Configure the server
+
+```bash
+cd server
+cp .env.example .env
+```
+
+Then edit `server/.env` and fill in the Google OAuth credentials:
+
+- Go to [console.cloud.google.com](https://console.cloud.google.com)
+- Create an OAuth 2.0 Client ID (Web application)
+- Add `http://localhost:3001/auth/google/callback` as an authorised redirect URI
+- Copy the client ID and secret into `.env`
+- Set `SESSION_SECRET` to any random string
+
+### 3. Install dependencies & initialise the database
+
+```bash
+# From the repo root
+npm install          # root dev tooling (ESLint, Prettier)
+
+cd server && npm install
+npm run db:init      # creates tables, indexes and views
+
+cd ../client && npm install
+```
+
+### 4. Run the app
+
+Open two terminals:
+
+```bash
+# Terminal 1 — API server (http://localhost:3001)
+cd server && npm start
+
+# Terminal 2 — Vite dev server (http://localhost:5173)
+cd client && npm run dev
+```
+
+Then open **http://localhost:5173** in your browser and sign in with Google.
+
+### 5. Run the tests
+
+```bash
+cd server && npm test
+```
 
 ## Project Management
 

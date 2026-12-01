@@ -1,9 +1,10 @@
 'use strict';
 
 const { Router } = require('express');
-const { getStatistics } = require('#controllers/statisticsController');
+const statistics = require('../controllers/statisticsController');
 
 const router = Router();
-router.get('/', getStatistics);
+
+router.get('/', statistics.getStatistics);
 
 module.exports = router;

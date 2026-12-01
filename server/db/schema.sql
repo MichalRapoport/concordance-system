@@ -103,22 +103,6 @@ CREATE TABLE IF NOT EXISTS expression_words (
     CONSTRAINT chk_expression_words_position_positive CHECK (position > 0)
 );
 
--- One row per user action (upload, delete, rename, import, sign-in, ...).
--- No foreign keys, so the history outlives the rows it mentions. Not part of
--- the XML backup, so an import never wipes it.
-CREATE TABLE IF NOT EXISTS transactions_log (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id     TEXT,
-    user_email  TEXT,
-    action      TEXT        NOT NULL,
-    entity_type TEXT,
-    entity_id   INTEGER,
-    details     JSONB       NOT NULL DEFAULT '{}',
-    status      TEXT        NOT NULL CHECK (status IN ('success', 'failure')),
-    error       TEXT,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE INDEX IF NOT EXISTS idx_words_word_text ON words (word_text varchar_pattern_ops);
 CREATE INDEX IF NOT EXISTS idx_words_stem_text ON words (stem_text);
 
@@ -135,8 +119,6 @@ CREATE INDEX IF NOT EXISTS idx_group_members_word ON group_members (word_id);
 
 CREATE INDEX IF NOT EXISTS idx_expression_words_word ON expression_words (word_id);
 
-CREATE INDEX IF NOT EXISTS idx_transactions_log_created ON transactions_log (created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_transactions_log_user    ON transactions_log (user_email, created_at DESC);
 
 CREATE OR REPLACE VIEW word_frequencies AS
 SELECT w.id AS word_id, w.word_text, count(o.id)::int AS frequency_count

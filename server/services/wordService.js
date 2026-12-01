@@ -1,24 +1,16 @@
 'use strict';
 
-const { getConnection } = require('#config/db');
-const repo = require('#repositories/wordRepository');
+const db = require('../config/db');
+const repo = require('../repositories/wordRepository');
 
-async function listWords({ docId } = {}) {
-  const client = await getConnection();
-  try {
-    return await repo.fetchWords(client, { docId });
-  } finally {
-    client.release();
-  }
+// Every distinct word with its length and frequency, in all texts or in `docId` only.
+async function listWords(docId) {
+  return repo.fetchWords(db, { docId });
 }
 
-async function getWordIndex({ wordText, docId } = {}) {
-  const client = await getConnection();
-  try {
-    return await repo.fetchWordOccurrences(client, { wordText, docId });
-  } finally {
-    client.release();
-  }
+// Every place `wordText` occurs, in all texts or in `docId` only.
+async function getWordIndex(wordText, docId) {
+  return repo.fetchWordOccurrences(db, { wordText, docId });
 }
 
 module.exports = { listWords, getWordIndex };

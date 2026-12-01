@@ -1,7 +1,7 @@
 'use strict';
 
 // Pure unit tests for the tokenizer — no DB required.
-const { tokenize, normalizeWord, distinctWords } = require('#utils/textTokenizer');
+const { tokenize, normalizeWord, distinctWords } = require('../utils/textTokenizer');
 
 let passed = 0,
   failed = 0;

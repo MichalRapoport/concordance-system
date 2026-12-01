@@ -1,17 +1,11 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { badRequest, sendError } = require('#utils/http');
-const xmlService = require('#services/xmlService');
-const { actorFrom } = require('#middleware/auth');
+// Reads the request, calls xmlService, sends the answer.
 
-// SQLSTATE class 22 (data exception, e.g. "abc" as an id) and class 23
-// (integrity violation, e.g. an occurrence of a missing word) mean the backup
-// itself is wrong, not the server.
-function isBadBackupData(err) {
-  return /^2[23]/.test(err.code);
-}
+const xmlService = require('../services/xmlService');
+const { sendError } = require('../utils/http');
 
+// GET /api/xml/export   downloads concordance-backup-<date>.xml
 async function exportXml(req, res) {
   try {
     const xml = await xmlService.exportDatabase();
@@ -22,17 +16,12 @@ async function exportXml(req, res) {
   }
 }
 
+// POST /api/xml/import   body: the XML backup (Content-Type: application/xml)
 async function importXml(req, res) {
-  const xmlText = typeof req.body === 'string' ? req.body : '';
-  if (xmlText.trim() === '') {
-    return badRequest(res, 'send the XML backup as the request body (Content-Type: application/xml)');
-  }
   try {
-    const counts = await xmlService.importDatabase(xmlText, null, actorFrom(req));
-    logger.info('Database restored from XML backup:', JSON.stringify(counts));
+    const counts = await xmlService.importDatabase(req.body);
     return res.json({ ok: true, counts });
   } catch (err) {
-    if (isBadBackupData(err)) return badRequest(res, `invalid backup: ${err.message}`);
     return sendError(res, err, 'import the backup');
   }
 }

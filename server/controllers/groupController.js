@@ -1,169 +1,89 @@
 'use strict';
 
-const { logger } = require('#utils/logger');
-const { parsePositiveInt } = require('#utils/queryParams');
-const { PG_ERRORS } = require('#utils/constants');
-const { badRequest, sendError } = require('#utils/http');
-const { NotFoundError } = require('#utils/errors');
-const groupService = require('#services/groupService');
-const { actorFrom } = require('#middleware/auth');
+// Reads the request, calls groupService, sends the answer.
 
+const groupService = require('../services/groupService');
+const { readId, readRequiredText, readOptionalText } = require('../utils/helpers');
+const { sendError } = require('../utils/http');
+
+// GET /api/groups   every group with its words
 async function listGroups(req, res) {
   try {
     const groups = await groupService.listGroups();
     return res.json({ ok: true, groups });
   } catch (err) {
-    logger.error('listGroups failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to fetch word groups' });
+    return sendError(res, err, 'fetch the word groups');
   }
 }
 
-async function postGroup(req, res) {
-  const { group_name, description } = req.body || {};
-
-  if (!group_name || typeof group_name !== 'string' || group_name.trim() === '') {
-    return res.status(400).json({ ok: false, error: 'group_name is required' });
-  }
-  if (group_name.trim().length > 255) {
-    return res.status(400).json({ ok: false, error: 'group_name must not exceed 255 characters' });
-  }
-
+// POST /api/groups   body: { group_name, description }
+async function createGroup(req, res) {
   try {
-    const trimmedDescription = typeof description === 'string' ? description.trim() || null : null;
-    const group = await groupService.createGroup({
-      groupName: group_name.trim(),
-      description: trimmedDescription,
-      actor: actorFrom(req),
-    });
+    const body = req.body || {};
+    const groupName = readRequiredText(body, 'group_name');
+    const description = readOptionalText(body, 'description');
+    const group = await groupService.createGroup(groupName, description);
     return res.status(201).json({ ok: true, group });
   } catch (err) {
-    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
-      return res.status(409).json({ ok: false, error: 'a group with that name already exists' });
-    }
-    logger.error('postGroup failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to create word group' });
+    return sendError(res, err, 'create the word group');
   }
 }
 
-async function patchGroup(req, res) {
-  const groupId = parsePositiveInt(req.params.id);
-  if (groupId === null) {
-    return res.status(400).json({ ok: false, error: 'id must be a positive integer' });
-  }
-
-  const { group_name } = req.body || {};
-  if (!group_name || typeof group_name !== 'string' || group_name.trim() === '') {
-    return res.status(400).json({ ok: false, error: 'group_name is required' });
-  }
-  if (group_name.trim().length > 255) {
-    return res.status(400).json({ ok: false, error: 'group_name must not exceed 255 characters' });
-  }
-
+// PATCH /api/groups/:id   body: { group_name }
+async function renameGroup(req, res) {
   try {
-    const group = await groupService.renameGroup({ groupId, groupName: group_name.trim(), actor: actorFrom(req) });
-    if (!group) {
-      return res.status(404).json({ ok: false, error: 'group not found' });
-    }
+    const groupId = readId(req.params, 'id');
+    const groupName = readRequiredText(req.body || {}, 'group_name');
+    const group = await groupService.renameGroup(groupId, groupName);
     return res.json({ ok: true, group });
   } catch (err) {
-    if (err.code === PG_ERRORS.UNIQUE_VIOLATION) {
-      return res.status(409).json({ ok: false, error: 'a group with that name already exists' });
-    }
-    logger.error('patchGroup failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to rename word group' });
+    return sendError(res, err, 'rename the word group');
   }
 }
 
-async function removeGroup(req, res) {
-  const groupId = parsePositiveInt(req.params.id);
-  if (groupId === null) {
-    return res.status(400).json({ ok: false, error: 'id must be a positive integer' });
-  }
-
+// DELETE /api/groups/:id
+async function deleteGroup(req, res) {
   try {
-    const deleted = await groupService.deleteGroup(groupId, actorFrom(req));
-    if (!deleted) {
-      return res.status(404).json({ ok: false, error: 'group not found' });
-    }
+    await groupService.deleteGroup(readId(req.params, 'id'));
     return res.json({ ok: true });
   } catch (err) {
-    logger.error('removeGroup failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to delete word group' });
+    return sendError(res, err, 'delete the word group');
   }
 }
 
-async function postWordToGroup(req, res) {
-  const { group_id, word_text } = req.body || {};
-  const groupId = parsePositiveInt(group_id);
-  if (groupId === null) {
-    return res.status(400).json({ ok: false, error: 'group_id must be a positive integer' });
-  }
-  if (!word_text || typeof word_text !== 'string' || word_text.trim() === '') {
-    return res.status(400).json({ ok: false, error: 'word_text is required' });
-  }
-  if (word_text.trim().length > 255) {
-    return res.status(400).json({ ok: false, error: 'word_text must not exceed 255 characters' });
-  }
-
+// POST /api/groups/members   body: { group_id, word_text }
+async function addWord(req, res) {
   try {
-    const result = await groupService.addWordToGroup({
-      groupId,
-      wordText: word_text.trim().toLowerCase(),
-      actor: actorFrom(req),
-    });
-    if (result?.notFound === 'group') {
-      return res.status(404).json({ ok: false, error: 'group not found' });
-    }
-    if (result?.notFound === 'word') {
-      return res.status(404).json({ ok: false, error: 'word not found in corpus' });
-    }
-    return res.status(201).json({ ok: true, word: result.word });
+    const body = req.body || {};
+    const groupId = readId(body, 'group_id');
+    const wordText = readRequiredText(body, 'word_text').toLowerCase();
+    const word = await groupService.addWord(groupId, wordText);
+    return res.status(201).json({ ok: true, word });
   } catch (err) {
-    logger.error('postWordToGroup failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to add word to group' });
+    return sendError(res, err, 'add the word to the group');
   }
 }
 
-async function removeWordFromGroupHandler(req, res) {
-  const groupId = parsePositiveInt(req.params.groupId);
-  const wordId = parsePositiveInt(req.params.wordId);
-
-  if (groupId === null || wordId === null) {
-    return res.status(400).json({ ok: false, error: 'groupId and wordId must be positive integers' });
-  }
-
+// DELETE /api/groups/members/:groupId/:wordId
+async function removeWord(req, res) {
   try {
-    const removed = await groupService.removeWordFromGroup({ groupId, wordId, actor: actorFrom(req) });
-    if (!removed) {
-      return res.status(404).json({ ok: false, error: 'word not in group' });
-    }
+    const groupId = readId(req.params, 'groupId');
+    const wordId = readId(req.params, 'wordId');
+    await groupService.removeWord(groupId, wordId);
     return res.json({ ok: true });
   } catch (err) {
-    logger.error('removeWordFromGroup failed:', err.message);
-    return res.status(500).json({ ok: false, error: 'failed to remove word from group' });
+    return sendError(res, err, 'remove the word from the group');
   }
 }
 
-// GET /api/groups/:id/index
+// GET /api/groups/:id/index   the group's words, each with every place it occurs
 async function getGroupIndex(req, res) {
-  const groupId = parsePositiveInt(req.params.id);
-  if (groupId === null) return badRequest(res, 'id must be a positive integer', 'id');
-
   try {
-    const index = await groupService.getGroupIndex(groupId);
-    if (!index) throw new NotFoundError('group not found', 'id');
+    const index = await groupService.getGroupIndex(readId(req.params, 'id'));
     return res.json({ ok: true, ...index });
   } catch (err) {
-    return sendError(res, err, 'build group index');
+    return sendError(res, err, 'build the group index');
   }
 }
 
-module.exports = {
-  listGroups,
-  postGroup,
-  patchGroup,
-  removeGroup,
-  postWordToGroup,
-  removeWordFromGroupHandler,
-  getGroupIndex,
-};
+module.exports = { listGroups, createGroup, renameGroup, deleteGroup, addWord, removeWord, getGroupIndex };

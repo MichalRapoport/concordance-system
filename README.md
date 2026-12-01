@@ -19,6 +19,24 @@ A full-stack web application for indexing, analyzing, and querying large text co
 - **Database:** PostgreSQL (normalized 3NF schema, B-Tree indexes). Chosen over Oracle as an instructor-approved alternative — the only Oracle XE Docker image is amd64-only and fails under emulation on Apple Silicon (arm64).
 - **Tooling:** ESLint (flat config) + Prettier at the repo root; `.editorconfig` for consistency. Run `npm run lint` and `npm run format:check` from the root.
 
+## Server Structure
+
+Every API request follows the same path (`server/`):
+
+```
+index.js                     express setup, sign-in, health checks, starts the server
+ └─ routes/index.js          mounts every /api route in one place
+     └─ routes/<feature>.js
+         └─ controllers/     read the request → call the service → send the answer
+             └─ services/    rules and transactions
+                 └─ repositories/   SQL only
+```
+
+- `config/db.js` — connection pool and `withTransaction` (READ COMMITTED by default; XML export and position lookup use a REPEATABLE READ snapshot).
+- `utils/helpers.js` — reads and checks request input for the controllers.
+- `utils/http.js` — error classes (400 / 404 / 409) and `sendError`.
+- `tests/` — 5 test files: tokenizer, document loading, position lookup, phrase search, XML backup (`npm test` in `server/`).
+
 ## Project Management
 
 Development is tracked on the project board as prioritized mission issues.

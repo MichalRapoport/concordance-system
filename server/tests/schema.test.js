@@ -1,5 +1,5 @@
-const { getConnection, closePool } = require('#config/db');
-const { PG_ERRORS } = require('#utils/constants');
+const { getConnection, closePool } = require('../config/db');
+const { PG_ERRORS } = require('../utils/http');
 const fixtureTag = `zt${Date.now().toString(36)}`;
 
 let passed = 0,

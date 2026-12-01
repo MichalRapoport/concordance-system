@@ -1,15 +1,14 @@
 'use strict';
 
 const { Router } = require('express');
-const { uploadDocument, removeDocument, getDocumentText } = require('#controllers/documentController');
-const { searchDocuments, listSearchFacets } = require('#controllers/searchController');
+const documents = require('../controllers/documentController');
 
 const router = Router();
 
-router.post('/', uploadDocument);
-router.get('/search', searchDocuments);
-router.get('/facets', listSearchFacets);
-router.get('/:id/text', getDocumentText);
-router.delete('/:id', removeDocument);
+router.post('/', documents.uploadDocument);
+router.get('/search', documents.searchDocuments);
+router.get('/facets', documents.getSearchFacets);
+router.get('/:id/text', documents.getDocumentText);
+router.delete('/:id', documents.deleteDocument);
 
 module.exports = router;

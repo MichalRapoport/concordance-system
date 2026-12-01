@@ -1,8 +1,8 @@
 'use strict';
 
-const DEFAULT_CONTEXT = 2;
-
-async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT }) {
+// One row per word on the lines around word `tokenOrder` (`context` lines
+// before and after it). A line with no words gives one row with token_order NULL.
+async function fetchContextRows(client, { docId, tokenOrder, context = 2 }) {
   const result = await client.query(
     `WITH target AS (
        SELECT line_num FROM occurrences WHERE doc_id = $1 AND token_order = $2
@@ -17,26 +17,7 @@ async function fetchKwic(client, { docId, tokenOrder, context = DEFAULT_CONTEXT 
       ORDER BY line.line_num, occ.token_order`,
     [docId, tokenOrder, context]
   );
-
-  if (result.rows.length === 0) return null;
-
-  const lines = [];
-  for (const row of result.rows) {
-    let line = lines[lines.length - 1];
-    if (!line || line.line_num !== row.line_num) {
-      line = { line_num: row.line_num, tokens: [] };
-      lines.push(line);
-    }
-    if (row.token_order !== null) {
-      line.tokens.push({
-        text: row.word_text,
-        token_order: row.token_order,
-        is_target: row.token_order === tokenOrder,
-      });
-    }
-  }
-
-  return { doc_id: docId, token_order: tokenOrder, line_num: result.rows[0].target_line, lines };
+  return result.rows;
 }
 
-module.exports = { fetchKwic };
+module.exports = { fetchContextRows };

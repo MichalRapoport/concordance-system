@@ -1,9 +1,9 @@
 'use strict';
 
-const { withConnection } = require('#config/db');
-const { NotFoundError, ValidationError } = require('#utils/errors');
-const { normalizeWord } = require('#utils/textTokenizer');
-const repo = require('#repositories/phraseRepository');
+const db = require('../config/db');
+const { NotFoundError, ValidationError } = require('../utils/http');
+const { normalizeWord } = require('../utils/textTokenizer');
+const repo = require('../repositories/phraseRepository');
 
 const MIN_WORDS = 2;
 const MAX_WORDS = 20;
@@ -19,9 +19,9 @@ function parsePhrase(text) {
     .filter((word) => word !== '');
 }
 
-// Finds the phrase in every text, or in `docId` only: the per-text match
-// counts and one page of matches.
-async function searchPhrase({ text, docId = null, limit, offset }, injected) {
+// Finds the phrase in every text, or in `docId` only. Returns how many
+// matches each text has, and one page of matches with the words around them.
+async function searchPhrase({ text, docId = null, limit, offset }, client = db) {
   const words = parsePhrase(text);
   if (words.length < MIN_WORDS) {
     throw new ValidationError(`a phrase needs at least ${MIN_WORDS} words`, 'q');
@@ -30,10 +30,7 @@ async function searchPhrase({ text, docId = null, limit, offset }, injected) {
     throw new ValidationError(`a phrase can have at most ${MAX_WORDS} words`, 'q');
   }
 
-  const found = await withConnection(
-    (client) => repo.searchPhrase(client, { words, docId, limit, offset, context: CONTEXT_WORDS }),
-    injected
-  );
+  const found = await repo.searchPhrase(client, { words, docId, limit, offset, context: CONTEXT_WORDS });
   if (!found.doc_found) throw new NotFoundError('document not found', 'doc_id');
 
   return {

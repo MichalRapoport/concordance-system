@@ -1,81 +1,66 @@
+'use strict';
+
+// The PostgreSQL connection pool and the helpers every service uses:
+//   query(text, params)        one statement on any free connection
+//   withTransaction(fn)        several statements in one transaction
+//   getConnection()            a dedicated connection (tests use it to roll back)
+
 const path = require('path');
 const { Pool } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-const { logger } = require('#utils/logger');
+const { logger } = require('../utils/logger');
 
 if (!process.env.DB_PASSWORD) {
   throw new Error('DB_PASSWORD is not set. Copy server/.env.example to server/.env and set it.');
 }
-
-const dbConfig = {
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 5432,
-  user: process.env.DB_USER || 'concordance',
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'concordance',
-};
 
 let pool;
 
 function initPool() {
   if (pool) return pool;
   pool = new Pool({
-    ...dbConfig,
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT) || 5432,
+    user: process.env.DB_USER || 'concordance',
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME || 'concordance',
     max: 10,
     idleTimeoutMillis: 30000,
   });
-  pool.on('error', (err) => {
-    logger.error('Unexpected idle client error', err.message);
-  });
+  pool.on('error', (err) => logger.error('Unexpected idle client error:', err.message));
   logger.info('PostgreSQL connection pool created');
   return pool;
 }
 
-async function getConnection() {
-  if (!pool) initPool();
-  return pool.connect();
+function query(text, params) {
+  return initPool().query(text, params);
 }
 
-async function query(text, params) {
-  if (!pool) initPool();
-  return pool.query(text, params);
+function getConnection() {
+  return initPool().connect();
 }
 
-// Runs fn(client) on a pooled connection and releases it afterwards. A
-// client passed as `injected` (tests run inside their own transaction) is
-// used as is and left open.
-async function withConnection(fn, injected = null) {
-  if (injected) return fn(injected);
-  const client = await getConnection();
+// Runs fn(client) between BEGIN and COMMIT, and rolls back if fn throws.
+// Every transaction is READ COMMITTED unless the caller asks for another level
+// (a multi-query read that needs one snapshot uses REPEATABLE READ).
+// A `client` passed in (tests run inside their own transaction) is used as is.
+async function withTransaction(fn, client = null, { isolation = 'READ COMMITTED', readOnly = false } = {}) {
+  if (client) return fn(client);
+
+  const connection = await getConnection();
+  let brokenConnection;
   try {
-    return await fn(client);
-  } finally {
-    client.release();
-  }
-}
-
-// Runs fn(client) inside BEGIN/COMMIT, rolling back on error. A client whose
-// ROLLBACK fails is released with that error so the pool discards it.
-// `isolation` (e.g. 'REPEATABLE READ') and `readOnly` tune the transaction.
-async function withTransaction(fn, injected = null, { isolation, readOnly = false } = {}) {
-  if (injected) return fn(injected);
-  const client = await getConnection();
-  let releaseError;
-  try {
-    const modes = [isolation && `ISOLATION LEVEL ${isolation}`, readOnly && 'READ ONLY'];
-    await client.query(['BEGIN', ...modes.filter(Boolean)].join(' '));
-    const result = await fn(client);
-    await client.query('COMMIT');
+    await connection.query(`BEGIN ISOLATION LEVEL ${isolation}${readOnly ? ' READ ONLY' : ''}`);
+    const result = await fn(connection);
+    await connection.query('COMMIT');
     return result;
   } catch (err) {
-    try {
-      await client.query('ROLLBACK');
-    } catch (rollbackErr) {
-      releaseError = rollbackErr;
-    }
+    await connection.query('ROLLBACK').catch((rollbackError) => {
+      brokenConnection = rollbackError; // the pool throws this connection away
+    });
     throw err;
   } finally {
-    client.release(releaseError);
+    connection.release(brokenConnection);
   }
 }
 
@@ -86,12 +71,4 @@ async function closePool() {
   }
 }
 
-module.exports = {
-  initPool,
-  getConnection,
-  query,
-  withConnection,
-  withTransaction,
-  closePool,
-  dbConfig,
-};
+module.exports = { initPool, query, getConnection, withTransaction, closePool };

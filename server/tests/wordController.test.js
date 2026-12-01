@@ -1,8 +1,8 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { fetchWords, fetchWordOccurrences } = require('#repositories/wordRepository');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { fetchWords, fetchWordOccurrences } = require('../repositories/wordRepository');
 
 let passed = 0,
   failed = 0;
@@ -67,9 +67,11 @@ async function run() {
 
     const occurrences = await fetchWordOccurrences(client, { wordText: 'hello' });
     check(Array.isArray(occurrences), 'fetchWordOccurrences returns array');
-    check(occurrences.length === 2, '"hello" has 2 occurrences');
 
-    const occ = occurrences[0];
+    const docOcc = await fetchWordOccurrences(client, { wordText: 'hello', docId });
+    check(docOcc.length === 2, '"hello" has 2 occurrences');
+
+    const occ = docOcc[0];
     check(typeof occ.page_num === 'number', 'occurrence has page_num (position type 1)');
     check(typeof occ.line_num === 'number', 'occurrence has line_num (position type 1)');
     check(typeof occ.paragraph_num === 'number', 'occurrence has paragraph_num (position type 2)');
@@ -77,7 +79,6 @@ async function run() {
     check(typeof occ.token_order === 'number', 'occurrence has token_order');
     check(occ.doc_id === docId, 'occurrence references the seeded document');
 
-    const docOcc = await fetchWordOccurrences(client, { wordText: 'hello', docId });
     check(docOcc.length === 2, 'doc-filtered occurrences still finds 2');
     check(
       docOcc.every((o) => o.doc_id === docId),

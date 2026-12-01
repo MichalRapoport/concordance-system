@@ -1,10 +1,10 @@
 'use strict';
 
 const { Router } = require('express');
-const { getKwic } = require('#controllers/kwicController');
+const kwic = require('../controllers/kwicController');
 
 const router = Router();
 
-router.get('/', getKwic);
+router.get('/', kwic.getKwic);
 
 module.exports = router;

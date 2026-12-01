@@ -3,7 +3,7 @@
 // Table and column names come from BACKUP_TABLES (utils/xmlBuilder.js), never
 // from the request, so they are safe to put into the SQL text.
 
-const { bulkInsert } = require('#repositories/bulkInsert');
+const { bulkInsert } = require('./bulkInsert');
 
 // PostgreSQL allows at most 65535 bind parameters in one statement.
 const MAX_PARAMETERS = 65535;

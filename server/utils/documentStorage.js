@@ -56,4 +56,4 @@ async function removeText(filePath) {
   }
 }
 
-module.exports = { storedPathFor, saveText, readText, removeText, STORAGE_DIR };
+module.exports = { storedPathFor, saveText, readText, removeText };

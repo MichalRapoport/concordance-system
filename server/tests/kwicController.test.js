@@ -1,10 +1,11 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { fetchWordOccurrences } = require('#repositories/wordRepository');
-const { fetchKwic } = require('#repositories/kwicRepository');
-const { parseNonNegativeInt, parsePositiveInt } = require('#utils/queryParams');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { fetchWordOccurrences } = require('../repositories/wordRepository');
+const { getKwic } = require('../services/kwicService');
+const { parseNonNegativeInt, parsePositiveInt } = require('../utils/http');
+const { NotFoundError } = require('../utils/http');
 
 let passed = 0,
   failed = 0;
@@ -54,7 +55,7 @@ async function run() {
     const [gamma] = await fetchWordOccurrences(client, { wordText: 'gamma', docId });
     check(gamma !== undefined, 'seeded word "gamma" has an occurrence');
 
-    const kwic = await fetchKwic(client, { docId, tokenOrder: gamma.token_order });
+    const kwic = await getKwic({ docId, tokenOrder: gamma.token_order }, client);
     check(kwic !== null, 'fetchKwic returns a result for an existing occurrence');
     check(kwic.line_num === gamma.line_num, 'target line matches the occurrence');
     check(kwic.token_order === gamma.token_order, 'result echoes the requested token_order');
@@ -74,18 +75,23 @@ async function run() {
     check(targets[0].text === 'gamma', 'the marked token is the keyword');
 
     const [alpha] = await fetchWordOccurrences(client, { wordText: 'alpha', docId });
-    const atStart = await fetchKwic(client, { docId, tokenOrder: alpha.token_order });
+    const atStart = await getKwic({ docId, tokenOrder: alpha.token_order }, client);
     check(atStart.lines.length === 3, 'window is clipped at document start');
     check(lineText(atStart.lines[0]) === 'one alpha here', 'first line is the document start');
 
-    const narrow = await fetchKwic(client, { docId, tokenOrder: gamma.token_order, context: 0 });
+    const narrow = await getKwic({ docId, tokenOrder: gamma.token_order, context: 0 }, client);
     check(narrow.lines.length === 1, 'context 0 returns only the target line');
 
-    const wide = await fetchKwic(client, { docId, tokenOrder: gamma.token_order, context: 10 });
+    const wide = await getKwic({ docId, tokenOrder: gamma.token_order, context: 10 }, client);
     check(wide.lines.length === 6, 'large context is clipped to the whole document');
 
-    const missing = await fetchKwic(client, { docId, tokenOrder: 999999 });
-    check(missing === null, 'unknown token_order returns null');
+    let missing = null;
+    try {
+      await getKwic({ docId, tokenOrder: 999999 }, client);
+    } catch (err) {
+      missing = err;
+    }
+    check(missing instanceof NotFoundError, 'unknown token_order throws NotFoundError');
 
     check(parsePositiveInt('5') === 5, 'parsePositiveInt accepts plain digits');
     check(

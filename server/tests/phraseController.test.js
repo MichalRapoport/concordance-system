@@ -1,9 +1,9 @@
 'use strict';
 
-const { getConnection, closePool } = require('#config/db');
-const { loadDocument } = require('#services/documentService');
-const { searchPhrase, parsePhrase } = require('#services/phraseService');
-const { NotFoundError, ValidationError } = require('#utils/errors');
+const { getConnection, closePool } = require('../config/db');
+const { loadDocument } = require('../services/documentService');
+const { searchPhrase, parsePhrase } = require('../services/phraseService');
+const { NotFoundError, ValidationError } = require('../utils/http');
 
 let passed = 0,
   failed = 0;
